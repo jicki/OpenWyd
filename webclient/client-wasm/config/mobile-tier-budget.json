@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "brotli_ratio_estimate": 0.38,
+  "tiers": {
+    "tier0_boot": {
+      "description": "Boot, login, select-server/character scenes, core tables, UI, shaders, and fonts",
+      "max_brotli_bytes": 47185920
+    },
+    "tier1_armia": {
+      "description": "Armia starter town terrain, core character rigs, and base combat effects",
+      "max_brotli_bytes": 68157440
+    },
+    "tier2_ondemand": {
+      "description": "Extended world zones, high-level dungeons, mounts, HD packs, and non-essential sounds",
+      "max_brotli_bytes": 419430400
+    }
+  }
+}

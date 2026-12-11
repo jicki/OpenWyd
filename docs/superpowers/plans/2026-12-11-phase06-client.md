@@ -248,14 +248,14 @@ git commit -m "feat(client): add original mobile touch HUD, multi-touch joystick
 - Produces:
   - `split_manifest_into_tiers(entries, budget_config) -> dict`：把全量清单切分为 `tier0_boot`（启动/UI/选服/选角/必需表 `AniSound4.txt`, `BoneAni4.txt`, `ValidIndex.bin`, `ItemList.bin`, `SkillData.bin`, `MountData.bin`, `object.bin`，Brotli 预算 `<= 45 MB`）、`tier1_armia`（新手主城地图与核心角色，预算 `<= 65 MB`）和 `tier2_ondemand`（其余区域/副本/音乐按区懒加载），并强校验任何必需核心表不得被误分到 `tier2`。
 
-- [ ] **Step 1: 编写失败测试 `webclient/client-wasm/tools/test_split_asset_tiers.py`**
+- [x] **Step 1: 编写失败测试 `webclient/client-wasm/tools/test_split_asset_tiers.py`**
 
 断言：
 1. 所有必需启动文件（`AniSound4.txt`、`object.bin`、`ItemList.bin`、`SkillData.bin`、`UI/SelServerScene2.bin`）必落入 `tier0_boot`；
 2. 三个层级文件集合两两不相交且并集严格等于原清单（0 漏包、0 重复）；
 3. 任一层级超出 `mobile-tier-budget.json` 上限时返回显式 `budget_exceeded` 告警。
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run:
 ```bash
@@ -263,9 +263,9 @@ python3 -m unittest discover -s webclient/client-wasm/tools -p 'test_split_asset
 ```
 Expected: FAIL（模块不存在）。
 
-- [ ] **Step 3: 实现 `split_asset_tiers.py` 与 `mobile-tier-budget.json`**
+- [x] **Step 3: 实现 `split_asset_tiers.py` 与 `mobile-tier-budget.json`**
 
-- [ ] **Step 4: 运行单元测试并在真实 `startup-preload-manifest.txt` 上试跑预算校验**
+- [x] **Step 4: 运行单元测试并在真实 `startup-preload-manifest.txt` 上试跑预算校验**
 
 Run:
 ```bash
@@ -274,7 +274,7 @@ python3 webclient/client-wasm/tools/split_asset_tiers.py --manifest webclient/cl
 ```
 Expected: 全部单测 `PASS`，`dry-run` 输出三层文件数、字节数与预算通过状态。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add webclient/client-wasm/tools/split_asset_tiers.py webclient/client-wasm/tools/test_split_asset_tiers.py webclient/client-wasm/config/mobile-tier-budget.json
