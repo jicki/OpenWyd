@@ -969,12 +969,14 @@ int TMSelectCharScene::OnMouseEvent(unsigned int dwFlags, unsigned int wParam, i
 		auto pSp4 = static_cast<SText*>(m_pControlContainer->FindControl(1324u));
 		auto pGuild = static_cast<SText*>(m_pControlContainer->FindControl(1312u));
 
-		char* szClass[4]
+		static char kWarriorClassLabel[] = "Warrior";
+		char* szClass[5]
 		{
 			g_pMessageStringTable[121],
 			g_pMessageStringTable[122],
 			g_pMessageStringTable[123],
-			g_pMessageStringTable[124]
+			g_pMessageStringTable[124],
+			kWarriorClassLabel
 		};
 
 		int nClassa{};
@@ -994,12 +996,12 @@ int TMSelectCharScene::OnMouseEvent(unsigned int dwFlags, unsigned int wParam, i
 		else
 			nClassa = 2;
 
-		if (nClassa > 3)
+		if (nClassa < 0 || nClassa > 4)
 			nClassa = 0;
 
 		pName->SetText(m_pHuman[i]->m_szName, 1);
 
-		if (g_pObjectManager->m_stSelCharData.Equip[i][0].sIndex >= 40)
+		if (g_pObjectManager->m_stSelCharData.Equip[i][0].sIndex >= 50)
 			pClass->SetText(g_pMessageStringTable[294], 0);
 		else
 			pClass->SetText(szClass[nClassa], 0);

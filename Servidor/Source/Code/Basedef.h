@@ -74,10 +74,11 @@ enum { eSpeel_FM_Veneno = 20, eSpeel_TK_Perseguicao = 3, eSpeel_FM_Cancelamento 
 #define MAX_ITEM_TRADE_OFF			2
 #define MAX_ITEM_REWARD_PER_HOUR	10
 
-#define TK							0
-#define FM							1
-#define BM							2
-#define HT							3
+constexpr int TK = 0;
+constexpr int FM = 1;
+constexpr int BM = 2;
+constexpr int HT = 3;
+constexpr int WR = 4;
 #define MAX_STAFF					3
 #define MAX_QUIZ					100
 #define MAX_COIN					2000000000
@@ -267,7 +268,7 @@ enum { eSpeel_FM_Veneno = 20, eSpeel_TK_Perseguicao = 3, eSpeel_FM_Cancelamento 
 
 #define		MAX_COMBINE				8
 
-#define		MAX_CLASS				4
+#define		MAX_CLASS				5
 
 #define		MAX_LEVEL				399
 #define		MAX_CLEVEL				199 //400
@@ -3030,8 +3031,8 @@ void BASE_CheckFairyDate(STRUCT_ITEM *Item);
 extern STRUCT_GUILDZONE g_pGuildZone[MAX_GUILDZONE];
 extern STRUCT_RVRWAR g_pRvrWar;
 
-extern int				g_pIncrementHp[4];
-extern int				g_pIncrementMp[4];
+extern int				g_pIncrementHp[MAX_CLASS];
+extern int				g_pIncrementMp[MAX_CLASS];
 
 extern int				g_pGroundMask[MAX_GROUNDMASK][4][6][6];
 
@@ -3117,7 +3118,7 @@ extern int g_pAgathaBase;
 extern int g_pAnctChance[3];
 extern int g_pItemSancRate12[11];
 extern int g_pItemSancRate12Minus[4];
-extern int BaseSIDCHM[4][6];
+extern int BaseSIDCHM[MAX_CLASS][6];
 
 extern int g_pBonusValue[10][2][2];
 extern int g_pBonusType[10];

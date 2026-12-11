@@ -13,6 +13,7 @@
 #include "Basedef.h"
 #include "ItemEffect.h"
 #include "ConfigIni.h"
+#include "WydM/ClassSystem.h"
 
 #ifdef _MSC_VER
 #pragma region Defines
@@ -29,12 +30,13 @@ int MaxServer = 0;
 int MaxServerNumber = 0;
 
 // definição da base de força, inteligencia, dextreza, con, HP e HP das 4 classes
-int BaseSIDCHM[4][6] = 
+int BaseSIDCHM[MAX_CLASS][6] = 
 {
 	{8, 4, 7, 6, 80, 45}, // TK
-	{5, 10, 5, 5, 60, 65}, //FM
+	{5, 10, 5, 5, 60, 65}, // FM
 	{6, 6, 9, 5, 70, 55}, // BM
-	{8, 9, 13, 6, 70, 55} // HT
+	{8, 9, 13, 6, 70, 55}, // HT
+	{10, 3, 6, 8, 95, 35} // WR
 }; 
 
 int HuntingScrolls[6][10][2] =
@@ -69,8 +71,8 @@ STRUCT_GUILDZONE g_pGuildZone[MAX_GUILDZONE] =
 	{0, 0, 1066, 1760, 1050, 1706, 1036, 1700, 1072, 1760, 4000, 4000, 4010, 4010, 4005, 4005, 4005, 4005, 5, 0} // Noatum
 };
 
-int g_pIncrementHp[4] = {3, 1, 1, 2}; // TK, FM, BM, HT. quantidade de HP que recebe a cada Level UP por classe
-int g_pIncrementMp[4] = {1, 3, 2, 1}; // TK, FM, BM, HT. quantidade de MP que recebe a cada Level UP por classe
+int g_pIncrementHp[MAX_CLASS] = {3, 1, 1, 2, 4}; // TK, FM, BM, HT, WR. HP per Level UP by class
+int g_pIncrementMp[MAX_CLASS] = {1, 3, 2, 1, 1}; // TK, FM, BM, HT, WR. MP per Level UP by class
 
 int CurrentClientGuild = -1;
 
@@ -4856,7 +4858,10 @@ int BASE_CanEquip(STRUCT_ITEM *item, STRUCT_SCORE *score, int Pos, int Class, ST
 	if (Extra->ClassMaster != MORTAL)
 		Class = (Extra->MortalFace/10);
 
-	cls = (cls >> Class) & 1;
+	if (!wydm::IsValidClass(Class))
+		return FALSE;
+
+	cls = (cls & static_cast<int>(wydm::ClassEquipMask(Class))) != 0 ? 1 : 0;
 
 	if (cls == 0 && Extra->ClassMaster == MORTAL)
 		return FALSE;

@@ -5095,11 +5095,15 @@ int nConfig::WriteConfigNews(std::string path, std::string file, int key)
 #endif
 int nConfig::ReadbaseMob(string path, string file, int key)
 {
-	char Class[4][2] = {
+	if (key < 0 || key >= MAX_CLASS)
+		return FALSE;
+
+	char Class[MAX_CLASS][2] = {
 		{'T','K'},
 		{'F','M'},
 		{'B','M'},
-		{'H','T'}
+		{'H','T'},
+		{'W','R'}
 	};
 
 	string className;
@@ -5114,17 +5118,13 @@ int nConfig::ReadbaseMob(string path, string file, int key)
 		//baseMob.json não encontrado
 		return FALSE;
 	}
+	fclose(fp);
 
 	try
 	{
 		ifstream spath(fullpath);
 		json nJson;
 		spath >> nJson;
-
-		for (int i = 0; i < 2; i++)
-		{
-			g_MobBase[0].MobName[i] = Class[key][i];
-		}
 
 		switch (key)
 		{
@@ -5140,8 +5140,19 @@ int nConfig::ReadbaseMob(string path, string file, int key)
 		case HT:
 			className = "HT";
 			break;
-		default:
+		case WR:
+			className = "WR";
 			break;
+		default:
+			return FALSE;
+		}
+
+		if (!nJson.contains(className))
+			return FALSE;
+
+		for (int i = 0; i < 2; i++)
+		{
+			g_MobBase[key].MobName[i] = Class[key][i];
 		}
 
 		//Base

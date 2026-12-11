@@ -16,6 +16,7 @@
 #include "../Basedef.h"
 #include "../CPSock.h"
 #include "../ItemEffect.h"
+#include "../WydM/ClassSystem.h"
 #include "CUser.h"
 #include "CFileDB.h"
 #include "Server.h"
@@ -477,8 +478,8 @@ int ReadBaseMob() {
 #endif
 
 	int handle = -1;
-	memset(g_MobBase, 0, sizeof(STRUCT_MOB));
-	memset(g_pBaseSet, 0, sizeof(STRUCT_MOB));
+	memset(g_MobBase, 0, sizeof(g_MobBase));
+	memset(g_pBaseSet, 0, sizeof(g_pBaseSet));
 	if (!nConfig::ReadbaseMob("Config/", "baseMob.json", TK))
 	{
 
@@ -571,6 +572,29 @@ int ReadBaseMob() {
 	};
 
 	memmove(&g_pBaseSet[HT], &g_MobBase[HT], sizeof(STRUCT_MOB));
+
+	if (nConfig::ReadbaseMob("Config/", "baseMob.json", WR))
+	{
+		memmove(&g_pBaseSet[WR], &g_MobBase[WR], sizeof(STRUCT_MOB));
+	}
+	else
+	{
+		handle = _open("./BaseMob/WR", _O_RDONLY | _O_BINARY);
+		if (handle != -1)
+		{
+			int bytesRead = _read(handle, &g_pBaseSet[WR], sizeof(STRUCT_MOB));
+			_close(handle);
+			if (bytesRead != static_cast<int>(sizeof(STRUCT_MOB)))
+			{
+				g_pBaseSet[WR] = wydm::BuildWarriorFallbackBaseMob(g_pBaseSet[TK]);
+			}
+		}
+		else
+		{
+			g_pBaseSet[WR] = wydm::BuildWarriorFallbackBaseMob(g_pBaseSet[TK]);
+		}
+		memmove(&g_MobBase[WR], &g_pBaseSet[WR], sizeof(STRUCT_MOB));
+	}
 
 
 	/* desativado pois ja esta sendo enviado no config

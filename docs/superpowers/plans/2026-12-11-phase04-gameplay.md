@@ -101,7 +101,7 @@ git commit -m "build(server): add CTest gameplay test harness and MAX_CLASS audi
 
 **Files:**
 - Create: `Servidor/Source/Code/WydM/ClassSystem.h`, `Servidor/Source/Code/WydM/ClassSystem.cpp`
-- Modify: `Servidor/Data/DBSrv/Config/baseMob.json`（同步补充 Warrior 初始职业模板定义；`DBSrv/Server.cpp` 读取 `./BaseMob/WR` 缺失时安全回退）, `Servidor/Source/Code/Basedef.h`, `Servidor/Source/Code/Basedef.cpp`, `Servidor/Source/Code/DBSrv/Server.cpp`, `Servidor/Source/Code/TMSrv/_MSG_CreateCharacter.cpp`, `Projects/TMProject/TMSelectCharScene.cpp`, `Projects/TMProject/TMHuman.cpp`
+- Modify: `Servidor/Data/DBSrv/Config/baseMob.json`（同步补充 Warrior 初始职业模板定义；`DBSrv/Server.cpp` 优先读取 `baseMob.json` 的 `WR` 条目，缺失时尝试 `./BaseMob/WR` 再回退 `BuildWarriorFallbackBaseMob(TK)`）, `Servidor/Source/Code/Basedef.h`, `Servidor/Source/Code/Basedef.cpp`, `Servidor/Source/Code/ConfigIni.cpp`, `Servidor/Source/Code/DBSrv/Server.cpp`, `Servidor/Source/Code/DBSrv/CFileDB.cpp`, `Servidor/Source/Code/TMSrv/Server.cpp`, `Servidor/Source/Code/TMSrv/_MSG_CreateCharacter.cpp`, `server-go/internal/dbsrv/handler.go`, `server-go/internal/dbsrv/handler_test.go`, `Projects/TMProject/TMSelectCharScene.cpp`, `Projects/TMProject/TMHuman.cpp`
 - Test: `Servidor/Tests/test_warrior_class.cpp`
 
 **Interfaces:**
@@ -113,7 +113,7 @@ git commit -m "build(server): add CTest gameplay test harness and MAX_CLASS audi
   - `wydm::HpIncrementPerLevel(int cls) -> int`（`{3, 1, 1, 2, 4}`）、`wydm::MpIncrementPerLevel(int cls) -> int`（`{1, 3, 2, 1, 1}`）
   - `wydm::ComputeWarriorMeleeDamage(const WarriorDamageInput&) -> int`。
 
-- [ ] **Step 1: 编写失败测试 `Servidor/Tests/test_warrior_class.cpp`**
+- [x] **Step 1: 编写失败测试 `Servidor/Tests/test_warrior_class.cpp`**
 
 断言：
 - `IsValidClass(4) == true`，`IsValidClass(-1) == false`，`IsValidClass(5) == false`；
@@ -121,7 +121,7 @@ git commit -m "build(server): add CTest gameplay test harness and MAX_CLASS audi
 - `CanClassEquip(4, 0x10) == true`、`CanClassEquip(4, 0x01) == false`（TK 专属不可穿）、`CanClassEquip(4, 0) == true`（通用装可穿）；
 - Warrior 物理伤害公式随 Str/WeaponDamage/Mastery 单调递增且无溢出。
 
-- [ ] **Step 2: 运行 CTest 确认失败**
+- [x] **Step 2: 运行 CTest 确认失败**
 
 Run:
 ```bash
@@ -129,13 +129,13 @@ cmake --build build/linux-asan --target openwyd_gameplay_tests && ctest --test-d
 ```
 Expected: FAIL（`ClassSystem.h` 未实现）。
 
-- [ ] **Step 3: 实现 `ClassSystem.{h,cpp}` 并按审计清单最小化接入 `Basedef` / `DBSrv` / `TMSrv` / `TMProject`**
+- [x] **Step 3: 实现 `ClassSystem.{h,cpp}` 并按审计清单最小化接入 `Basedef` / `DBSrv` / `TMSrv` / `TMProject`**
 
-- 扩展 `g_pIncrementHp`/`g_pIncrementMp` 与 `g_MobBase`/`g_pBaseSet` 容量至 `MAX_CLASS = 5`（不改变 `STRUCT_MOB` 1,040 B 大小，因为 `STRUCT_MOB.Class` 本身为 `char`）；
-- `DBSrv/Server.cpp` 加载 `./BaseMob/WR`（缺失时安全复制 `TK` 模板并覆写 `Class = 4` 与 Warrior 初始属性）；
-- `_MSG_CreateCharacter.cpp` 允许 `MobClass == 4`；客户端 `TMSelectCharScene.cpp` / `TMHuman.cpp` 注册第 5 职业建角槽与模型/动作映射（若缺专属模型先绑定验证占位骨骼映射并记录资产缺口）。
+- 扩展 `g_pIncrementHp`/`g_pIncrementMp`、`BaseSIDCHM` 与 `g_MobBase`/`g_pBaseSet` 容量至 `MAX_CLASS = 5`（不改变 `STRUCT_MOB` 1,040 B 大小，因为 `STRUCT_MOB.Class` 本身为 `char`），同步修复 `DBSrv/CFileDB.cpp:1398` 与 `TMSrv/Server.cpp:8779` 误用 `MAX_CLASS` 替代 `MOB_PER_ACCOUNT` 的越界风险；
+- `DBSrv/Server.cpp`、`ConfigIni.cpp`、`CFileDB.cpp` 与 `server-go/internal/dbsrv/handler.go` 同步支持 `WR (class_id = 4)`，缺失 `WR` 模板时安全回退 `BuildWarriorFallbackBaseMob(TK)`；
+- `_MSG_CreateCharacter.cpp` 校验 `wydm::IsValidClass(m->MobClass)`；客户端 `TMSelectCharScene.cpp` / `TMHuman.cpp` 注册第 5 职业标签与安全占位骨骼映射（映射至 TK `m_nClass = 1`，避免与 NPC 网格 `16` 冲突，并标注专属资产缺口）。
 
-- [ ] **Step 4: 在 ASan/UBSan 下运行全量 CTest 与服务端构建**
+- [x] **Step 4: 在 ASan/UBSan 下运行全量 CTest 与服务端构建**
 
 Run:
 ```bash
@@ -143,7 +143,7 @@ cmake --build build/linux-asan --parallel && ctest --test-dir build/linux-asan -
 ```
 Expected: 全部测试 `PASS`，`layout_asserts.cpp` 全部通过，0 ASan/UBSan 错误。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add Servidor/Source/Code/WydM/ClassSystem.* Servidor/Tests/test_warrior_class.cpp Servidor/Source/Code/Basedef.* Servidor/Source/Code/DBSrv/Server.cpp Servidor/Source/Code/TMSrv/_MSG_CreateCharacter.cpp Projects/TMProject/TMSelectCharScene.cpp Projects/TMProject/TMHuman.cpp

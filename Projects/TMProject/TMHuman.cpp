@@ -5917,6 +5917,13 @@ void TMHuman::SetRace(short sIndex)
     STRUCT_ITEM item{};
     item.sIndex = sIndex;
     m_nClass = BASE_GetItemAbility(&item, 18);
+    // Asset gap: WYD M 5th class Warrior dedicated mesh/skeleton assets are not
+    // yet bundled; map Warrior face indices (41..49) safely onto the verified TK
+    // humanoid rig (m_nClass = 1) so it never collides with NPC mesh ID 16.
+    if (sIndex >= 41 && sIndex <= 49)
+    {
+        m_nClass = 1;
+    }
     m_nSkinMeshType = BASE_DefineSkinMeshType(m_nClass);
 
     if(sIndex == 25)

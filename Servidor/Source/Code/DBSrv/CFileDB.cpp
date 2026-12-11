@@ -98,7 +98,9 @@ constexpr OpenWydDemoLoadout kOpenWydDemoLoadouts[MAX_CLASS] =
 	// BeastMaster Nature full strength: Driade, Lupercus, Gae Bulg/Kaumodaki.
 	{{1515, 1516, 1517, 1518}, 3645, 3665, 3785, 595, 1762, EF_STR, 120, EF_DAMAGE, 42, 4492, 0, 500, 1400},
 	// Huntress Survival full dexterity: Urania, Eithna, Kenten/Lupercus.
-	{{1665, 1666, 1667, 1668}, 3625, 3705, 3645, 595, 1763, EF_DEX, 120, EF_DAMAGE, 42, 0, 0, 4392, 2000}
+	{{1665, 1666, 1667, 1668}, 3625, 3705, 3645, 595, 1763, EF_DEX, 120, EF_DAMAGE, 42, 0, 0, 4392, 2000},
+	// Warrior vanguard full strength: TK starter visual placeholder with heavy melee stats.
+	{{1230, 1231, 1232, 1233}, 3765, 3785, 3605, 595, 1760, EF_STR, 120, EF_DAMAGE, 42, 4600, 0, 600, 1400}
 };
 
 STRUCT_ITEM OpenWydDemoItem(short index, unsigned char effect1 = 0, unsigned char value1 = 0,
@@ -1206,7 +1208,7 @@ int CFileDB::ProcessMessage(char *Msg, int conn)
 
 				return TRUE;
 			}
-			if(cls < 0 || cls >= 4)
+			if(cls < 0 || cls >= MAX_CLASS)
 			{
 				Log("err,newchar - class out of range", pAccountList[Idx].File.Info.AccountName, 0);
 
@@ -1326,17 +1328,8 @@ int CFileDB::ProcessMessage(char *Msg, int conn)
 
 			Extra->ClassMaster = MORTAL;
 
-			if(cls == 0)
-				memcpy(mob, &g_pBaseSet[0], sizeof(STRUCT_MOB));
-			
-			else if(cls == 1)
-				memcpy(mob, &g_pBaseSet[1], sizeof(STRUCT_MOB));
-			
-			else if(cls == 2)
-				memcpy(mob, &g_pBaseSet[2], sizeof(STRUCT_MOB));
-			
-			else if(cls == 3)
-				memcpy(mob, &g_pBaseSet[3], sizeof(STRUCT_MOB));
+			if(cls >= 0 && cls < MAX_CLASS)
+				memcpy(mob, &g_pBaseSet[cls], sizeof(STRUCT_MOB));
 			
 			else
 			{
@@ -1395,7 +1388,7 @@ int CFileDB::ProcessMessage(char *Msg, int conn)
 
 									   int idx = GetIndex(conn, m->ID);
 
-									   for (int i = 0; i < MAX_CLASS; i++)
+									   for (int i = 0; i < MOB_PER_ACCOUNT; i++)
 									   {
 										   if (i == m->Parm2) continue;
 
@@ -2024,17 +2017,8 @@ int CFileDB::ProcessMessage(char *Msg, int conn)
 		Extra->ClassMaster = ARCH;
 		Extra->QuestInfo.Arch.MortalSlot = m->MortalSlot;
 
-		if (cls == 0)
-			memcpy(mob, &g_pBaseSet[0], sizeof(STRUCT_MOB));
-
-		else if (cls == 1)
-			memcpy(mob, &g_pBaseSet[1], sizeof(STRUCT_MOB));
-
-		else if (cls == 2)
-			memcpy(mob, &g_pBaseSet[2], sizeof(STRUCT_MOB));
-
-		else if (cls == 3)
-			memcpy(mob, &g_pBaseSet[3], sizeof(STRUCT_MOB));
+		if (cls >= 0 && cls < MAX_CLASS)
+			memcpy(mob, &g_pBaseSet[cls], sizeof(STRUCT_MOB));
 
 		else
 		{

@@ -1,5 +1,6 @@
 
 #include "ProcessClientMessage.h"
+#include "../WydM/ClassSystem.h"
 
 void Exec_MSG_CreateCharacter(int conn, char *pMsg)
 {
@@ -16,6 +17,14 @@ void Exec_MSG_CreateCharacter(int conn, char *pMsg)
 		SendClientSignal(conn, 0, _MSG_NewCharacterFail);
 		return;
 	} 
+
+	if (!wydm::IsValidClass(m->MobClass))
+	{
+		sprintf(temp, "err,createchar invalid class %d %d", conn, m->MobClass);
+		Log(temp, pUser[conn].AccountName, pUser[conn].IP);
+		SendClientSignal(conn, 0, _MSG_NewCharacterFail);
+		return;
+	}
 
 	if (BASE_CheckValidString(m->MobName))
 	{

@@ -444,6 +444,37 @@ func TestLoginCreateCharSaveQuitFlowOverCPSock(t *testing.T) {
 		t.Fatalf("expected created char KnightOne in slot 0, got %q", cnfNew.SelChar.MobName[0])
 	}
 
+	// 4b. Create 5th class Warrior (MobClass=4) in slot 1, and reject invalid class 5.
+	createWrRaw, err := protocol.EncodeDBCreateCharacter(protocol.DBCreateCharacterPacket{
+		Header:   protocol.Header{Type: protocol.OpDBCreateCharacter, ID: clientID},
+		Slot:     1,
+		MobName:  "WarriorOne",
+		MobClass: 4,
+	})
+	if err != nil {
+		t.Fatalf("EncodeDBCreateCharacter(WR): %v", err)
+	}
+	sendCPSockPacket(t, conn, createWrRaw, 0x31)
+	cnfWrRaw := readPacketOfType(t, conn, sr, protocol.OpDBCNFNewCharacter)
+	cnfWr, err := protocol.DecodeDBCNFSelChar(cnfWrRaw)
+	if err != nil {
+		t.Fatalf("DecodeDBCNFSelChar(WR): %v", err)
+	}
+	if cnfWr.SelChar.MobName[1] != "WarriorOne" || cnfWr.SelChar.Score[1].MaxHp != 95 || cnfWr.SelChar.Score[1].Str != 10 {
+		t.Fatalf("unexpected Warrior selchar: name=%q hp=%d str=%d", cnfWr.SelChar.MobName[1], cnfWr.SelChar.Score[1].MaxHp, cnfWr.SelChar.Score[1].Str)
+	}
+	badClassRaw, err := protocol.EncodeDBCreateCharacter(protocol.DBCreateCharacterPacket{
+		Header:   protocol.Header{Type: protocol.OpDBCreateCharacter, ID: clientID},
+		Slot:     2,
+		MobName:  "BadClass",
+		MobClass: 5,
+	})
+	if err != nil {
+		t.Fatalf("EncodeDBCreateCharacter(invalid): %v", err)
+	}
+	sendCPSockPacket(t, conn, badClassRaw, 0x32)
+	_ = readPacketOfType(t, conn, sr, protocol.OpDBNewCharacterFail)
+
 	// 5. Select character (CharacterLogin).
 	charLoginRaw, err := protocol.EncodeDBCharacterLogin(protocol.DBCharacterLoginPacket{
 		Header: protocol.Header{Type: protocol.OpDBCharacterLogin, ID: clientID},

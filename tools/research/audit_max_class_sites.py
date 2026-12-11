@@ -21,6 +21,7 @@ SCAN_EXTENSIONS = {".h", ".hpp", ".c", ".cpp", ".json", ".go"}
 PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("max_class_macro", re.compile(r"\bMAX_CLASS\b")),
     ("increment_hp_mp", re.compile(r"\bg_pIncrement(Hp|Mp)\b")),
+    ("base_sidchm", re.compile(r"\bBaseSIDCHM\b")),
     ("base_mob_tables", re.compile(r"\b(g_MobBase|g_pBaseSet|ReadbaseMob|BaseMob)\b")),
     ("demo_loadouts", re.compile(r"\bkOpenWydDemoLoadouts\b")),
     ("class_bound_four", re.compile(r"\b(cls|Class|MobClass|class_id)\s*(>=|>|==|<|<=)\s*4\b")),

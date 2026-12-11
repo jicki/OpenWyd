@@ -258,6 +258,69 @@
 			"SkillBar": [255,255,255,255],
 			"Resist": [245,245,245,245]
 	
+		  },
+	"WR": {
+			"Merchant": 0,
+			"Guild": 0,
+			"Class": 4,
+			"Coin": 0,
+			"Exp": 0,
+			"SPX": 2096,
+			"SPY": 2096,
+			"BaseScore": {
+							"Level": 0,
+							"Ac": 6,
+							"Damage": 7,
+							"Merchant": 0,
+							"AttackRun": 82,
+							"Direction": 204,
+							"ChaosRate": 204,
+							"MaxHp": 95,
+							"MaxMp": 35,
+							"Hp": 95,
+							"Mp": 35,
+							"Str": 10,
+							"Int": 3,
+							"Dex": 6,
+							"Con": 8,
+							"Special1": 0,
+							"Special2": 0,
+							"Special3": 0,
+							"Special4": 0
+						  },
+			"Equip": {
+						"Face": [1,0,0,0,0,0,0,0],
+						"Helmet": [1103,0,0,0,0,0,0,0],
+						"Armor": [1115,0,0,0,0,0,0,0],
+						"Pant": [1127,0,0,0,0,0,0,0],
+						"Glove": [1139,0,0,0,0,0,0,0],
+						"Boot": [1151,0,0,0,0,0,0,0],
+						"Weapon": [861,0,0,0,0,0,0,0],
+						"Shield": [0,0,0,0,0,0,0,0],
+						"Ring": [0,0,0,0,0,0,0,0],
+						"Amulet": [0,0,0,0,0,0,0,0],
+						"Orb": [0,0,0,0,0,0,0,0],
+						"Stone": [0,0,0,0,0,0,0,0],
+						"Guild": [0,0,0,0,0,0,0,0],
+						"Pixie": [0,0,0,0,0,0,0,0],
+						"Mount": [0,0,0,0,0,0,0,0],
+						"Mantle": [0,0,0,0,0,0,0,0]
+					 },
+			"Bag": {
+					 "0": [0,0,0,0,0,0,0,0]
+				   },
+			"LearnedSkill": 0,
+			"Magic": 0,
+			"ScoreBonus": 0,
+			"SpecialBonus": 0,
+			"SkillBonus": 0,
+			"Critical": 255,
+			"SaveMana": 255,
+			"GuildLevel": 0,
+			"RegenHP": 0,
+			"RegenMP": 0,
+			"SkillBar": [255,255,255,255],
+			"Resist": [245,245,245,245]
 		  }
 		  
 

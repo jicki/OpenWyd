@@ -261,7 +261,7 @@ func (s *Server) handleDBCreateCharacter(ctx context.Context, gc *gameConn, raw 
 
 	slot := int(pkt.Slot)
 	cls := int(pkt.MobClass)
-	if slot < 0 || slot >= protocol.MobPerAccount || cls < 0 || cls >= 4 {
+	if slot < 0 || slot >= protocol.MobPerAccount || cls < 0 || cls >= 5 {
 		return gc.sendRaw(protocol.EncodeStandard(protocol.Header{Type: protocol.OpDBNewCharacterFail, ID: pkt.Header.ID}))
 	}
 
@@ -876,6 +876,15 @@ func baseMobForClass(cls int) protocol.Mob {
 		mob.Equip[4].Index = 1562
 		mob.Equip[5].Index = 1565
 		mob.Equip[6].Index = 816
+	case 4: // WR (WYD M 5th class Warrior)
+		mob.BaseScore = protocol.Score{Level: 0, Ac: 6, Damage: 7, AttackRun: 82, MaxHp: 95, MaxMp: 35, Hp: 95, Mp: 35, Str: 10, Int: 3, Dex: 6, Con: 8}
+		mob.Equip[0].Index = 1
+		mob.Equip[1].Index = 1103
+		mob.Equip[2].Index = 1115
+		mob.Equip[3].Index = 1127
+		mob.Equip[4].Index = 1139
+		mob.Equip[5].Index = 1151
+		mob.Equip[6].Index = 861
 	}
 	mob.CurrentScore = mob.BaseScore
 	return mob

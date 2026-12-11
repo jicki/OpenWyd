@@ -8776,7 +8776,7 @@ void CloseUser(int conn)
 
 			int Slot = pUser[conn].Slot;
 
-			if (Slot < 0 || Slot >= MAX_CLASS)
+			if (Slot < 0 || Slot >= MOB_PER_ACCOUNT)
 			{
 				CrackLog(conn, " SaveAndQuitWrongSlot");
 				return;
