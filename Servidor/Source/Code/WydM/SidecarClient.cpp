@@ -1,6 +1,9 @@
 #include "WydM/SidecarClient.h"
 
 #include <arpa/inet.h>
+#include <cctype>
+#include <cerrno>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <netdb.h>
@@ -10,6 +13,59 @@
 #include <unistd.h>
 
 namespace wydm {
+
+namespace {
+
+AsyncSidecarDispatcher& DefaultAsyncDispatcher() {
+    static AsyncSidecarDispatcher dispatcher(1024);
+    return dispatcher;
+}
+
+} // namespace
+
+AsyncSidecarDispatcher::AsyncSidecarDispatcher(size_t maxQueueSize)
+    : maxQueueSize_(maxQueueSize), worker_(&AsyncSidecarDispatcher::WorkerLoop, this) {}
+
+AsyncSidecarDispatcher::~AsyncSidecarDispatcher() {
+    {
+        std::lock_guard<std::mutex> lock(mu_);
+        stop_ = true;
+    }
+    cv_.notify_all();
+    if (worker_.joinable()) {
+        worker_.join();
+    }
+}
+
+bool AsyncSidecarDispatcher::Enqueue(std::function<void()> task) {
+    {
+        std::lock_guard<std::mutex> lock(mu_);
+        if (stop_ || queue_.size() >= maxQueueSize_) {
+            return false;
+        }
+        queue_.push_back(std::move(task));
+    }
+    cv_.notify_one();
+    return true;
+}
+
+void AsyncSidecarDispatcher::WorkerLoop() {
+    for (;;) {
+        std::function<void()> task;
+        {
+            std::unique_lock<std::mutex> lock(mu_);
+            cv_.wait(lock, [this]() { return stop_ || !queue_.empty(); });
+            if (stop_ && queue_.empty()) {
+                return;
+            }
+            task = std::move(queue_.front());
+            queue_.pop_front();
+        }
+        if (task) {
+            task();
+        }
+    }
+}
 
 PosixHttpTransport::PosixHttpTransport(std::string host, uint16_t port, int timeoutMs)
     : host_(std::move(host)), port_(port), timeoutMs_(timeoutMs) {}
@@ -40,7 +96,11 @@ SidecarHttpResponse PosixHttpTransport::Send(const SidecarHttpRequest& req) {
         setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
         setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
 
-        if (connect(fd, rp->ai_addr, rp->ai_addrlen) == 0) {
+        int rc = -1;
+        do {
+            rc = connect(fd, rp->ai_addr, rp->ai_addrlen);
+        } while (rc < 0 && errno == EINTR);
+        if (rc == 0) {
             break;
         }
         close(fd);
@@ -64,10 +124,18 @@ SidecarHttpResponse PosixHttpTransport::Send(const SidecarHttpRequest& req) {
 
     size_t sentTotal = 0;
     while (sentTotal < payload.size()) {
-        ssize_t n = send(fd, payload.data() + sentTotal, payload.size() - sentTotal, 0);
-        if (n <= 0) {
+        ssize_t n = send(fd, payload.data() + sentTotal, payload.size() - sentTotal, MSG_NOSIGNAL);
+        if (n < 0) {
+            if (errno == EINTR) {
+                continue;
+            }
             close(fd);
             resp.error = "send failed";
+            return resp;
+        }
+        if (n == 0) {
+            close(fd);
+            resp.error = "peer closed during send";
             return resp;
         }
         sentTotal += static_cast<size_t>(n);
@@ -77,7 +145,14 @@ SidecarHttpResponse PosixHttpTransport::Send(const SidecarHttpRequest& req) {
     char buf[1024];
     for (;;) {
         ssize_t n = recv(fd, buf, sizeof(buf), 0);
-        if (n <= 0) {
+        if (n < 0) {
+            if (errno == EINTR) {
+                continue;
+            }
+            resp.error = "recv failed";
+            break;
+        }
+        if (n == 0) {
             break;
         }
         rawResp.append(buf, static_cast<size_t>(n));
@@ -87,10 +162,15 @@ SidecarHttpResponse PosixHttpTransport::Send(const SidecarHttpRequest& req) {
     }
     close(fd);
 
-    size_t firstSpace = rawResp.find(' ');
-    if (firstSpace != std::string::npos && firstSpace + 4 <= rawResp.size()) {
-        resp.statusCode = std::atoi(rawResp.c_str() + firstSpace + 1);
+    if (rawResp.rfind("HTTP/1.", 0) == 0) {
+        size_t firstSpace = rawResp.find(' ');
+        if (firstSpace != std::string::npos && firstSpace + 4 <= rawResp.size()) {
+            resp.statusCode = std::atoi(rawResp.c_str() + firstSpace + 1);
+        }
+    } else if (resp.error.empty()) {
+        resp.error = "invalid HTTP response line";
     }
+
     size_t bodyPos = rawResp.find("\r\n\r\n");
     if (bodyPos != std::string::npos) {
         resp.body = rawResp.substr(bodyPos + 4);
@@ -99,6 +179,18 @@ SidecarHttpResponse PosixHttpTransport::Send(const SidecarHttpRequest& req) {
 }
 
 SidecarClient::SidecarClient(ISidecarTransport* transport) : transport_(transport) {}
+
+bool SidecarClient::IsValidSeasonIdToken(const std::string& seasonId) noexcept {
+    if (seasonId.empty() || seasonId.size() > 64) {
+        return false;
+    }
+    for (unsigned char c : seasonId) {
+        if (!(std::isalnum(c) || c == '-' || c == '_')) {
+            return false;
+        }
+    }
+    return true;
+}
 
 std::string SidecarClient::EscapeJson(const std::string& input) {
     std::string out;
@@ -111,7 +203,12 @@ std::string SidecarClient::EscapeJson(const std::string& input) {
             case '\r': out += "\\r"; break;
             case '\t': out += "\\t"; break;
             default:
-                if (c >= 0x20 && c < 0x7F) {
+                if (c < 0x20) {
+                    char hex[7];
+                    std::snprintf(hex, sizeof(hex), "\\u%04x", static_cast<unsigned int>(c));
+                    out += hex;
+                } else {
+                    // Preserve printable ASCII and UTF-8 continuation/multibyte bytes.
                     out.push_back(static_cast<char>(c));
                 }
                 break;
@@ -185,7 +282,7 @@ SidecarResult SidecarClient::RecordEnhanceTransfer(const EnhanceTransferSyncPayl
 
 SidecarResult SidecarClient::SyncSeasonProgress(const SeasonProgressSyncPayload& payload) {
     SidecarResult result{};
-    if (transport_ == nullptr || payload.seasonId.empty() || payload.accountId <= 0) {
+    if (transport_ == nullptr || !IsValidSeasonIdToken(payload.seasonId) || payload.accountId <= 0) {
         result.error = "invalid season progress payload";
         return result;
     }
@@ -216,12 +313,36 @@ SidecarResult SidecarClient::SyncSeasonProgress(const SeasonProgressSyncPayload&
     return result;
 }
 
+void SidecarClient::SyncSkillPresetAsync(int64_t characterId, SkillPresetSyncPayload payload) {
+    if (characterId <= 0 || transport_ == nullptr) {
+        return;
+    }
+    DefaultAsyncDispatcher().Enqueue([this, characterId, p = std::move(payload)]() {
+        (void)this->SyncSkillPreset(characterId, p);
+    });
+}
+
+void SidecarClient::SyncSeasonProgressAsync(SeasonProgressSyncPayload payload) {
+    if (!IsValidSeasonIdToken(payload.seasonId) || payload.accountId <= 0 || transport_ == nullptr) {
+        return;
+    }
+    DefaultAsyncDispatcher().Enqueue([this, p = std::move(payload)]() {
+        (void)this->SyncSeasonProgress(p);
+    });
+}
+
 SidecarClient& SidecarClient::DefaultClient() {
     static PosixHttpTransport defaultTransport = []() {
         const char* envHost = std::getenv("OPENWYD_SIDECAR_HOST");
         const char* envPort = std::getenv("OPENWYD_SIDECAR_PORT");
         std::string host = (envHost && envHost[0] != '\0') ? envHost : "127.0.0.1";
-        uint16_t port = (envPort && envPort[0] != '\0') ? static_cast<uint16_t>(std::atoi(envPort)) : 7515;
+        uint16_t port = 7515;
+        if (envPort && envPort[0] != '\0') {
+            long parsed = std::strtol(envPort, nullptr, 10);
+            if (parsed >= 1 && parsed <= 65535) {
+                port = static_cast<uint16_t>(parsed);
+            }
+        }
         return PosixHttpTransport(std::move(host), port);
     }();
     static SidecarClient instance(&defaultTransport);

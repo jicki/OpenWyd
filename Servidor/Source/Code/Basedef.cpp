@@ -4855,8 +4855,7 @@ int BASE_CanEquip(STRUCT_ITEM *item, STRUCT_SCORE *score, int Pos, int Class, ST
 
 	int cls = BASE_GetItemAbility(item, EF_CLASS);
 
-	if (Extra->ClassMaster != MORTAL)
-		Class = (Extra->MortalFace/10);
+	Class = wydm::ResolveEquipCheckClass(Class, Extra->ClassMaster, Extra->MortalFace);
 
 	if (!wydm::IsValidClass(Class))
 		return FALSE;
@@ -6971,6 +6970,16 @@ int BASE_GetSkillDamage(int skillnum, STRUCT_MOB *mob, int weather, int weaponda
 
 		else if (mob->Class == 3)
 			Result = Attack[0] + ReadCount[2] + (ReadCount[1] >> 1) + (mob->CurrentScore.Str >> 1) + (weapondamage * 3);
+
+		else if (mob->Class == WR)
+		{
+			wydm::WarriorDamageInput wrInput{};
+			wrInput.strength = mob->CurrentScore.Str;
+			wrInput.weaponDamage = weapondamage;
+			wrInput.mastery = ReadCount[1];
+			wrInput.skillMultiplierPercent = 100;
+			Result = Attack[0] + ReadCount[2] + wydm::ComputeWarriorMeleeDamage(wrInput);
+		}
 
 
 		if (weather == 1)

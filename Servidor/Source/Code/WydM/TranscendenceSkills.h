@@ -14,6 +14,9 @@ constexpr int16_t kSkillBmPrimalWrath    = 302;
 constexpr int16_t kSkillHtPhantomVolley  = 303;
 constexpr int16_t kSkillWrTitanCleave    = 304;
 
+// Use high bits 16..23 of Extra.SecLearnedSkill (legacy 7.69 only uses bits 0,1,4,8).
+constexpr uint32_t kTranscendenceSkillBitOffset = 16u;
+
 enum class CastError : uint8_t {
     None = 0,
     UnknownSkill = 1,
@@ -61,6 +64,8 @@ private:
     std::unordered_map<int16_t, uint64_t> readyAt_;
 };
 
+uint32_t TranscendenceSkillBitMask(int16_t skillId) noexcept;
+uint64_t MonotonicNowMs() noexcept;
 const TranscendenceSkillDef* FindTranscendenceSkill(int16_t skillId) noexcept;
 CastResult CanCastTranscendence(const TranscendenceCastContext& ctx, uint64_t nowMs) noexcept;
 

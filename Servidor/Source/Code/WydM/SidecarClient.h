@@ -1,7 +1,12 @@
 #pragma once
 
+#include <condition_variable>
 #include <cstdint>
+#include <deque>
+#include <functional>
+#include <mutex>
 #include <string>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -69,6 +74,27 @@ struct SidecarResult {
     std::string error;
 };
 
+class AsyncSidecarDispatcher {
+public:
+    explicit AsyncSidecarDispatcher(size_t maxQueueSize = 1024);
+    ~AsyncSidecarDispatcher();
+
+    AsyncSidecarDispatcher(const AsyncSidecarDispatcher&) = delete;
+    AsyncSidecarDispatcher& operator=(const AsyncSidecarDispatcher&) = delete;
+
+    bool Enqueue(std::function<void()> task);
+
+private:
+    void WorkerLoop();
+
+    size_t maxQueueSize_;
+    std::mutex mu_;
+    std::condition_variable cv_;
+    std::deque<std::function<void()>> queue_;
+    bool stop_ = false;
+    std::thread worker_;
+};
+
 class SidecarClient {
 public:
     explicit SidecarClient(ISidecarTransport* transport);
@@ -77,6 +103,10 @@ public:
     SidecarResult RecordEnhanceTransfer(const EnhanceTransferSyncPayload& payload);
     SidecarResult SyncSeasonProgress(const SeasonProgressSyncPayload& payload);
 
+    void SyncSkillPresetAsync(int64_t characterId, SkillPresetSyncPayload payload);
+    void SyncSeasonProgressAsync(SeasonProgressSyncPayload payload);
+
+    static bool IsValidSeasonIdToken(const std::string& seasonId) noexcept;
     static std::string EscapeJson(const std::string& input);
     static SidecarClient& DefaultClient();
 

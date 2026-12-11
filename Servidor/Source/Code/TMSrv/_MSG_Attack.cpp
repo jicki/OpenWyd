@@ -2591,18 +2591,16 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 
 }
 
+#include "../WydM/ClassSystem.h"
+#include "../WydM/SessionRegistry.h"
 #include "../WydM/TranscendenceSkills.h"
-#include <unordered_map>
-
-namespace {
-
-std::unordered_map<int, wydm::SkillCooldownTable> g_ConnTranscendenceCooldowns;
-
-} // namespace
 
 void Exec_MSG_TranscendenceCast(int conn, char* pMsg)
 {
 	if (conn <= 0 || conn >= MAX_USER || pUser[conn].Mode != USER_PLAY)
+		return;
+
+	if (pMob[conn].MOB.CurrentScore.Hp <= 0)
 		return;
 
 	MSG_TranscendenceCast* m = reinterpret_cast<MSG_TranscendenceCast*>(pMsg);
@@ -2612,16 +2610,19 @@ void Exec_MSG_TranscendenceCast(int conn, char* pMsg)
 	if (!wydm::IsValidClass(pMob[conn].MOB.Class))
 		return;
 
-	const uint64_t nowMs = static_cast<uint64_t>(CurrentTime);
-	wydm::SkillCooldownTable& cdTable = g_ConnTranscendenceCooldowns[conn];
+	const int target = m->TargetId;
+	if (target <= 0 || target >= MAX_MOB || target == conn || pMob[target].Mode == MOB_EMPTY || pMob[target].MOB.CurrentScore.Hp <= 0)
+		return;
+
+	const uint64_t nowMs = wydm::MonotonicNowMs();
+	wydm::SkillCooldownTable& cdTable = wydm::PlayerSessionRegistry::Default().CooldownsFor(conn);
+	const uint32_t transMask = wydm::TranscendenceSkillBitMask(m->SkillId);
 
 	wydm::TranscendenceCastContext ctx{};
 	ctx.characterClass = static_cast<wydm::CharacterClass>(pMob[conn].MOB.Class);
 	ctx.classMaster = pMob[conn].Extra.ClassMaster;
 	ctx.skillId = m->SkillId;
-	ctx.skillLearned = (m->SkillId >= 300 && m->SkillId < 308)
-		? ((pMob[conn].Extra.SecLearnedSkill & (1u << (m->SkillId - 300))) != 0)
-		: false;
+	ctx.skillLearned = (transMask != 0u) && ((pMob[conn].Extra.SecLearnedSkill & transMask) != 0u);
 	ctx.currentMp = pMob[conn].MOB.CurrentScore.Mp;
 	ctx.cooldownReadyAtMs = cdTable.ReadyAtMs(m->SkillId);
 
@@ -2632,6 +2633,39 @@ void Exec_MSG_TranscendenceCast(int conn, char* pMsg)
 	pMob[conn].MOB.CurrentScore.Mp = static_cast<short>(
 		pMob[conn].MOB.CurrentScore.Mp - cast.mpConsumed);
 	cdTable.SetCooldown(m->SkillId, cast.nextReadyMs);
+
+	int damage = 0;
+	if (pMob[conn].MOB.Class == WR)
+	{
+		wydm::WarriorDamageInput wrInput{};
+		wrInput.strength = pMob[conn].MOB.CurrentScore.Str;
+		wrInput.weaponDamage = pMob[conn].MOB.CurrentScore.Damage;
+		wrInput.mastery = pMob[conn].MOB.CurrentScore.Special[1];
+		wrInput.skillMultiplierPercent = cast.damageMultiplierPercent;
+		damage = wydm::ComputeWarriorMeleeDamage(wrInput);
+	}
+	else
+	{
+		int baseDmg = pMob[conn].MOB.CurrentScore.Damage > 0 ? pMob[conn].MOB.CurrentScore.Damage : 10;
+		damage = (baseDmg * cast.damageMultiplierPercent) / 100;
+	}
+	if (damage < 1)
+		damage = 1;
+
+	if (pMob[target].MOB.CurrentScore.Hp <= damage)
+	{
+		pMob[target].MOB.CurrentScore.Hp = 0;
+		MobKilled(target, conn, pMob[target].TargetX, pMob[target].TargetY);
+	}
+	else
+	{
+		pMob[target].MOB.CurrentScore.Hp -= damage;
+		if (target < MAX_USER)
+			SetReqHp(target);
+	}
+
+	SetReqMp(conn);
+	SendScore(conn);
 
 	m->DamageMultiplierPercent = cast.damageMultiplierPercent;
 	m->NextReadySec = static_cast<unsigned int>(cast.nextReadyMs / 1000u);

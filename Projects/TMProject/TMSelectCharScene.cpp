@@ -1001,7 +1001,9 @@ int TMSelectCharScene::OnMouseEvent(unsigned int dwFlags, unsigned int wParam, i
 
 		pName->SetText(m_pHuman[i]->m_szName, 1);
 
-		if (g_pObjectManager->m_stSelCharData.Equip[i][0].sIndex >= 50)
+		if (g_pObjectManager->m_stSelCharData.Equip[i][0].sIndex == 45)
+			pClass->SetText(szClass[4], 0);
+		else if (g_pObjectManager->m_stSelCharData.Equip[i][0].sIndex >= 40)
 			pClass->SetText(g_pMessageStringTable[294], 0);
 		else
 			pClass->SetText(szClass[nClassa], 0);

@@ -22,6 +22,8 @@ enum class PresetError : uint8_t {
     UnlearnedSkill = 2,
 };
 
+uint8_t EncodeLegacyHotbarByte(int16_t skillId) noexcept;
+
 class LearnedSkillSet {
 public:
     void Add(int16_t skillId);
@@ -42,6 +44,7 @@ public:
                            std::string name = "");
 
     PresetError SwitchPreset(uint8_t presetIdx, HotbarSlots& activeHotbar) noexcept;
+    PresetError SwitchPreset(uint8_t presetIdx, const LearnedSkillSet& learned, HotbarSlots& activeHotbar) noexcept;
 
     uint8_t ActivePresetIndex() const noexcept { return activePreset_; }
     const HotbarSlots& GetPresetSlots(uint8_t presetIdx) const;

@@ -218,7 +218,6 @@ void DecideWinner()
 			g_pGuildZone[i].Victory = 0;
 			if (ServerIndex >= 0 && ServerIndex < MAX_SERVER && i >= 0 && i < MAX_GUILDZONE)
 			{
-				ChargedGuildList[ServerIndex][i] = ChallangeGuild;
 				std::array<uint16_t, 5> zoneList{};
 				for (int z = 0; z < 5; ++z)
 					zoneList[static_cast<size_t>(z)] = static_cast<uint16_t>(ChargedGuildList[ServerIndex][z]);
@@ -226,12 +225,21 @@ void DecideWinner()
 					static_cast<size_t>(i),
 					static_cast<uint16_t>(ChallangeGuild),
 					zoneList);
+				ChargedGuildList[ServerIndex][i] = zoneList[static_cast<size_t>(i)];
 				wydm::DefaultSiegeController().ReconcileLegacyTables(
 					g_pGuildWar,
 					g_pGuildAlly,
 					65536,
 					static_cast<uint16_t>(prevOwner),
 					static_cast<uint16_t>(ChallangeGuild));
+				for (int u = 1; u < MAX_USER; ++u)
+				{
+					if (pUser[u].Mode == USER_PLAY &&
+						(pMob[u].MOB.Guild == prevOwner || pMob[u].MOB.Guild == ChallangeGuild))
+					{
+						SendWarInfo(u, pMob[u].MOB.Clan);
+					}
+				}
 			}
 		}
 		else
@@ -248,7 +256,28 @@ void DecideWinner()
 	}
 
 	if (g_pGuildZone[1].ChargeGuild == g_pGuildZone[0].ChargeGuild && g_pGuildZone[2].ChargeGuild == g_pGuildZone[0].ChargeGuild && g_pGuildZone[3].ChargeGuild == g_pGuildZone[0].ChargeGuild)
+	{
+		int prevNoatumOwner = g_pGuildZone[4].ChargeGuild;
 		g_pGuildZone[4].ChargeGuild = g_pGuildZone[0].ChargeGuild;
+		if (ServerIndex >= 0 && ServerIndex < MAX_SERVER)
+		{
+			std::array<uint16_t, 5> zoneList{};
+			for (int z = 0; z < 5; ++z)
+				zoneList[static_cast<size_t>(z)] = static_cast<uint16_t>(ChargedGuildList[ServerIndex][z]);
+			wydm::DefaultSiegeController().TransferZoneOwnership(
+				4,
+				static_cast<uint16_t>(g_pGuildZone[4].ChargeGuild),
+				zoneList);
+			ChargedGuildList[ServerIndex][4] = zoneList[4];
+			wydm::DefaultSiegeController().ReconcileLegacyTables(
+				g_pGuildWar,
+				g_pGuildAlly,
+				65536,
+				static_cast<uint16_t>(prevNoatumOwner),
+				static_cast<uint16_t>(g_pGuildZone[4].ChargeGuild));
+		}
+	}
+	GuildZoneReport();
 
 	for (int i = MAX_USER; i < MAX_MOB; i++)
 	{

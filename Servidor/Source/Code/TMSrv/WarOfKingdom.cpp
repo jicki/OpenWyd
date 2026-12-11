@@ -93,19 +93,19 @@ void WarOfKingdom()
 			SendNotice(temp);
 			char* msgWinner = "Empate";
 			int winner = 0;
-			if (g_pRvrWar.Points[0] > g_pRvrWar.Points[1])
+			auto& siegeCtrl = wydm::DefaultSiegeController();
+			if (!siegeCtrl.IsKingdomWarActive())
+				siegeCtrl.StartKingdomWar();
+			siegeCtrl.AddKingdomScore(wydm::KingdomSide::Blue, g_pRvrWar.Points[0]);
+			siegeCtrl.AddKingdomScore(wydm::KingdomSide::Red, g_pRvrWar.Points[1]);
+			wydm::KingdomWarResult rvrRes = siegeCtrl.FinishKingdomWar();
+			if (rvrRes.winner == wydm::KingdomSide::Blue)
 			{
-				// Inserir o log que desejar
-				//SendNotice("O reino blue foi o vencedora da Guerra entre Reinos");
-
 				winner = 7;
 				msgWinner = "BLUE";
 			}
-			else if (g_pRvrWar.Points[1] > g_pRvrWar.Points[0])
+			else if (rvrRes.winner == wydm::KingdomSide::Red)
 			{
-				// Inserir o log que desejar
-				//SendNotice("O reino red foi o vencedora da Guerra entre Reinos");
-
 				winner = 8;
 				msgWinner = "RED";
 			}

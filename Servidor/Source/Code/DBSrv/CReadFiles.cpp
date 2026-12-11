@@ -16,6 +16,7 @@
 #include "Server.h"
 
 #include "CRanking.h"
+#include "../WydM/ClassSystem.h"
 
 /*revisado*/
 
@@ -1018,17 +1019,19 @@ void CReadFiles::WriteRanking()
 		return;
 
 	char classmaster[6][64] = { "SEM CLASSMASTER", "Mortal", "Arch", "Celestial", "Celestial", "Sub Celestial" };
-	char classe[4][64] = { "TK", "FM", "BM", "HT" };
 
 	for (int i = RankPos::FIRST, pos = 1; i > RankPos::LAST; i--)
 	{
 		if (rankingSystem.grindRanking.getElement(i)->Name[0] != 0 && rankingSystem.grindRanking.getElement(i)->Level < 1000)
 		{
+			int cm = rankingSystem.grindRanking.getElement(i)->ClassMaster;
+			const char* cmLabel = (cm >= 0 && cm < 6) ? classmaster[cm] : classmaster[0];
+			const char* classLabel = wydm::ClassCodeName(rankingSystem.grindRanking.getElement(i)->Class);
 			fprintf(fp, "%d,%s,%d,%s,%s,%d,%d \n", pos, rankingSystem.grindRanking.getElement(i)->Name,
 				rankingSystem.grindRanking.getElement(i)->Level,
 				//rankingSystem.grindRanking.getElement(i)->Value,
-				classmaster[rankingSystem.grindRanking.getElement(i)->ClassMaster],
-				classe[rankingSystem.grindRanking.getElement(i)->Class],
+				cmLabel,
+				classLabel,
 				rankingSystem.grindRanking.getElement(i)->GuildIndex,
 				rankingSystem.grindRanking.getElement(i)->Clan);
 			pos++;

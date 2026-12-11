@@ -10,6 +10,8 @@ struct STRUCT_ITEM;
 
 namespace wydm {
 
+constexpr short kTransferCatalystItemId = 413; // Poeira de Lac / Transfer catalyst
+
 enum class TransferError : uint8_t {
     None = 0,
     InvalidArguments = 1,
@@ -20,6 +22,8 @@ enum class TransferError : uint8_t {
     InsufficientMaterial = 6,
     NoTransferableState = 7,
     PersistenceFailed = 8,
+    SlotAliasing = 9,
+    InvalidMaterial = 10,
 };
 
 struct TransferRequest {
@@ -31,9 +35,11 @@ struct TransferRequest {
     int targetGrade = 0;
     int64_t goldCost = 0;
     int materialCost = 0;
+    bool validateCatalyst = false;
 
     STRUCT_ITEM* sourceItem = nullptr;
     STRUCT_ITEM* targetItem = nullptr;
+    STRUCT_ITEM* materialItem = nullptr;
     int64_t* playerGold = nullptr;
     int* materialCount = nullptr;
     SidecarClient* sidecar = nullptr;
@@ -54,6 +60,7 @@ private:
     std::unordered_set<std::string> keys_;
 };
 
+bool IsAllowedTransferCatalyst(short itemIndex) noexcept;
 TransferResult ExecuteAttributeTransfer(TransferLedger& ledger, const TransferRequest& req);
 
 } // namespace wydm

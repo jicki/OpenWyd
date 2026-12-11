@@ -1,5 +1,7 @@
 #include "WydM/TranscendenceSkills.h"
 
+#include <chrono>
+
 namespace wydm {
 
 namespace {
@@ -28,6 +30,18 @@ uint64_t SkillCooldownTable::ReadyAtMs(int16_t skillId) const noexcept {
 
 bool SkillCooldownTable::IsOnCooldown(int16_t skillId, uint64_t nowMs) const noexcept {
     return nowMs < ReadyAtMs(skillId);
+}
+
+uint32_t TranscendenceSkillBitMask(int16_t skillId) noexcept {
+    if (skillId < 300 || skillId >= 308) {
+        return 0u;
+    }
+    return uint32_t{1} << (kTranscendenceSkillBitOffset + static_cast<uint32_t>(skillId - 300));
+}
+
+uint64_t MonotonicNowMs() noexcept {
+    auto now = std::chrono::steady_clock::now().time_since_epoch();
+    return static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(now).count());
 }
 
 const TranscendenceSkillDef* FindTranscendenceSkill(int16_t skillId) noexcept {

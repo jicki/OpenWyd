@@ -8426,13 +8426,26 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 #endif
 }
 
+#include "../WydM/AttributeTransfer.h"
 #include "../WydM/EquipmentEnhance.h"
+#include "../WydM/SessionRegistry.h"
 #include "../WydM/SidecarClient.h"
-#include <unordered_map>
 
 namespace {
 
-std::unordered_map<int, int> g_ConnEnhancePity;
+wydm::TransferLedger g_EnhanceV2Ledger;
+
+int FindCarrySlotByItemId(int conn, short itemId, int excludeSlot)
+{
+	for (int s = 0; s < MAX_CARRY - 4; ++s)
+	{
+		if (s == excludeSlot)
+			continue;
+		if (pMob[conn].MOB.Carry[s].sIndex == itemId)
+			return s;
+	}
+	return -1;
+}
 
 } // namespace
 
@@ -8453,48 +8466,73 @@ void Exec_MSG_EquipEnhanceV2(int conn, char* pMsg)
 	if (item->sIndex <= 0 || item->sIndex >= MAX_ITEMLIST)
 		return;
 
-	int curSanc = BASE_GetItemSanc(item);
-	int& pityCount = g_ConnEnhancePity[conn];
+	int stoneSlot = FindCarrySlotByItemId(conn, wydm::kEnhanceStoneItemId, m->CarrySlot);
+	int stoneCount = 0;
+	if (stoneSlot >= 0)
+	{
+		stoneCount = BASE_GetItemAmount(&pMob[conn].MOB.Carry[stoneSlot]);
+		if (stoneCount <= 0)
+			stoneCount = 1;
+	}
 
-	wydm::EnhanceRequest req{};
-	req.currentLevel = curSanc;
-	req.pityCount = pityCount;
+	int protSlot = -1;
+	int protCount = 0;
+	if (m->UseProtection != 0)
+	{
+		protSlot = FindCarrySlotByItemId(conn, wydm::kEnhanceProtectionItemId, m->CarrySlot);
+		if (protSlot >= 0 && protSlot != stoneSlot)
+		{
+			protCount = BASE_GetItemAmount(&pMob[conn].MOB.Carry[protSlot]);
+			if (protCount <= 0)
+				protCount = 1;
+		}
+	}
+
+	auto& reg = wydm::PlayerSessionRegistry::Default();
+	int64_t gold = static_cast<int64_t>(pMob[conn].MOB.Coin);
+	int& pityCount = reg.EnhancePityFor(conn);
+	const int64_t charId = reg.CharacterIdFor(conn);
+
+	wydm::EnhanceV2Request req{};
+	req.idempotencyKey = m->IdempotencyKey;
+	req.characterId = charId;
+	req.itemPos = g_pItemList[item->sIndex].nPos;
+	req.goldCost = 50000;
+	req.stoneCost = 1;
 	req.useProtection = (m->UseProtection != 0);
+	req.item = item;
+	req.playerGold = &gold;
+	req.stoneCount = &stoneCount;
+	req.protectionCount = &protCount;
+	req.pityCounter = &pityCount;
+	req.sidecar = (charId > 0) ? &wydm::SidecarClient::DefaultClient() : nullptr;
 
 	double roll01 = static_cast<double>(rand() % 10000) / 10000.0;
-	wydm::EnhanceOutcome out = wydm::EvaluateEnhance(req, roll01);
-	if (!out.ok)
+	wydm::EnhanceV2Result out = wydm::ExecuteEnhanceV2(g_EnhanceV2Ledger, req, roll01);
+	m->ResultCode = static_cast<unsigned char>(out.error);
+	if (out.ok)
 	{
-		m->ResultCode = static_cast<unsigned char>(out.error);
-		pUser[conn].cSock.AddMessage(reinterpret_cast<char*>(m), sizeof(MSG_EquipEnhanceV2));
-		return;
+		pMob[conn].MOB.Coin = static_cast<int>(gold);
+		if (stoneSlot >= 0)
+		{
+			if (stoneCount <= 0)
+				memset(&pMob[conn].MOB.Carry[stoneSlot], 0, sizeof(STRUCT_ITEM));
+			else
+				BASE_SetItemAmount(&pMob[conn].MOB.Carry[stoneSlot], stoneCount);
+			SendItem(conn, ITEM_PLACE_CARRY, stoneSlot, &pMob[conn].MOB.Carry[stoneSlot]);
+		}
+		if (req.useProtection && protSlot >= 0)
+		{
+			if (protCount <= 0)
+				memset(&pMob[conn].MOB.Carry[protSlot], 0, sizeof(STRUCT_ITEM));
+			else
+				BASE_SetItemAmount(&pMob[conn].MOB.Carry[protSlot], protCount);
+			SendItem(conn, ITEM_PLACE_CARRY, protSlot, &pMob[conn].MOB.Carry[protSlot]);
+		}
+		SendItem(conn, ITEM_PLACE_CARRY, m->CarrySlot, item);
+		SendEtc(conn);
+		m->NewLevel = static_cast<unsigned char>(out.newLevel);
+		m->NewPityCount = out.newPityCount;
 	}
-
-	pityCount = out.newPityCount;
-	if (out.destroyed)
-	{
-		memset(item, 0, sizeof(STRUCT_ITEM));
-	}
-	else
-	{
-		BASE_SetItemSanc(item, out.newLevel, 0);
-	}
-
-	if (m->IdempotencyKey[0] != 0)
-	{
-		wydm::EnhanceTransferSyncPayload sync{};
-		sync.idempotencyKey = m->IdempotencyKey;
-		sync.characterId = static_cast<int64_t>(conn);
-		sync.sourceEnhanceLevel = static_cast<int16_t>(curSanc);
-		sync.targetEnhanceLevel = static_cast<int16_t>(out.newLevel);
-		sync.pityCounter = out.newPityCount;
-		sync.status = out.succeeded ? "enhance_success" : (out.destroyed ? "enhance_destroyed" : "enhance_failed");
-		wydm::SidecarClient::DefaultClient().RecordEnhanceTransfer(sync);
-	}
-
-	SendItem(conn, ITEM_PLACE_CARRY, m->CarrySlot, item);
-	m->ResultCode = 0;
-	m->NewLevel = static_cast<unsigned char>(out.newLevel);
-	m->NewPityCount = out.newPityCount;
 	pUser[conn].cSock.AddMessage(reinterpret_cast<char*>(m), sizeof(MSG_EquipEnhanceV2));
 }

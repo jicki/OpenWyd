@@ -218,6 +218,13 @@ void KingdomAndSiegeController::SetGuildAlly(uint16_t guildA, uint16_t guildB) {
         return;
     }
     ClearGuildWar(guildA, guildB);
+    // Unlink any previous ally partners symmetrically before assigning the new pair.
+    if (uint16_t prevA = GetGuildAlly(guildA); prevA != 0 && prevA != guildB) {
+        guildAlly_.erase(prevA);
+    }
+    if (uint16_t prevB = GetGuildAlly(guildB); prevB != 0 && prevB != guildA) {
+        guildAlly_.erase(prevB);
+    }
     guildAlly_[guildA] = guildB;
     guildAlly_[guildB] = guildA;
 }
@@ -229,6 +236,13 @@ void KingdomAndSiegeController::DeclareGuildWar(uint16_t guildA, uint16_t guildB
     if (GetGuildAlly(guildA) == guildB) {
         guildAlly_.erase(guildA);
         guildAlly_.erase(guildB);
+    }
+    // Unlink any previous war opponents symmetrically before declaring the new war.
+    if (uint16_t prevA = GetGuildWar(guildA); prevA != 0 && prevA != guildB) {
+        guildWar_.erase(prevA);
+    }
+    if (uint16_t prevB = GetGuildWar(guildB); prevB != 0 && prevB != guildA) {
+        guildWar_.erase(prevB);
     }
     guildWar_[guildA] = guildB;
     guildWar_[guildB] = guildA;
@@ -296,8 +310,12 @@ void KingdomAndSiegeController::ReconcileLegacyTables(uint16_t* guildWarTable,
         }
     }
     if (newOwner < tableLen && newOwner != 0) {
-        if (guildWarTable[newOwner] != 0 && guildWarTable[newOwner] == guildAllyTable[newOwner]) {
+        uint16_t peer = guildWarTable[newOwner];
+        if (peer != 0 && peer == guildAllyTable[newOwner]) {
             guildWarTable[newOwner] = 0;
+            if (peer < tableLen && guildWarTable[peer] == newOwner) {
+                guildWarTable[peer] = 0;
+            }
         }
     }
 }

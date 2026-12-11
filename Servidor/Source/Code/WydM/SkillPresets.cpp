@@ -1,8 +1,16 @@
 #include "WydM/SkillPresets.h"
 
 #include "WydM/ClassSystem.h"
+#include "WydM/TranscendenceSkills.h"
 
 namespace wydm {
+
+uint8_t EncodeLegacyHotbarByte(int16_t skillId) noexcept {
+    if (skillId < 0 || skillId > 254) {
+        return 255u;
+    }
+    return static_cast<uint8_t>(skillId);
+}
 
 void LearnedSkillSet::Add(int16_t skillId) {
     if (skillId >= 0) {
@@ -25,9 +33,14 @@ LearnedSkillSet LearnedSkillSet::FromMobBitmasks(uint32_t learnedLow, uint32_t l
             set.Add(static_cast<int16_t>(baseSkill + bit));
         }
     }
-    for (int bit = 0; bit < 8; ++bit) {
-        if ((learnedHigh & (1u << bit)) != 0u) {
-            set.Add(static_cast<int16_t>(300 + bit));
+    for (int16_t skillId = 300; skillId < 308; ++skillId) {
+        const uint32_t mask = TranscendenceSkillBitMask(skillId);
+        if (mask == 0u || (learnedHigh & mask) == 0u) {
+            continue;
+        }
+        const TranscendenceSkillDef* def = FindTranscendenceSkill(skillId);
+        if (def != nullptr && def->ownerClass == static_cast<CharacterClass>(cls)) {
+            set.Add(skillId);
         }
     }
     return set;
@@ -65,6 +78,22 @@ PresetError SkillPresetManager::SavePreset(uint8_t presetIdx,
 PresetError SkillPresetManager::SwitchPreset(uint8_t presetIdx, HotbarSlots& activeHotbar) noexcept {
     if (presetIdx >= kMaxSkillPresets) {
         return PresetError::InvalidPresetIndex;
+    }
+    activePreset_ = presetIdx;
+    activeHotbar = presets_[presetIdx];
+    return PresetError::None;
+}
+
+PresetError SkillPresetManager::SwitchPreset(uint8_t presetIdx,
+                                             const LearnedSkillSet& learned,
+                                             HotbarSlots& activeHotbar) noexcept {
+    if (presetIdx >= kMaxSkillPresets) {
+        return PresetError::InvalidPresetIndex;
+    }
+    for (int16_t skillId : presets_[presetIdx]) {
+        if (skillId != kEmptySkillSlot && !learned.Contains(skillId)) {
+            return PresetError::UnlearnedSkill;
+        }
     }
     activePreset_ = presetIdx;
     activeHotbar = presets_[presetIdx];

@@ -45,6 +45,7 @@ enum class ClaimError : uint8_t {
     ErrTierNotReached = 3,
     ErrPremiumRequired = 4,
     ErrAlreadyClaimed = 5,
+    ErrPersistenceFailed = 6,
 };
 
 struct ClaimResult {
@@ -52,6 +53,7 @@ struct ClaimResult {
     ClaimError error = ClaimError::None;
     uint16_t claimedTier = 0;
     bool premiumTrack = false;
+    int64_t goldReward = 0;
 };
 
 class SeasonPassEngine {
@@ -63,8 +65,15 @@ public:
                                uint32_t seasonId,
                                uint16_t tier,
                                bool premiumTrack) const noexcept;
+    ClaimResult ClaimAndSyncMilestone(SeasonAccountState& state,
+                                      uint32_t seasonId,
+                                      uint16_t tier,
+                                      bool premiumTrack,
+                                      int64_t accountId,
+                                      SidecarClient* sidecar) const;
     void SwitchSeason(SeasonAccountState& state, uint32_t newSeasonId) const noexcept;
 
+    static int64_t GoldRewardForMilestone(uint16_t tier, bool premiumTrack) noexcept;
     SeasonProgressSyncPayload BuildSyncPayload(const SeasonAccountState& state, int64_t accountId) const;
     static std::string FormatSeasonId(uint32_t seasonId);
 

@@ -280,7 +280,7 @@ extern CUser pUser[MAX_USER];
 extern CMob pMob[MAX_MOB];
 
 extern STRUCT_TREASURE g_pTreasure[8];
-extern STRUCT_ITEM LevelItem[4][4][400];
+extern STRUCT_ITEM LevelItem[MAX_CLASS][4][400];
 
 extern CItem pItem[MAX_ITEM];
 

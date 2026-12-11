@@ -2,21 +2,13 @@
 
 #include "Basedef.h"
 #include "ItemEffect.h"
+#include "WydM/EquipmentEnhance.h"
 
 #include <cstring>
 
 namespace wydm {
 
 namespace {
-
-int16_t ReadEnhanceLevel(const STRUCT_ITEM& item) noexcept {
-    for (int i = 0; i < 3; ++i) {
-        if (item.stEffect[i].cEffect == EF_SANC) {
-            return static_cast<int16_t>(item.stEffect[i].cValue);
-        }
-    }
-    return 0;
-}
 
 bool HasAnyEffect(const STRUCT_ITEM& item) noexcept {
     for (int i = 0; i < 3; ++i) {
@@ -37,6 +29,10 @@ void TransferLedger::RecordKey(const std::string& key) {
     keys_.insert(key);
 }
 
+bool IsAllowedTransferCatalyst(short itemIndex) noexcept {
+    return itemIndex == kTransferCatalystItemId || itemIndex == 3140;
+}
+
 TransferResult ExecuteAttributeTransfer(TransferLedger& ledger, const TransferRequest& req) {
     TransferResult res{};
 
@@ -45,12 +41,24 @@ TransferResult ExecuteAttributeTransfer(TransferLedger& ledger, const TransferRe
         req.targetItem == nullptr ||
         req.playerGold == nullptr ||
         req.materialCount == nullptr ||
-        req.sourceItem == req.targetItem ||
         req.sourceItem->sIndex <= 0 ||
         req.targetItem->sIndex <= 0 ||
         req.goldCost < 0 ||
         req.materialCost < 0) {
         res.error = TransferError::InvalidArguments;
+        return res;
+    }
+
+    if (req.sourceItem == req.targetItem ||
+        (req.materialItem != nullptr &&
+         (req.materialItem == req.sourceItem || req.materialItem == req.targetItem))) {
+        res.error = TransferError::SlotAliasing;
+        return res;
+    }
+
+    if (req.validateCatalyst &&
+        (req.materialItem == nullptr || !IsAllowedTransferCatalyst(req.materialItem->sIndex))) {
+        res.error = TransferError::InvalidMaterial;
         return res;
     }
 
@@ -84,15 +92,13 @@ TransferResult ExecuteAttributeTransfer(TransferLedger& ledger, const TransferRe
         return res;
     }
 
-    // Snapshot for atomic rollback if persistence fails.
     const STRUCT_ITEM srcBackup = *req.sourceItem;
     const STRUCT_ITEM dstBackup = *req.targetItem;
     const int64_t goldBackup = *req.playerGold;
     const int materialBackup = *req.materialCount;
 
-    const int16_t srcLevel = ReadEnhanceLevel(srcBackup);
+    const int16_t srcLevel = static_cast<int16_t>(DecodeItemSanc(srcBackup));
 
-    // Prepare staged target & stripped source.
     STRUCT_ITEM stagedTarget = dstBackup;
     std::memcpy(stagedTarget.stEffect, srcBackup.stEffect, sizeof(stagedTarget.stEffect));
 
@@ -127,7 +133,6 @@ TransferResult ExecuteAttributeTransfer(TransferLedger& ledger, const TransferRe
         }
     }
 
-    // Commit all mutations together.
     *req.sourceItem = stagedSource;
     *req.targetItem = stagedTarget;
     *req.playerGold = goldBackup - req.goldCost;

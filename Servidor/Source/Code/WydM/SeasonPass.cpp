@@ -1,12 +1,21 @@
 #include "WydM/SeasonPass.h"
 
 #include <algorithm>
+#include <limits>
 
 namespace wydm {
 
 SeasonPassEngine::SeasonPassEngine(int64_t pointsPerTier, uint16_t maxTier)
     : pointsPerTier_(std::max<int64_t>(1, pointsPerTier)),
       maxTier_(std::min<uint16_t>(maxTier, kMaxSeasonPassTier)) {}
+
+int64_t SeasonPassEngine::GoldRewardForMilestone(uint16_t tier, bool premiumTrack) noexcept {
+    if (tier == 0 || tier > kMaxSeasonPassTier) {
+        return 0;
+    }
+    const int64_t base = static_cast<int64_t>(tier) * 50000;
+    return premiumTrack ? (base * 2) : base;
+}
 
 SeasonDelta SeasonPassEngine::ApplyEvent(SeasonAccountState& state, const SeasonEvent& ev) const noexcept {
     SeasonDelta delta{};
@@ -15,10 +24,17 @@ SeasonDelta SeasonPassEngine::ApplyEvent(SeasonAccountState& state, const Season
     }
 
     delta.applied = true;
-    delta.pointsAdded = ev.points;
     delta.previousTier = state.tier;
 
-    state.points += ev.points;
+    const int64_t maxVal = std::numeric_limits<int64_t>::max();
+    if (state.points > maxVal - ev.points) {
+        delta.pointsAdded = maxVal - state.points;
+        state.points = maxVal;
+    } else {
+        delta.pointsAdded = ev.points;
+        state.points += ev.points;
+    }
+
     int64_t computedTier = state.points / pointsPerTier_;
     if (computedTier > static_cast<int64_t>(maxTier_)) {
         computedTier = static_cast<int64_t>(maxTier_);
@@ -63,6 +79,31 @@ ClaimResult SeasonPassEngine::ClaimMilestone(SeasonAccountState& state,
     bitmap |= mask;
     res.ok = true;
     res.error = ClaimError::None;
+    res.goldReward = GoldRewardForMilestone(tier, premiumTrack);
+    return res;
+}
+
+ClaimResult SeasonPassEngine::ClaimAndSyncMilestone(SeasonAccountState& state,
+                                                    uint32_t seasonId,
+                                                    uint16_t tier,
+                                                    bool premiumTrack,
+                                                    int64_t accountId,
+                                                    SidecarClient* sidecar) const {
+    const SeasonAccountState backup = state;
+    ClaimResult res = ClaimMilestone(state, seasonId, tier, premiumTrack);
+    if (!res.ok) {
+        return res;
+    }
+    if (sidecar != nullptr && accountId > 0) {
+        SidecarResult sr = sidecar->SyncSeasonProgress(BuildSyncPayload(state, accountId));
+        if (!sr.ok) {
+            state = backup;
+            res.ok = false;
+            res.error = ClaimError::ErrPersistenceFailed;
+            res.goldReward = 0;
+            return res;
+        }
+    }
     return res;
 }
 

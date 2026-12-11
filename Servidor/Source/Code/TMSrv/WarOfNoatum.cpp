@@ -245,7 +245,6 @@ void MasterCastle(int conn)
 					g_pGuildZone[4].Clan = pMob[conn].MOB.Clan;
 					if (ServerIndex >= 0 && ServerIndex < MAX_SERVER)
 					{
-						ChargedGuildList[ServerIndex][4] = Guild;
 						std::array<uint16_t, 5> zoneList{};
 						for (int z = 0; z < 5; ++z)
 							zoneList[static_cast<size_t>(z)] = static_cast<uint16_t>(ChargedGuildList[ServerIndex][z]);
@@ -253,12 +252,22 @@ void MasterCastle(int conn)
 							4,
 							static_cast<uint16_t>(Guild),
 							zoneList);
+						ChargedGuildList[ServerIndex][4] = zoneList[4];
 						wydm::DefaultSiegeController().ReconcileLegacyTables(
 							g_pGuildWar,
 							g_pGuildAlly,
 							65536,
 							static_cast<uint16_t>(prevCastleOwner),
 							static_cast<uint16_t>(Guild));
+						for (int u = 1; u < MAX_USER; ++u)
+						{
+							if (pUser[u].Mode == USER_PLAY &&
+								(pMob[u].MOB.Guild == prevCastleOwner || pMob[u].MOB.Guild == Guild))
+							{
+								SendWarInfo(u, pMob[u].MOB.Clan);
+							}
+						}
+						GuildZoneReport();
 					}
 
 					FinishCastleWar();

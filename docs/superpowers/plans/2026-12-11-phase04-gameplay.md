@@ -344,3 +344,18 @@ Expected: C++ `openwyd_gameplay_tests` 全部 `PASS`（0 ASan/UBSan 告警），
 git add Servidor/Source/Code/WydM/SeasonPass.* Servidor/Tests/test_season_pass.cpp Servidor/Source/Code/Basedef.h Servidor/Source/Code/TMSrv/MobKilled.cpp Servidor/Source/Code/TMSrv/Server.cpp
 git commit -m "feat(gameplay): implement Season Server isolation and idempotent Season Pass system"
 ```
+
+---
+
+## Execution & Verification Record (2026-12-11, Branch `feat/phase04-gameplay`)
+
+- **状态：** Phase 04 全部 6 个 Task 与整分支代码审查修复（8 Critical + 7 Important）已完成，计划全部步骤均已勾选 `[x]` 并通过全量验证。
+- **核心补充文件（对照初版计划回写）：**
+  - `CMakeLists.txt`（顶层 `enable_testing()` 使 `ctest --test-dir build/linux-asan` 可直接发现子目录套件）
+  - `Servidor/Source/Code/WydM/WydMConfig.{h,cpp}`、`Servidor/Source/Code/WydM/SessionRegistry.{h,cpp}`（会话状态隔离与持久化 ID 绑定，消除断线重连跨账号串槽）
+  - `Servidor/Source/Code/ConfigIni.cpp`、`Servidor/Source/Code/DBSrv/CFileDB.cpp`、`Servidor/Source/Code/DBSrv/CReadFiles.cpp`、`Servidor/Source/Code/TMSrv/Server.{h,cpp}`、`Servidor/Source/Code/TMSrv/_MSG_CharacterLogout.cpp`、`Servidor/Source/Code/TMSrv/ProcessClientMessage.h`、`Servidor/Source/Code/TMSrv/PacketHandler.cpp`、`server-go/internal/dbsrv/handler.go`（补齐 `MAX_CLASS=5`、`LevelItem[MAX_CLASS]`、排行榜 `ClassCodeName`、`dbsrv-go` Warrior 建角与 `0x4101..0x4106` 路由）
+  - `Servidor/Tests/test_review_fixes.cpp`（审查发现的 8 Critical + 7 Important 回归单测）
+- **最终实测验证结果：**
+  - C++ ASan+UBSan 构建与测试：`cmake --build build/linux-asan --parallel`（`tmsrv` / `dbsrv` / `openwyd_wydm_rules` / `openwyd_gameplay_tests` 全绿）+ `ctest --test-dir build/linux-asan --output-on-failure` -> **27/27 PASS**（0 ASan/UBSan 错误）。
+  - Go 侧车与 `dbsrv-go`：`cd server-go && go test -race -count=1 ./...` -> **6/6 测试包 PASS**（含 Warrior `MobClass=4` CPSock 建角与非法职业 `5` 拒绝测试）。
+  - Emscripten / WASM 客户端：`docker build --target wasm-build -f docker/web.Dockerfile .` -> **114/114 `TMProject` 对象编译链接通过**（`failed=0, undefined_total=0`）。

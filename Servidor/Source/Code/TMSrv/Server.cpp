@@ -23,6 +23,10 @@
 #include "WarOfTower.h"
 #include "../ConfigIni.h"
 #include "WarOfNoatum.h"
+#include "../WydM/ClassSystem.h"
+#include "../WydM/SeasonPass.h"
+#include "../WydM/SessionRegistry.h"
+#include "../WydM/SidecarClient.h"
 #include "CNPCGene.h"
 #include "SombraNegra.h"
 #include "WarOfKingdom.h"
@@ -597,7 +601,7 @@ STRUCT_BLOCKMAC pMac[MAX_MAC];
 
 STRUCT_TREASURE g_pTreasure[8];
 
-STRUCT_ITEM LevelItem[4][4][400];
+STRUCT_ITEM LevelItem[MAX_CLASS][4][400];
 
 char temp[4096];
 char msgTemp[10000];
@@ -8718,6 +8722,7 @@ void CloseUser(int conn)
 
 	pUser[conn].Admin = 0;
 	pMob[conn].Extra.CheckTimeKersef = 0;
+	wydm::PlayerSessionRegistry::Default().ClearConn(conn);
 
 	if (pUser[conn].IsBillConnect) 
 		SendBilling(conn, pUser[conn].AccountName, 2, 0);
@@ -10954,34 +10959,26 @@ void ReadLevelItemConfig(void)
 		Item.stEffect[2].cEffect = ival6;
 		Item.stEffect[2].cValue = ival7;
 
-		if (cls == 4 && type != 4)//Item para todas as classes mais não para todas build
-		{
-			LevelItem[0][type][level] = Item;
-			LevelItem[1][type][level] = Item;
-			LevelItem[2][type][level] = Item;
-			LevelItem[3][type][level] = Item;
-		}
+		if (level < 0 || level >= 400)
+			continue;
 
-		else if (cls == 4 && type == 4)//Item para todas as classes e todas as build
+		auto targetClasses = wydm::ResolveLevelItemTargetClasses(cls);
+		if (targetClasses.empty())
+			continue;
+
+		if (type == 0 || type == 4)
 		{
-			for (int j = 0; j < 4; j++)
+			for (int c : targetClasses)
 			{
-				for (int k = 0; k < 4; k++)
-					LevelItem[j][k][level] = Item;
+				for (int k = 0; k < 4; ++k)
+					LevelItem[c][k][level] = Item;
 			}
-
 		}
-
-		else if (type == 0)//Item para todas as build
+		else if (type >= 1 && type < 4)
 		{
-			LevelItem[cls][0][level] = Item;
-			LevelItem[cls][1][level] = Item;
-			LevelItem[cls][2][level] = Item;
-			LevelItem[cls][3][level] = Item;
+			for (int c : targetClasses)
+				LevelItem[c][type][level] = Item;
 		}
-
-		else
-			LevelItem[cls][type][level] = Item;
 	}
 
 	fclose(fp);
@@ -10989,6 +10986,13 @@ void ReadLevelItemConfig(void)
 
 void DoItemLevel(int conn)
 {
+	if (conn <= 0 || conn >= MAX_USER)
+		return;
+	if (!wydm::IsValidClass(pMob[conn].MOB.Class))
+		return;
+	if (pMob[conn].MOB.BaseScore.Level < 0 || pMob[conn].MOB.BaseScore.Level >= 400)
+		return;
+
 	int type = 0;
 
 	if ((pMob[conn].MOB.BaseScore.Str > pMob[conn].MOB.BaseScore.Int) && (pMob[conn].MOB.BaseScore.Str > pMob[conn].MOB.BaseScore.Dex))
@@ -11834,31 +11838,10 @@ int GetMountProtect(int conn)
 
 }
 
-#include "../WydM/SeasonPass.h"
-#include "../WydM/SidecarClient.h"
-#include <unordered_map>
-
 namespace {
 
 constexpr uint32_t kActiveSeasonId = 1;
 wydm::SeasonPassEngine g_SeasonPassEngine(100, 50);
-std::unordered_map<int, wydm::SeasonAccountState> g_ConnSeasonStates;
-
-wydm::SeasonAccountState& GetOrInitSeasonState(int conn)
-{
-	auto it = g_ConnSeasonStates.find(conn);
-	if (it == g_ConnSeasonStates.end())
-	{
-		wydm::SeasonAccountState fresh{};
-		fresh.seasonId = kActiveSeasonId;
-		it = g_ConnSeasonStates.emplace(conn, fresh).first;
-	}
-	else if (it->second.seasonId != kActiveSeasonId)
-	{
-		g_SeasonPassEngine.SwitchSeason(it->second, kActiveSeasonId);
-	}
-	return it->second;
-}
 
 } // namespace
 
@@ -11867,15 +11850,17 @@ void WydM_NotifySeasonMobKill(int killerConn)
 	if (killerConn <= 0 || killerConn >= MAX_USER || pUser[killerConn].Mode != USER_PLAY)
 		return;
 
-	wydm::SeasonAccountState& state = GetOrInitSeasonState(killerConn);
+	auto& reg = wydm::PlayerSessionRegistry::Default();
+	wydm::SeasonAccountState& state = reg.SeasonStateFor(killerConn, kActiveSeasonId);
 	wydm::SeasonDelta delta = g_SeasonPassEngine.ApplyEvent(
 		state,
 		wydm::SeasonEvent{kActiveSeasonId, wydm::SeasonEventType::MobKill, 10});
 
-	if (delta.applied && delta.newTier > delta.previousTier)
+	const int64_t accountId = reg.AccountIdFor(killerConn);
+	if (delta.applied && delta.newTier > delta.previousTier && accountId > 0)
 	{
-		wydm::SidecarClient::DefaultClient().SyncSeasonProgress(
-			g_SeasonPassEngine.BuildSyncPayload(state, static_cast<int64_t>(killerConn)));
+		wydm::SidecarClient::DefaultClient().SyncSeasonProgressAsync(
+			g_SeasonPassEngine.BuildSyncPayload(state, accountId));
 	}
 }
 
@@ -11888,9 +11873,9 @@ void Exec_MSG_SeasonProgress(int conn, char* pMsg)
 	if (m->Size < static_cast<short>(sizeof(MSG_SeasonProgress)))
 		return;
 
-	wydm::SeasonAccountState& state = GetOrInitSeasonState(conn);
+	wydm::SeasonAccountState& state = wydm::PlayerSessionRegistry::Default().SeasonStateFor(conn, kActiveSeasonId);
 	m->SeasonId = state.seasonId;
-	m->Points = static_cast<unsigned int>(state.points);
+	m->Points = (state.points > 0xFFFFFFFFLL) ? 0xFFFFFFFFu : static_cast<unsigned int>(state.points);
 	m->Tier = state.tier;
 	m->PremiumUnlocked = state.premiumUnlocked ? 1 : 0;
 	m->FreeClaimedBitmap = state.freeClaimedBitmap;
@@ -11907,18 +11892,27 @@ void Exec_MSG_SeasonClaim(int conn, char* pMsg)
 	if (m->Size < static_cast<short>(sizeof(MSG_SeasonClaim)))
 		return;
 
-	wydm::SeasonAccountState& state = GetOrInitSeasonState(conn);
-	wydm::ClaimResult res = g_SeasonPassEngine.ClaimMilestone(
+	auto& reg = wydm::PlayerSessionRegistry::Default();
+	wydm::SeasonAccountState& state = reg.SeasonStateFor(conn, kActiveSeasonId);
+	const int64_t accountId = reg.AccountIdFor(conn);
+	wydm::SidecarClient* sidecar = (accountId > 0) ? &wydm::SidecarClient::DefaultClient() : nullptr;
+
+	wydm::ClaimResult res = g_SeasonPassEngine.ClaimAndSyncMilestone(
 		state,
 		m->SeasonId,
 		m->Tier,
-		m->PremiumTrack != 0);
+		m->PremiumTrack != 0,
+		accountId,
+		sidecar);
 
 	m->ResultCode = static_cast<unsigned char>(res.error);
-	if (res.ok)
+	if (res.ok && res.goldReward > 0)
 	{
-		wydm::SidecarClient::DefaultClient().SyncSeasonProgress(
-			g_SeasonPassEngine.BuildSyncPayload(state, static_cast<int64_t>(conn)));
+		int64_t nextCoin = static_cast<int64_t>(pMob[conn].MOB.Coin) + res.goldReward;
+		if (nextCoin > MAX_COIN)
+			nextCoin = MAX_COIN;
+		pMob[conn].MOB.Coin = static_cast<int>(nextCoin);
+		SendEtc(conn);
 	}
 	pUser[conn].cSock.AddMessage(reinterpret_cast<char*>(m), sizeof(MSG_SeasonClaim));
 }

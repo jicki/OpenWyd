@@ -121,6 +121,7 @@ void Exec_MSG_CombineItem(int conn, char *pMsg)
 }
 
 #include "../WydM/AttributeTransfer.h"
+#include "../WydM/SessionRegistry.h"
 #include "../WydM/SidecarClient.h"
 
 namespace {
@@ -157,20 +158,24 @@ void Exec_MSG_EquipTransfer(int conn, char* pMsg)
 	if (mat->sIndex > 0 && matCount <= 0)
 		matCount = 1;
 
+	const int64_t charId = wydm::PlayerSessionRegistry::Default().CharacterIdFor(conn);
+
 	wydm::TransferRequest req{};
 	req.idempotencyKey = m->IdempotencyKey;
-	req.characterId = static_cast<int64_t>(conn);
+	req.characterId = charId;
 	req.sourcePos = g_pItemList[src->sIndex].nPos;
 	req.targetPos = g_pItemList[dst->sIndex].nPos;
 	req.sourceGrade = g_pItemList[src->sIndex].Grade;
 	req.targetGrade = g_pItemList[dst->sIndex].Grade;
 	req.goldCost = 100000;
 	req.materialCost = 1;
+	req.validateCatalyst = true;
 	req.sourceItem = src;
 	req.targetItem = dst;
+	req.materialItem = mat;
 	req.playerGold = &gold;
 	req.materialCount = &matCount;
-	req.sidecar = nullptr;
+	req.sidecar = (charId > 0) ? &wydm::SidecarClient::DefaultClient() : nullptr;
 
 	wydm::TransferResult res = wydm::ExecuteAttributeTransfer(g_AttributeTransferLedger, req);
 	m->ResultCode = static_cast<unsigned char>(res.error);
@@ -181,14 +186,6 @@ void Exec_MSG_EquipTransfer(int conn, char* pMsg)
 			memset(mat, 0, sizeof(STRUCT_ITEM));
 		else
 			BASE_SetItemAmount(mat, matCount);
-
-		wydm::EnhanceTransferSyncPayload sync{};
-		sync.idempotencyKey = req.idempotencyKey;
-		sync.characterId = req.characterId;
-		sync.sourceEnhanceLevel = res.transferredEnhanceLevel;
-		sync.targetEnhanceLevel = res.transferredEnhanceLevel;
-		sync.status = "completed";
-		wydm::SidecarClient::DefaultClient().RecordEnhanceTransfer(sync);
 
 		SendItem(conn, ITEM_PLACE_CARRY, m->SourceCarrySlot, src);
 		SendItem(conn, ITEM_PLACE_CARRY, m->TargetCarrySlot, dst);

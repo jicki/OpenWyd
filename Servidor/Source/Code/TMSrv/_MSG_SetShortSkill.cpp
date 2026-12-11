@@ -1,14 +1,7 @@
 #include "ProcessClientMessage.h"
+#include "../WydM/SessionRegistry.h"
 #include "../WydM/SidecarClient.h"
 #include "../WydM/SkillPresets.h"
-
-#include <unordered_map>
-
-namespace {
-
-std::unordered_map<int, wydm::SkillPresetManager> g_ConnSkillPresets;
-
-} // namespace
 
 void Exec_MSG_SetShortSkill(int conn, char* pMsg)
 {
@@ -29,40 +22,45 @@ void Exec_MSG_SkillPresetSync(int conn, char* pMsg)
 
 	m->PresetName[sizeof(m->PresetName) - 1] = 0;
 
-	wydm::SkillPresetManager& mgr = g_ConnSkillPresets[conn];
+	auto& reg = wydm::PlayerSessionRegistry::Default();
+	wydm::SkillPresetManager& mgr = reg.PresetsFor(conn);
+	wydm::LearnedSkillSet learned = wydm::LearnedSkillSet::FromMobBitmasks(
+		pMob[conn].MOB.LearnedSkill,
+		pMob[conn].Extra.SecLearnedSkill,
+		pMob[conn].MOB.Class);
+
 	wydm::HotbarSlots slots{};
 	for (size_t i = 0; i < wydm::kHotbarSlotCount; ++i)
 		slots[i] = m->Slots[i];
 
 	if (m->Action == 0)
 	{
-		wydm::LearnedSkillSet learned = wydm::LearnedSkillSet::FromMobBitmasks(
-			pMob[conn].MOB.LearnedSkill,
-			pMob[conn].Extra.SecLearnedSkill,
-			pMob[conn].MOB.Class);
-
 		if (mgr.SavePreset(m->PresetIndex, slots, learned, m->PresetName) != wydm::PresetError::None)
 			return;
 	}
 	else if (m->Action == 1)
 	{
 		wydm::HotbarSlots active{};
-		if (mgr.SwitchPreset(m->PresetIndex, active) != wydm::PresetError::None)
+		if (mgr.SwitchPreset(m->PresetIndex, learned, active) != wydm::PresetError::None)
 			return;
 
 		for (size_t i = 0; i < 4; ++i)
-			pMob[conn].MOB.SkillBar[i] = static_cast<unsigned char>(active[i] < 0 ? 255 : active[i]);
+			pMob[conn].MOB.SkillBar[i] = wydm::EncodeLegacyHotbarByte(active[i]);
 		for (size_t i = 0; i < 16; ++i)
-			pUser[conn].CharShortSkill[i] = static_cast<unsigned char>(active[i] < 0 ? 255 : active[i]);
+			pUser[conn].CharShortSkill[i] = wydm::EncodeLegacyHotbarByte(active[i]);
 	}
 	else
 	{
 		return;
 	}
 
-	wydm::SidecarClient::DefaultClient().SyncSkillPreset(
-		static_cast<int64_t>(conn),
-		mgr.BuildSyncPayload(m->PresetIndex));
+	const int64_t charId = reg.CharacterIdFor(conn);
+	if (charId > 0)
+	{
+		wydm::SidecarClient::DefaultClient().SyncSkillPresetAsync(
+			charId,
+			mgr.BuildSyncPayload(m->PresetIndex));
+	}
 }
 
 
