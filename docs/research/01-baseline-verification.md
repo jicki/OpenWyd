@@ -57,5 +57,38 @@
 | --- | --- | --- |
 | 容器健康与 `/healthz` | **通过** | 4 个容器均正常启动，`dbsrv`/`tmsrv`/`web` 为 `healthy` |
 | `docker compose restart tmsrv dbsrv` 恢复 | **通过** | 优雅停止并重新拉起，`dbsrv` 与 `tmsrv` 卷数据（`dbsrv-data`/`tmsrv-data`/`common-data`）保留且恢复 `healthy` |
-| 浏览器启动 → 选服 → 登录（`ADMIN`/`admin`） | **见 Task 3 自动化实测** | 由 Task 3 Playwright 无头浏览器回归脚本实测并截图留证 |
-| Field 地图进入 / 移动 / 视角 / 打怪 / 技能 / 装备 / 坐骑 / 传送 | **待人工交互核对** | 无头自动化环境未覆盖完整人工战斗与坐骑/装备交互链路，需后续人工在 `http://localhost:8080` 补充体验记录 |
+| 浏览器启动 → 选服 → 登录（`ADMIN`/`admin`） | **通过（见 §3.3）** | 由 Task 3 Playwright 无头浏览器回归脚本实测完成，真实握手 `wsproxy -> tmsrv -> dbsrv` 并进入选角界面 |
+| Field 地图进入 / 移动 / 视角 / 打怪 / 技能 / 装备 / 坐骑 / 传送 | **Field 渲染已验证 / 深度玩法待人工核对** | `optimized_view_smoke.mjs` 已实测 `TMFieldScene` 3D 场景渲染与状态切换零 GL 错；战斗/坐骑/装备交互仍需人工在 `http://localhost:8080` 补充体验 |
+
+---
+
+## 3. Task 3：WASM 工具链检查与 Playwright 自动化回归护栏
+
+### 3.1 Python `wsproxy` 单元测试
+- 命令：`python3 -m unittest discover -s webclient/server -p 'test_*.py' -v`
+- 结果：**4/4 通过**（耗时 `0.002s`）：
+  - `test_client_target_parsing_is_explicitly_disableable` — ok
+  - `test_masked_websocket_binary_payload_reaches_tcp_byte_exact` — ok
+  - `test_tcp_payload_reaches_websocket_byte_exact` — ok
+  - `test_trace_records_hash_and_size_without_payload` — ok
+
+### 3.2 客户端资产审计（`audit_client_assets.py`）
+- 命令：`python3 webclient/client-wasm/tools/audit_client_assets.py`（退出码 `0`）
+- 实测统计：`files=8560`，`bytes=610,364,778`
+- 状态分布：`OK=8432`，`WARNING=97`，`EXCLUDED=29`，`ERROR=2`
+- 引用核对：`references=12840`，`missing=311`，`legacy_missing=343`，`optional_missing=6`
+- 说明：脚本默认重写仓库内 `docs/wasm-asset-audit.json` 与 `docs/wasm-asset-checklist.md`；为保持基线分支干净，本轮校验后已恢复这两个自动生成文件，不混入研究提交。
+
+### 3.3 Emscripten 与 Playwright 在线冒烟回归
+- **本地 Emscripten**：宿主机未安装 `emcc`（仅通过 Docker `web` 镜像完成 WASM 编译；需本地增量编译 WASM 时执行 `bash webclient/tools/emsdk_bootstrap.sh`）。
+- **Playwright 环境**：`npm --prefix webclient ci` 安装完成；通过 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/google-chrome` 复用宿主机 Chrome，零额外浏览器下载。
+- **实时登录冒烟（`playwright_live_login_smoke.mjs`）**：
+  - 命令：`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/google-chrome node webclient/client-wasm/tools/playwright_live_login_smoke.mjs --url http://127.0.0.1:8080/ --account ADMIN --password admin --screenshot webclient/client-wasm/build/reports/live-login-smoke.png`
+  - 结果：退出码 `0`，`ok: true`，`loginReturn: 1`，`consoleErrors: []`，`glErrorTotal: 0`（登录前后均为 `0`）。
+  - 真实协议交互：经 `ws://127.0.0.1:8080/ws?host=tmsrv&port=8281` 发送 `240` 字节（`lastSentOpcode: 525` = `_MSG_AccountLogin`）、接收 `2272` 字节，状态由 `gameState: 7 (TMSelectServerScene)` 切换至 `gameState: 5 (TMSelectCharScene)`。
+  - 视觉复核（`live-login-smoke.png`，800×600）：教堂大厅光照、柱体纹理、紫色传送火光与 `Criar`/`Voltar` UI 渲染完整清晰，无黑屏或错位。
+- **优化视图与多场景切换冒烟（`optimized_view_smoke.mjs`）**：
+  - 命令：`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/google-chrome node webclient/client-wasm/tools/optimized_view_smoke.mjs http://127.0.0.1:8080/startup_harness.html`
+  - 结果：退出码 `0`，`ok: true`，`webgl2: 1`，`optimized: 1`（1280×720），`consoleErrors: []`，连续 10 次场景状态切换（`0 <-> 5 <-> 7`：Field / SelectChar / SelectServer）均 `glErrors: 0`。
+  - 资产包指标：`packageBytes = 528,928,566`（~504.4 MB），Brotli 传输 `transferBytes = 200,793,615`（~191.5 MB）；存在 3 个已知非阻塞资源缺失样本（`mesh//abox01.msa`、`mesh//abox02.msa`、`mesh/hs010301.msh`）。
+  - 视觉复核（`optimized-view-smoke.png`，1280×720）：Armia 主城 3D 角色（`OpenWYD` Lv 1，HP 320/320，MP 140/140）、地面地砖、祭坛火焰、远景雾效与底部快捷栏/聊天框渲染正常。
