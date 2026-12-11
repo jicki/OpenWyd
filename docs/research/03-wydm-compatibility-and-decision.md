@@ -79,4 +79,7 @@
 | 阶段 01 可运行基线与自动化冒烟护栏 | **通过** | Linux ASan、Docker 全栈、`wsproxy` 4/4、双 Playwright 冒烟 `glErrorTotal=0` |
 | 阶段 02 7.69 资产格式规格与自动化对比工具 | **通过（待外部客户端输入补跑 Step 5）** | 5 大类字节级规格完成；`compare_asset_formats.py` 7/7 单测通过 |
 | 阶段 03 7.69 核心协议规范与 `DBSrv` 持久化剖析 | **通过** | 39 个结构体/37 个 Opcode 编译实测 + PostgreSQL 映射草案完成 |
-| 推荐架构路线 | **路线 B（双轨过渡：Go+PG 新服务端先兼容 7.69 客户端，再演进 WYD M 协议与现代跨端客户端）** | 待项目负责人确认签字后，拆分生成 `phase04-gameplay`、`phase05-server`、`phase06-client`、`phase07-deployment` 独立 TDD 子计划 |
+| 推荐架构路线 | 路线 B（原评估推荐） | 已由项目负责人评审 |
+| **最终签字采纳路线** | **路线 A（直接在现有 OpenWyd C++ 服务端/客户端上原地修改扩展 WYD M 玩法，配合 Phase 05 PostgreSQL/Go 渐进现代化）** | **已签字生效（2026-12-11）** |
+| **确定实施顺序** | **`Phase 05 (Server/PG+Go) → Phase 04 (Gameplay) → Phase 06 (Client) → Phase 07 (Deployment)`** | 先落地 PostgreSQL 与协议/存储解耦，再在 OpenWyd C++ 上按版本化边界原地扩展 WYD M 玩法，避免被 `8,792 B` 纯文件布局锁死 |
+| **子计划文档** | `2026-12-11-phase05-server.md`、`2026-12-11-phase04-gameplay.md`、`2026-12-11-phase06-client.md`、`2026-12-11-phase07-deployment.md` | 全部 4 份独立 TDD 子计划已解锁起草 |
