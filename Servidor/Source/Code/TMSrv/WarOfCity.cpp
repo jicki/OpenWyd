@@ -1,4 +1,5 @@
 #include "WarOfCity.h"
+#include "../WydM/DungeonAndWarRules.h"
 
 void WarCity()
 {
@@ -212,8 +213,26 @@ void DecideWinner()
 			SendGuildNotice(ChargeGuild, temp);
 			SendGuildNotice(ChallangeGuild, temp);
 
+			int prevOwner = g_pGuildZone[i].ChargeGuild;
 			g_pGuildZone[i].ChargeGuild = ChallangeGuild;
 			g_pGuildZone[i].Victory = 0;
+			if (ServerIndex >= 0 && ServerIndex < MAX_SERVER && i >= 0 && i < MAX_GUILDZONE)
+			{
+				ChargedGuildList[ServerIndex][i] = ChallangeGuild;
+				std::array<uint16_t, 5> zoneList{};
+				for (int z = 0; z < 5; ++z)
+					zoneList[static_cast<size_t>(z)] = static_cast<uint16_t>(ChargedGuildList[ServerIndex][z]);
+				wydm::DefaultSiegeController().TransferZoneOwnership(
+					static_cast<size_t>(i),
+					static_cast<uint16_t>(ChallangeGuild),
+					zoneList);
+				wydm::DefaultSiegeController().ReconcileLegacyTables(
+					g_pGuildWar,
+					g_pGuildAlly,
+					65536,
+					static_cast<uint16_t>(prevOwner),
+					static_cast<uint16_t>(ChallangeGuild));
+			}
 		}
 		else
 		{

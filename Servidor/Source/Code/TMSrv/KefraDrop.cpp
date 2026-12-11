@@ -1,10 +1,17 @@
 #include "KefraDrop.h"
+#include "../WydM/DungeonAndWarRules.h"
 
 void KefraDrop(int killer)
 {
 	
 	DWORD premiado = 0;
 	unsigned short guildKilled = pMob[killer].MOB.Guild;
+
+	wydm::DefaultKefraState().OnBossKilled(
+		guildKilled,
+		static_cast<uint64_t>(time(NULL)),
+		3600u,
+		86400u);
 
 	
 

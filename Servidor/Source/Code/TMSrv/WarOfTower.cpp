@@ -17,6 +17,7 @@
 #include "ProcessDBMessage.h"
 #include "CReadFiles.h"
 #include "WarOfTower.h"
+#include "../WydM/DungeonAndWarRules.h"
 
 void WarOfTower::Initialize()
 {
@@ -24,7 +25,6 @@ void WarOfTower::Initialize()
 	TowerStage = 0;
 
 	GuildTower = 0;
-	GuildScore[MAX_GUILD] = { 0, };
 	memset(&GuildScore, 0, sizeof GuildScore);
 }
 

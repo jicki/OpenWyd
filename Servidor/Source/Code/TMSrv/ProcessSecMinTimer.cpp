@@ -20,6 +20,7 @@
 #include "WarOfNoatum.h"
 #include "WarOfCity.h"
 #include "WarOfKingdom.h"
+#include "../WydM/DungeonAndWarRules.h"
 #include "AltarOfKing.h"
 #include "AutoEvent.h"
 #include "SombraNegra.h"
@@ -1120,11 +1121,13 @@ lbl_PST1:
 #ifdef _MSC_VER
 #pragma region >> Pesadelo Reset
 #endif
+		wydm::DefaultKefraState().Tick(static_cast<uint64_t>(time(NULL)));
 		if ((when.tm_min == 9 || when.tm_min == 29 || when.tm_min == 49) && when.tm_sec == 0)
 		{
 			DeleteMobMapa(9, 1);
 			ClearMapa(9, 1);//Pesa A
 			PartyPesa[2] = 0;
+			wydm::DefaultNightmareSession(wydm::NightmareTier::Arcan).ForceClear();
 
 			sprintf(temp, "etc,nightmare_arcan clear -%d:%d", when.tm_hour, when.tm_min);
 			Log(temp, "-system", 0);
@@ -1134,6 +1137,7 @@ lbl_PST1:
 			DeleteMobMapa(8, 2);
 			ClearMapa(8, 2);//Pesa M
 			PartyPesa[1] = 0;
+			wydm::DefaultNightmareSession(wydm::NightmareTier::Mystic).ForceClear();
 
 			sprintf(temp, "etc,nightmare_mystic clear -%d:%d", when.tm_hour, when.tm_min);
 			Log(temp, "-system", 0);
@@ -1144,6 +1148,7 @@ lbl_PST1:
 			DeleteMobMapa(10, 2);
 			ClearMapa(10, 2);//Pesa N
 			PartyPesa[0] = 0;
+			wydm::DefaultNightmareSession(wydm::NightmareTier::Normal).ForceClear();
 
 			sprintf(temp, "etc,nightmare_normal clear -%d:%d", when.tm_hour, when.tm_min);
 			Log(temp, "-system", 0);

@@ -267,11 +267,11 @@ git commit -m "feat(gameplay): add WYD M equipment enhancement pity/protection a
   - `wydm::RoyalArenaMatch`（匹配分组、击杀/存活积分与结算）
   - `wydm::KingdomAndSiegeController`（双王国战积分、攻城战城主切换并校验同盟/宣战一致性，杜绝双城主或友军状态残留）。
 
-- [ ] **Step 1: 编写失败测试 `Servidor/Tests/test_dungeons_and_wars.cpp`**
+- [x] **Step 1: 编写失败测试 `Servidor/Tests/test_dungeons_and_wars.cpp`**
 
 覆盖 Nightmare 入场与超时清场、Kefra 击杀解锁与重启恢复、Royal Arena 结算、双王国战计分、攻城战城主交接时同盟/宣战冲突清理。
 
-- [ ] **Step 2: 运行 CTest 确认失败**
+- [x] **Step 2: 运行 CTest 确认失败**
 
 Run:
 ```bash
@@ -279,9 +279,9 @@ cmake --build build/linux-asan --target openwyd_gameplay_tests && ctest --test-d
 ```
 Expected: FAIL。
 
-- [ ] **Step 3: 实现 `DungeonAndWarRules.{h,cpp}` 并对接 `TMSrv` 定时与事件处理器**
+- [x] **Step 3: 实现 `DungeonAndWarRules.{h,cpp}` 并对接 `TMSrv` 定时与事件处理器**
 
-- [ ] **Step 4: 运行全量 CTest 与构建确认通过**
+- [x] **Step 4: 运行全量 CTest 与构建确认通过**
 
 Run:
 ```bash
@@ -289,7 +289,7 @@ cmake --build build/linux-asan --parallel && ctest --test-dir build/linux-asan -
 ```
 Expected: 全部测试 `PASS`。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add Servidor/Source/Code/WydM/DungeonAndWarRules.* Servidor/Tests/test_dungeons_and_wars.cpp Servidor/Source/Code/TMSrv/KefraDrop.cpp Servidor/Source/Code/TMSrv/WarOf*.cpp Servidor/Source/Code/TMSrv/ProcessSecMinTimer.cpp

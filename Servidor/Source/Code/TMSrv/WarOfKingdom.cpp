@@ -1,4 +1,5 @@
 #include "WarOfKingdom.h"
+#include "../WydM/DungeonAndWarRules.h"
 
 void WarOfKingdom()
 {
@@ -37,6 +38,7 @@ void WarOfKingdom()
 		else if (now->tm_hour == warsTimer[eRvR].Hour && now->tm_min == warsTimer[eRvR].Minute && !g_pRvrWar.Status)
 		{
 			g_pRvrWar.Status = 1;
+			wydm::DefaultSiegeController().StartKingdomWar();
 
 			sprintf(temp, g_pMessageStringTable[_DD_KINGDOMWAR_START]);
 			SendNotice(temp);

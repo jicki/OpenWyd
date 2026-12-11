@@ -1,5 +1,6 @@
 #include "WarOfNoatum.h"
 #include "../Basedef.h"
+#include "../WydM/DungeonAndWarRules.h"
 void WarNoatum()
 {
 	time_t rawtime;
@@ -239,8 +240,26 @@ void MasterCastle(int conn)
 					sprintf(temp, g_pMessageStringTable[_SN_S_charge_castle], pMob[conn].MOB.MobName);
 					SendNotice(temp);
 
+					int prevCastleOwner = g_pGuildZone[4].ChargeGuild;
 					g_pGuildZone[4].ChargeGuild = Guild;
 					g_pGuildZone[4].Clan = pMob[conn].MOB.Clan;
+					if (ServerIndex >= 0 && ServerIndex < MAX_SERVER)
+					{
+						ChargedGuildList[ServerIndex][4] = Guild;
+						std::array<uint16_t, 5> zoneList{};
+						for (int z = 0; z < 5; ++z)
+							zoneList[static_cast<size_t>(z)] = static_cast<uint16_t>(ChargedGuildList[ServerIndex][z]);
+						wydm::DefaultSiegeController().TransferZoneOwnership(
+							4,
+							static_cast<uint16_t>(Guild),
+							zoneList);
+						wydm::DefaultSiegeController().ReconcileLegacyTables(
+							g_pGuildWar,
+							g_pGuildAlly,
+							65536,
+							static_cast<uint16_t>(prevCastleOwner),
+							static_cast<uint16_t>(Guild));
+					}
 
 					FinishCastleWar();
 
