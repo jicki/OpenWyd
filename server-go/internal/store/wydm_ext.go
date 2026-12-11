@@ -1,0 +1,332 @@
+package store
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+)
+
+// SkillPreset represents one WYD M skill hotbar preset for a character.
+type SkillPreset struct {
+	ID          int64
+	CharacterID int64
+	PresetIndex int16
+	Name        string
+	HotbarSlots []int32
+	IsActive    bool
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+// EnhanceTransferRecord represents a WYD M equipment enhancement pity /
+// attribute transfer audit record.
+type EnhanceTransferRecord struct {
+	ID                 int64
+	IdempotencyKey     string
+	CharacterID        int64
+	SourceItemID       *int64
+	TargetItemID       *int64
+	SourceEnhanceLevel int16
+	TargetEnhanceLevel int16
+	PityCounter        int32
+	TransferredAttrs   map[string]any
+	Status             string
+	CreatedAt          time.Time
+}
+
+// SeasonProgress represents a WYD M Season Pass / seasonal server progress record.
+type SeasonProgress struct {
+	ID             int64
+	SeasonID       string
+	AccountID      int64
+	CharacterID    *int64
+	Points         int64
+	Tier           int32
+	ClaimedRewards []string
+	ExtraData      map[string]any
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
+// UpsertSkillPreset inserts or updates a character's skill preset at preset.PresetIndex.
+// When preset.IsActive is true, all other presets for charID are atomically marked inactive.
+func (r *Repository) UpsertSkillPreset(ctx context.Context, charID int64, preset SkillPreset) error {
+	if charID <= 0 {
+		return fmt.Errorf("%w: invalid character_id %d", ErrInvalidArgument, charID)
+	}
+	if preset.PresetIndex < 0 || preset.PresetIndex >= 16 {
+		return fmt.Errorf("%w: preset_index %d out of range [0, 15]", ErrInvalidArgument, preset.PresetIndex)
+	}
+
+	slots := preset.HotbarSlots
+	if slots == nil {
+		slots = []int32{}
+	}
+	slotsJSON, err := json.Marshal(slots)
+	if err != nil {
+		return fmt.Errorf("store: marshal hotbar_slots: %w", err)
+	}
+
+	return r.withTx(ctx, func(tx pgx.Tx) error {
+		if preset.IsActive {
+			if _, err := tx.Exec(ctx, `
+				UPDATE character_skill_presets
+				SET is_active = FALSE, updated_at = NOW()
+				WHERE character_id = $1 AND preset_index <> $2 AND is_active = TRUE
+			`, charID, preset.PresetIndex); err != nil {
+				return fmt.Errorf("store: deactivate other skill presets: %w", err)
+			}
+		}
+
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO character_skill_presets (
+				character_id, preset_index, name, hotbar_slots, is_active
+			) VALUES ($1, $2, $3, $4, $5)
+			ON CONFLICT (character_id, preset_index) DO UPDATE SET
+				name         = EXCLUDED.name,
+				hotbar_slots = EXCLUDED.hotbar_slots,
+				is_active    = EXCLUDED.is_active,
+				updated_at   = NOW()
+		`, charID, preset.PresetIndex, preset.Name, slotsJSON, preset.IsActive); err != nil {
+			return fmt.Errorf("store: upsert skill preset (%d, %d): %w", charID, preset.PresetIndex, err)
+		}
+		return nil
+	})
+}
+
+// ListSkillPresets returns all saved skill presets for charID ordered by preset_index.
+func (r *Repository) ListSkillPresets(ctx context.Context, charID int64) ([]SkillPreset, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT id, character_id, preset_index, name, hotbar_slots, is_active, created_at, updated_at
+		FROM character_skill_presets
+		WHERE character_id = $1
+		ORDER BY preset_index ASC
+	`, charID)
+	if err != nil {
+		return nil, fmt.Errorf("store: list skill presets for char %d: %w", charID, err)
+	}
+	defer rows.Close()
+
+	var presets []SkillPreset
+	for rows.Next() {
+		var p SkillPreset
+		var slotsRaw []byte
+		if err := rows.Scan(
+			&p.ID, &p.CharacterID, &p.PresetIndex, &p.Name,
+			&slotsRaw, &p.IsActive, &p.CreatedAt, &p.UpdatedAt,
+		); err != nil {
+			return nil, fmt.Errorf("store: scan skill preset: %w", err)
+		}
+		if len(slotsRaw) > 0 {
+			if err := json.Unmarshal(slotsRaw, &p.HotbarSlots); err != nil {
+				return nil, fmt.Errorf("store: unmarshal hotbar_slots: %w", err)
+			}
+		}
+		presets = append(presets, p)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("store: iterate skill presets: %w", err)
+	}
+	return presets, nil
+}
+
+// RecordEnhanceTransfer records an idempotent WYD M enhancement pity/attribute
+// transfer event and writes a corresponding entry to item_audit_logs in the
+// same ACID transaction.
+func (r *Repository) RecordEnhanceTransfer(ctx context.Context, rec EnhanceTransferRecord) error {
+	if strings.TrimSpace(rec.IdempotencyKey) == "" {
+		return fmt.Errorf("%w: idempotency_key is required", ErrInvalidArgument)
+	}
+	if rec.CharacterID <= 0 {
+		return fmt.Errorf("%w: invalid character_id %d", ErrInvalidArgument, rec.CharacterID)
+	}
+	status := strings.TrimSpace(rec.Status)
+	if status == "" {
+		status = "completed"
+	}
+
+	attrsJSON := []byte("{}")
+	if len(rec.TransferredAttrs) > 0 {
+		var err error
+		attrsJSON, err = json.Marshal(rec.TransferredAttrs)
+		if err != nil {
+			return fmt.Errorf("store: marshal transferred_attrs: %w", err)
+		}
+	}
+
+	eventID, err := newUUIDv4()
+	if err != nil {
+		return err
+	}
+
+	return r.withTx(ctx, func(tx pgx.Tx) error {
+		var recID int64
+		err := tx.QueryRow(ctx, `
+			INSERT INTO enhance_transfer_records (
+				idempotency_key, character_id, source_item_id, target_item_id,
+				source_enhance_level, target_enhance_level, pity_counter,
+				transferred_attrs, status
+			) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+			ON CONFLICT (idempotency_key) DO NOTHING
+			RETURNING id
+		`,
+			rec.IdempotencyKey, rec.CharacterID, rec.SourceItemID, rec.TargetItemID,
+			rec.SourceEnhanceLevel, rec.TargetEnhanceLevel, rec.PityCounter,
+			attrsJSON, status,
+		).Scan(&recID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrDuplicateIdempotencyKey
+		}
+		if err != nil {
+			return fmt.Errorf("store: insert enhance transfer record: %w", err)
+		}
+
+		auditSnapshot, err := json.Marshal(map[string]any{
+			"enhance_transfer_id":  recID,
+			"character_id":         rec.CharacterID,
+			"source_item_id":       rec.SourceItemID,
+			"target_item_id":       rec.TargetItemID,
+			"source_enhance_level": rec.SourceEnhanceLevel,
+			"target_enhance_level": rec.TargetEnhanceLevel,
+			"pity_counter":         rec.PityCounter,
+			"transferred_attrs":    rec.TransferredAttrs,
+			"status":               status,
+		})
+		if err != nil {
+			return fmt.Errorf("store: marshal enhance transfer audit snapshot: %w", err)
+		}
+
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO item_audit_logs (
+				event_id, idempotency_key, actor_id, action, item_snapshot
+			) VALUES ($1, $2, $3, 'enhance_transfer', $4)
+		`, eventID, "enhance:"+rec.IdempotencyKey, rec.CharacterID, auditSnapshot); err != nil {
+			if isUniqueViolation(err) {
+				return ErrDuplicateIdempotencyKey
+			}
+			return fmt.Errorf("store: insert enhance transfer audit log: %w", err)
+		}
+
+		return nil
+	})
+}
+
+// ListEnhanceTransfers returns recent enhancement transfer records for charID.
+func (r *Repository) ListEnhanceTransfers(ctx context.Context, charID int64, limit int) ([]EnhanceTransferRecord, error) {
+	if limit <= 0 {
+		limit = 50
+	}
+	rows, err := r.pool.Query(ctx, `
+		SELECT id, idempotency_key, character_id, source_item_id, target_item_id,
+		       source_enhance_level, target_enhance_level, pity_counter,
+		       transferred_attrs, status, created_at
+		FROM enhance_transfer_records
+		WHERE character_id = $1
+		ORDER BY created_at DESC, id DESC
+		LIMIT $2
+	`, charID, limit)
+	if err != nil {
+		return nil, fmt.Errorf("store: list enhance transfers for char %d: %w", charID, err)
+	}
+	defer rows.Close()
+
+	var result []EnhanceTransferRecord
+	for rows.Next() {
+		var rec EnhanceTransferRecord
+		var attrsRaw []byte
+		if err := rows.Scan(
+			&rec.ID, &rec.IdempotencyKey, &rec.CharacterID, &rec.SourceItemID, &rec.TargetItemID,
+			&rec.SourceEnhanceLevel, &rec.TargetEnhanceLevel, &rec.PityCounter,
+			&attrsRaw, &rec.Status, &rec.CreatedAt,
+		); err != nil {
+			return nil, fmt.Errorf("store: scan enhance transfer: %w", err)
+		}
+		if len(attrsRaw) > 0 && string(attrsRaw) != "{}" {
+			_ = json.Unmarshal(attrsRaw, &rec.TransferredAttrs)
+		}
+		result = append(result, rec)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("store: iterate enhance transfers: %w", err)
+	}
+	return result, nil
+}
+
+// UpsertSeasonProgress inserts or updates an account's WYD M seasonal progress.
+func (r *Repository) UpsertSeasonProgress(ctx context.Context, prog SeasonProgress) error {
+	if strings.TrimSpace(prog.SeasonID) == "" || prog.AccountID <= 0 {
+		return fmt.Errorf("%w: season_id and account_id are required", ErrInvalidArgument)
+	}
+
+	rewards := prog.ClaimedRewards
+	if rewards == nil {
+		rewards = []string{}
+	}
+	rewardsJSON, err := json.Marshal(rewards)
+	if err != nil {
+		return fmt.Errorf("store: marshal claimed_rewards: %w", err)
+	}
+	extraJSON := []byte("{}")
+	if len(prog.ExtraData) > 0 {
+		extraJSON, err = json.Marshal(prog.ExtraData)
+		if err != nil {
+			return fmt.Errorf("store: marshal extra_data: %w", err)
+		}
+	}
+
+	_, err = r.pool.Exec(ctx, `
+		INSERT INTO season_progress (
+			season_id, account_id, character_id, points, tier, claimed_rewards, extra_data
+		) VALUES ($1, $2, $3, $4, $5, $6, $7)
+		ON CONFLICT (season_id, account_id) DO UPDATE SET
+			character_id    = EXCLUDED.character_id,
+			points          = EXCLUDED.points,
+			tier            = EXCLUDED.tier,
+			claimed_rewards = EXCLUDED.claimed_rewards,
+			extra_data      = EXCLUDED.extra_data,
+			updated_at      = NOW()
+	`, prog.SeasonID, prog.AccountID, prog.CharacterID, prog.Points, prog.Tier, rewardsJSON, extraJSON)
+	if err != nil {
+		return fmt.Errorf("store: upsert season progress (%s, %d): %w", prog.SeasonID, prog.AccountID, err)
+	}
+	return nil
+}
+
+// GetSeasonProgress fetches an account's progress for seasonID.
+func (r *Repository) GetSeasonProgress(ctx context.Context, seasonID string, accountID int64) (*SeasonProgress, error) {
+	if strings.TrimSpace(seasonID) == "" || accountID <= 0 {
+		return nil, fmt.Errorf("%w: season_id and account_id are required", ErrInvalidArgument)
+	}
+	var (
+		prog       SeasonProgress
+		rewardsRaw []byte
+		extraRaw   []byte
+	)
+	err := r.pool.QueryRow(ctx, `
+		SELECT id, season_id, account_id, character_id, points, tier,
+		       claimed_rewards, extra_data, created_at, updated_at
+		FROM season_progress
+		WHERE season_id = $1 AND account_id = $2
+	`, seasonID, accountID).Scan(
+		&prog.ID, &prog.SeasonID, &prog.AccountID, &prog.CharacterID,
+		&prog.Points, &prog.Tier, &rewardsRaw, &extraRaw, &prog.CreatedAt, &prog.UpdatedAt,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("store: get season progress (%s, %d): %w", seasonID, accountID, err)
+	}
+	if len(rewardsRaw) > 0 {
+		_ = json.Unmarshal(rewardsRaw, &prog.ClaimedRewards)
+	}
+	if len(extraRaw) > 0 && string(extraRaw) != "{}" {
+		_ = json.Unmarshal(extraRaw, &prog.ExtraData)
+	}
+	return &prog, nil
+}
