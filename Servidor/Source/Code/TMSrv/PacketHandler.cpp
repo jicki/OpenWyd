@@ -181,6 +181,14 @@ void  ProcessClientMessage(int a_iConn, char *pMsg, BOOL isServer)
 		Exec_MSG_TranscendenceCast(a_iConn, pMsg);
 		break;
 
+	case _MSG_EquipEnhanceV2:
+		Exec_MSG_EquipEnhanceV2(a_iConn, pMsg);
+		break;
+
+	case _MSG_EquipTransfer:
+		Exec_MSG_EquipTransfer(a_iConn, pMsg);
+		break;
+
 	case _MSG_Attack:
 	case _MSG_AttackOne:
 	case _MSG_AttackTwo:

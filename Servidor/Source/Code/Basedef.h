@@ -2813,6 +2813,29 @@ struct		 MSG_TranscendenceCast
 	unsigned int  NextReadySec;
 };
 
+const short _MSG_EquipEnhanceV2				= static_cast<short>(0x4103);
+struct		 MSG_EquipEnhanceV2
+{
+	_MSG;
+	unsigned char CarrySlot;
+	unsigned char UseProtection;
+	unsigned char ResultCode;
+	unsigned char NewLevel;
+	int           NewPityCount;
+	char          IdempotencyKey[40];
+};
+
+const short _MSG_EquipTransfer				= static_cast<short>(0x4104);
+struct		 MSG_EquipTransfer
+{
+	_MSG;
+	unsigned char SourceCarrySlot;
+	unsigned char TargetCarrySlot;
+	unsigned char MaterialCarrySlot;
+	unsigned char ResultCode;
+	char          IdempotencyKey[40];
+};
+
 
 typedef struct {
 	_MSG;

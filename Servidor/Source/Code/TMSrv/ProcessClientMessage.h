@@ -118,4 +118,6 @@ void Exec_MSG_MasterGriff(int a_iConn, char *pMsg);
 void Exec_MSG_ResponseQuiz(int a_Conn, char* pMsg);
 void Exec_MSG_SkillPresetSync(int conn, char* pMsg);
 void Exec_MSG_TranscendenceCast(int conn, char* pMsg);
+void Exec_MSG_EquipEnhanceV2(int conn, char* pMsg);
+void Exec_MSG_EquipTransfer(int conn, char* pMsg);
 //**************************************************************************************************

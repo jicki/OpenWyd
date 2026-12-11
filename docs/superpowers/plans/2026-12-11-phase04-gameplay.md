@@ -206,7 +206,7 @@ git commit -m "feat(gameplay): implement Transcendence Skills and multi-slot Ski
 
 **Files:**
 - Create: `Servidor/Source/Code/WydM/EquipmentEnhance.h`, `EquipmentEnhance.cpp`, `AttributeTransfer.h`, `AttributeTransfer.cpp`
-- Modify: `Servidor/Source/Code/Basedef.h`（新增 `_MSG_EquipEnhanceV2 = 0x4103`、`_MSG_EquipTransfer = 0x4104`）, `Servidor/Source/Code/TMSrv/_MSG_Use_Item.cpp`, `Servidor/Source/Code/TMSrv/_MSG_CombineItem.cpp`
+- Modify: `Servidor/Source/Code/Basedef.h`（新增 `_MSG_EquipEnhanceV2 = 0x4103`、`_MSG_EquipTransfer = 0x4104`）, `Servidor/Source/Code/TMSrv/ProcessClientMessage.h`, `Servidor/Source/Code/TMSrv/PacketHandler.cpp`, `Servidor/Source/Code/TMSrv/_MSG_Use_Item.cpp`, `Servidor/Source/Code/TMSrv/_MSG_CombineItem.cpp`
 - Test: `Servidor/Tests/test_enhance_and_transfer.cpp`
 
 **Interfaces:**
@@ -215,7 +215,7 @@ git commit -m "feat(gameplay): implement Transcendence Skills and multi-slot Ski
   - `wydm::EvaluateEnhance(const EnhanceRequest&, double roll01) -> EnhanceOutcome`（确定性输入 `roll01 ∈ [0,1)`：支持安全阶、保护道具防降级/防碎、保底计数 `pityCount >= pityMax` 必成并归零）
   - `wydm::ExecuteAttributeTransfer(TransferLedger& ledger, const TransferRequest&) -> TransferResult`（校验同部位 `EF_POS`、目标品阶 `>=` 源品阶、扣费与源道具剥离原子提交；重复 `idempotencyKey` 直接返回幂等拒绝；任一步骤失败完全回滚）。
 
-- [ ] **Step 1: 编写失败测试 `Servidor/Tests/test_enhance_and_transfer.cpp`**
+- [x] **Step 1: 编写失败测试 `Servidor/Tests/test_enhance_and_transfer.cpp`**
 
 覆盖：
 1. 固定 `roll01` 下成功/失败/保护道具免降级/保底触发必成并重置 `pityCount`；
@@ -223,7 +223,7 @@ git commit -m "feat(gameplay): implement Transcendence Skills and multi-slot Ski
 3. 金币或转移材料不足时源/目标装备均保持原样（零状态泄漏）；
 4. 相同 `idempotencyKey` 连续调用两次，第二次拒绝且源装备不被二次消耗、目标装备不重复生成。
 
-- [ ] **Step 2: 运行 CTest 确认失败**
+- [x] **Step 2: 运行 CTest 确认失败**
 
 Run:
 ```bash
@@ -231,11 +231,11 @@ cmake --build build/linux-asan --target openwyd_gameplay_tests && ctest --test-d
 ```
 Expected: FAIL。
 
-- [ ] **Step 3: 实现 `EquipmentEnhance` 与 `AttributeTransfer` 并接入 `TMSrv`**
+- [x] **Step 3: 实现 `EquipmentEnhance` 与 `AttributeTransfer` 并接入 `TMSrv`**
 
-保持 7.69 原有 `_MSG_CombineItem*` 精炼 NPC 逻辑兼容，新规则通过 `0x4103` / `0x4104` 走原子交易并向 `dbsrv-go` 写入 `item_audit_logs`。
+保持 7.69 原有 `_MSG_CombineItem*` 精炼 NPC 逻辑兼容，新规则通过 `0x4103` / `0x4104` 经 `PacketHandler.cpp` 走原子交易并向 `dbsrv-go` 写入 `item_audit_logs`。
 
-- [ ] **Step 4: 运行全量 CTest 与构建确认通过**
+- [x] **Step 4: 运行全量 CTest 与构建确认通过**
 
 Run:
 ```bash
@@ -243,7 +243,7 @@ cmake --build build/linux-asan --parallel && ctest --test-dir build/linux-asan -
 ```
 Expected: 全部测试 `PASS`。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add Servidor/Source/Code/WydM/EquipmentEnhance.* Servidor/Source/Code/WydM/AttributeTransfer.* Servidor/Tests/test_enhance_and_transfer.cpp Servidor/Source/Code/Basedef.h Servidor/Source/Code/TMSrv/_MSG_Use_Item.cpp Servidor/Source/Code/TMSrv/_MSG_CombineItem.cpp

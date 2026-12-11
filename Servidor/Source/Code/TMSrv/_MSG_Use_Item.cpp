@@ -8425,3 +8425,76 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 #pragma endregion
 #endif
 }
+
+#include "../WydM/EquipmentEnhance.h"
+#include "../WydM/SidecarClient.h"
+#include <unordered_map>
+
+namespace {
+
+std::unordered_map<int, int> g_ConnEnhancePity;
+
+} // namespace
+
+void Exec_MSG_EquipEnhanceV2(int conn, char* pMsg)
+{
+	if (conn <= 0 || conn >= MAX_USER || pUser[conn].Mode != USER_PLAY)
+		return;
+
+	MSG_EquipEnhanceV2* m = reinterpret_cast<MSG_EquipEnhanceV2*>(pMsg);
+	if (m->Size < static_cast<short>(sizeof(MSG_EquipEnhanceV2)))
+		return;
+
+	m->IdempotencyKey[sizeof(m->IdempotencyKey) - 1] = 0;
+	if (m->CarrySlot >= MAX_CARRY - 4)
+		return;
+
+	STRUCT_ITEM* item = &pMob[conn].MOB.Carry[m->CarrySlot];
+	if (item->sIndex <= 0 || item->sIndex >= MAX_ITEMLIST)
+		return;
+
+	int curSanc = BASE_GetItemSanc(item);
+	int& pityCount = g_ConnEnhancePity[conn];
+
+	wydm::EnhanceRequest req{};
+	req.currentLevel = curSanc;
+	req.pityCount = pityCount;
+	req.useProtection = (m->UseProtection != 0);
+
+	double roll01 = static_cast<double>(rand() % 10000) / 10000.0;
+	wydm::EnhanceOutcome out = wydm::EvaluateEnhance(req, roll01);
+	if (!out.ok)
+	{
+		m->ResultCode = static_cast<unsigned char>(out.error);
+		pUser[conn].cSock.AddMessage(reinterpret_cast<char*>(m), sizeof(MSG_EquipEnhanceV2));
+		return;
+	}
+
+	pityCount = out.newPityCount;
+	if (out.destroyed)
+	{
+		memset(item, 0, sizeof(STRUCT_ITEM));
+	}
+	else
+	{
+		BASE_SetItemSanc(item, out.newLevel, 0);
+	}
+
+	if (m->IdempotencyKey[0] != 0)
+	{
+		wydm::EnhanceTransferSyncPayload sync{};
+		sync.idempotencyKey = m->IdempotencyKey;
+		sync.characterId = static_cast<int64_t>(conn);
+		sync.sourceEnhanceLevel = static_cast<int16_t>(curSanc);
+		sync.targetEnhanceLevel = static_cast<int16_t>(out.newLevel);
+		sync.pityCounter = out.newPityCount;
+		sync.status = out.succeeded ? "enhance_success" : (out.destroyed ? "enhance_destroyed" : "enhance_failed");
+		wydm::SidecarClient::DefaultClient().RecordEnhanceTransfer(sync);
+	}
+
+	SendItem(conn, ITEM_PLACE_CARRY, m->CarrySlot, item);
+	m->ResultCode = 0;
+	m->NewLevel = static_cast<unsigned char>(out.newLevel);
+	m->NewPityCount = out.newPityCount;
+	pUser[conn].cSock.AddMessage(reinterpret_cast<char*>(m), sizeof(MSG_EquipEnhanceV2));
+}
