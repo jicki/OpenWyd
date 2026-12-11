@@ -1,0 +1,566 @@
+package dbsrv_test
+
+import (
+	"context"
+	"net"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"openwyd/server-go/internal/dbsrv"
+	"openwyd/server-go/internal/protocol"
+	"openwyd/server-go/internal/savefmt"
+	"openwyd/server-go/internal/store"
+)
+
+// memStore is an in-memory implementation of dbsrv.Store for fast deterministic unit tests.
+type memStore struct {
+	mu              sync.Mutex
+	accounts        map[string]*savefmt.AccountFile
+	passwords       map[string]string
+	locks           map[string]int
+	charOwners      map[string]string // lower(charName) -> lower(accountName)
+	guilds          map[uint16]savefmt.GuildInfoEntry
+	guildRelations  []store.GuildRelation
+	rankings        map[string]store.RankingEntry
+	skillPresets    map[int64][]store.SkillPreset
+	enhanceKeys     map[string]bool
+	enhanceRecords  []store.EnhanceTransferRecord
+	seasonProgress  map[string]store.SeasonProgress
+	nextID          int64
+}
+
+func newMemStore() *memStore {
+	return &memStore{
+		accounts:       make(map[string]*savefmt.AccountFile),
+		passwords:      make(map[string]string),
+		locks:          make(map[string]int),
+		charOwners:     make(map[string]string),
+		guilds:         make(map[uint16]savefmt.GuildInfoEntry),
+		rankings:       make(map[string]store.RankingEntry),
+		skillPresets:   make(map[int64][]store.SkillPreset),
+		enhanceKeys:    make(map[string]bool),
+		seasonProgress: make(map[string]store.SeasonProgress),
+		nextID:         1,
+	}
+}
+
+func (m *memStore) seedAccount(username, password string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	key := strings.ToLower(username)
+	acc := &savefmt.AccountFile{
+		Info: protocol.AccountInfo{
+			AccountName: strings.ToUpper(username),
+			AccountPass: password,
+		},
+	}
+	m.accounts[key] = acc
+	m.passwords[key] = password
+}
+
+func (m *memStore) isLocked(username string) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	_, ok := m.locks[strings.ToLower(username)]
+	return ok
+}
+
+func (m *memStore) GetAccountByUsername(_ context.Context, username string) (*store.AccountRecord, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	key := strings.ToLower(username)
+	acc, ok := m.accounts[key]
+	if !ok {
+		return nil, store.ErrNotFound
+	}
+	rec := &store.AccountRecord{
+		ID:            1,
+		Username:      acc.Info.AccountName,
+		PasswordHash:  m.passwords[key],
+		Year:          acc.Info.Year,
+		YearDay:       acc.Info.YearDay,
+		StorageCoin:   int64(acc.Coin),
+		DonateBalance: acc.Donate,
+		IsBlocked:     acc.IsBlocked,
+	}
+	if srvID, locked := m.locks[key]; locked {
+		s := srvID
+		rec.LockedByServerID = &s
+	}
+	return rec, nil
+}
+
+func (m *memStore) AcquireLoginLock(_ context.Context, username string, serverID int) (bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	key := strings.ToLower(username)
+	if _, ok := m.accounts[key]; !ok {
+		return false, store.ErrNotFound
+	}
+	if _, locked := m.locks[key]; locked {
+		return false, nil
+	}
+	m.locks[key] = serverID
+	return true, nil
+}
+
+func (m *memStore) ReleaseLoginLock(_ context.Context, username string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	key := strings.ToLower(username)
+	if _, ok := m.accounts[key]; !ok {
+		return store.ErrNotFound
+	}
+	delete(m.locks, key)
+	return nil
+}
+
+func (m *memStore) VerifyAndUpgradePassword(_ context.Context, username, plain string) (bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	key := strings.ToLower(username)
+	pw, ok := m.passwords[key]
+	if !ok {
+		return false, store.ErrNotFound
+	}
+	return pw == plain, nil
+}
+
+func (m *memStore) SaveAccountSnapshot(_ context.Context, acc *savefmt.AccountFile) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	raw, err := acc.MarshalBinary()
+	if err != nil {
+		return err
+	}
+	cloned, err := savefmt.ParseAccountFile(raw)
+	if err != nil {
+		return err
+	}
+	key := strings.ToLower(acc.Info.AccountName)
+	// Rebuild character name ownership for this account.
+	for cname, owner := range m.charOwners {
+		if owner == key {
+			delete(m.charOwners, cname)
+		}
+	}
+	for i := 0; i < protocol.MobPerAccount; i++ {
+		name := strings.TrimSpace(cloned.Char[i].MobName)
+		if name == "" {
+			continue
+		}
+		lname := strings.ToLower(name)
+		if owner, exists := m.charOwners[lname]; exists && owner != key {
+			return store.ErrAlreadyExists
+		}
+		m.charOwners[lname] = key
+	}
+	m.accounts[key] = cloned
+	if _, exists := m.passwords[key]; !exists || acc.Info.AccountPass != "" {
+		m.passwords[key] = acc.Info.AccountPass
+	}
+	return nil
+}
+
+func (m *memStore) LoadAccountSnapshot(_ context.Context, username string) (*savefmt.AccountFile, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	acc, ok := m.accounts[strings.ToLower(username)]
+	if !ok {
+		return nil, store.ErrNotFound
+	}
+	raw, err := acc.MarshalBinary()
+	if err != nil {
+		return nil, err
+	}
+	return savefmt.ParseAccountFile(raw)
+}
+
+func (m *memStore) GetCharacterByName(_ context.Context, name string) (*store.CharacterRecord, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if _, ok := m.charOwners[strings.ToLower(name)]; !ok {
+		return nil, store.ErrNotFound
+	}
+	return &store.CharacterRecord{ID: 1, Name: name}, nil
+}
+
+func (m *memStore) SoftDeleteCharacter(_ context.Context, _ int64, _ int16) error {
+	return nil
+}
+
+func (m *memStore) UpsertGuild(_ context.Context, entry savefmt.GuildInfoEntry, _ string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.guilds[entry.GuildID] = entry
+	return nil
+}
+
+func (m *memStore) LoadGuildTable(_ context.Context) ([]savefmt.GuildInfoEntry, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := make([]savefmt.GuildInfoEntry, savefmt.GuildInfoTableCount)
+	for i := range out {
+		out[i].GuildID = uint16(i)
+	}
+	for id, g := range m.guilds {
+		out[id] = g
+	}
+	return out, nil
+}
+
+func (m *memStore) UpsertGuildRelation(_ context.Context, guildID, targetGuildID uint16, relationType string, metadata map[string]any) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.guildRelations = append(m.guildRelations, store.GuildRelation{
+		GuildID:       guildID,
+		TargetGuildID: targetGuildID,
+		RelationType:  relationType,
+		Metadata:      metadata,
+	})
+	return nil
+}
+
+func (m *memStore) UpsertRanking(_ context.Context, entry store.RankingEntry) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.rankings[strings.ToLower(entry.CharacterName)] = entry
+	return nil
+}
+
+func (m *memStore) UpsertSkillPreset(_ context.Context, charID int64, preset store.SkillPreset) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	list := m.skillPresets[charID]
+	if preset.IsActive {
+		for i := range list {
+			list[i].IsActive = false
+		}
+	}
+	preset.CharacterID = charID
+	found := false
+	for i := range list {
+		if list[i].PresetIndex == preset.PresetIndex {
+			list[i] = preset
+			found = true
+			break
+		}
+	}
+	if !found {
+		preset.ID = m.nextID
+		m.nextID++
+		list = append(list, preset)
+	}
+	m.skillPresets[charID] = list
+	return nil
+}
+
+func (m *memStore) ListSkillPresets(_ context.Context, charID int64) ([]store.SkillPreset, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	src := m.skillPresets[charID]
+	out := make([]store.SkillPreset, len(src))
+	copy(out, src)
+	return out, nil
+}
+
+func (m *memStore) RecordEnhanceTransfer(_ context.Context, rec store.EnhanceTransferRecord) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.enhanceKeys[rec.IdempotencyKey] {
+		return store.ErrDuplicateIdempotencyKey
+	}
+	m.enhanceKeys[rec.IdempotencyKey] = true
+	rec.ID = m.nextID
+	m.nextID++
+	m.enhanceRecords = append(m.enhanceRecords, rec)
+	return nil
+}
+
+func (m *memStore) ListEnhanceTransfers(_ context.Context, charID int64, limit int) ([]store.EnhanceTransferRecord, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var out []store.EnhanceTransferRecord
+	for _, r := range m.enhanceRecords {
+		if r.CharacterID == charID {
+			out = append(out, r)
+			if limit > 0 && len(out) >= limit {
+				break
+			}
+		}
+	}
+	return out, nil
+}
+
+func (m *memStore) UpsertSeasonProgress(_ context.Context, prog store.SeasonProgress) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	key := prog.SeasonID + ":" + strings.TrimSpace(string(rune(prog.AccountID)))
+	m.seasonProgress[key] = prog
+	return nil
+}
+
+func (m *memStore) GetSeasonProgress(_ context.Context, seasonID string, accountID int64) (*store.SeasonProgress, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	key := seasonID + ":" + strings.TrimSpace(string(rune(accountID)))
+	p, ok := m.seasonProgress[key]
+	if !ok {
+		return nil, store.ErrNotFound
+	}
+	cp := p
+	return &cp, nil
+}
+
+func startTestDBServer(t *testing.T, st dbsrv.Store, cfg dbsrv.Config) (string, *dbsrv.Server) {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("net.Listen: %v", err)
+	}
+	srv := dbsrv.NewServer(st, cfg)
+	go func() {
+		_ = srv.Serve(ln)
+	}()
+	t.Cleanup(func() {
+		_ = srv.Close()
+		_ = ln.Close()
+	})
+	return ln.Addr().String(), srv
+}
+
+func sendCPSockPacket(t *testing.T, conn net.Conn, raw []byte, keyIdx byte) {
+	t.Helper()
+	frame, err := protocol.EncodeFrame(raw, keyIdx)
+	if err != nil {
+		t.Fatalf("EncodeFrame: %v", err)
+	}
+	if _, err := conn.Write(frame); err != nil {
+		t.Fatalf("conn.Write: %v", err)
+	}
+}
+
+func readPacketOfType(t *testing.T, conn net.Conn, sr *protocol.StreamReader, wantType uint16) []byte {
+	t.Helper()
+	_ = conn.SetReadDeadline(time.Now().Add(3 * time.Second))
+	for i := 0; i < 10; i++ {
+		raw, err := sr.ReadPacket(conn)
+		if err != nil {
+			t.Fatalf("ReadPacket (waiting for 0x%04x): %v", wantType, err)
+		}
+		hdr, err := protocol.DecodeHeader(raw)
+		if err != nil {
+			t.Fatalf("DecodeHeader: %v", err)
+		}
+		if hdr.Type == wantType {
+			return raw
+		}
+	}
+	t.Fatalf("did not receive opcode 0x%04x", wantType)
+	return nil
+}
+
+func TestLoginCreateCharSaveQuitFlowOverCPSock(t *testing.T) {
+	st := newMemStore()
+	st.seedAccount("ADMIN", "admin")
+
+	addr, _ := startTestDBServer(t, st, dbsrv.Config{})
+
+	conn, err := net.DialTimeout("tcp", addr, 2*time.Second)
+	if err != nil {
+		t.Fatalf("net.Dial: %v", err)
+	}
+	defer conn.Close()
+
+	// 1. Handshake: send INITCODE and receive initial _MSG_DBSetIndex from dbsrv.
+	if err := protocol.WriteInitCode(conn); err != nil {
+		t.Fatalf("WriteInitCode: %v", err)
+	}
+	sr := protocol.NewInitializedStreamReader()
+	setIdxRaw := readPacketOfType(t, conn, sr, protocol.OpDBSetIndex)
+	setIdx, err := protocol.DecodeStandardParm3(setIdxRaw)
+	if err != nil {
+		t.Fatalf("DecodeStandardParm3: %v", err)
+	}
+	if setIdx.Parm2 <= 0 {
+		t.Fatalf("expected positive Sapphire parm, got %+v", setIdx)
+	}
+
+	const clientID uint16 = 7
+
+	// 2. Account login.
+	loginRaw, err := protocol.EncodeAccountLogin(protocol.AccountLoginPacket{
+		Header:          protocol.Header{Type: protocol.OpDBAccountLogin, ID: clientID},
+		AccountName:     "ADMIN",
+		AccountPassword: "admin",
+	})
+	if err != nil {
+		t.Fatalf("EncodeAccountLogin: %v", err)
+	}
+	sendCPSockPacket(t, conn, loginRaw, 0x2A)
+
+	cnfLoginRaw := readPacketOfType(t, conn, sr, protocol.OpDBCNFAccountLogin)
+	cnfLogin, err := protocol.DecodeDBCNFAccountLogin(cnfLoginRaw)
+	if err != nil {
+		t.Fatalf("DecodeDBCNFAccountLogin: %v", err)
+	}
+	if cnfLogin.AccountName != "ADMIN" || cnfLogin.Header.ID != clientID {
+		t.Fatalf("unexpected DBCNFAccountLogin: account=%q id=%d", cnfLogin.AccountName, cnfLogin.Header.ID)
+	}
+	if !st.isLocked("ADMIN") {
+		t.Fatalf("expected ADMIN account lock to be held after login")
+	}
+
+	// 3. Double-login rejection while locked.
+	dupLoginRaw, _ := protocol.EncodeAccountLogin(protocol.AccountLoginPacket{
+		Header:          protocol.Header{Type: protocol.OpDBAccountLogin, ID: clientID + 1},
+		AccountName:     "ADMIN",
+		AccountPassword: "admin",
+		DBNeedSave:      0,
+	})
+	sendCPSockPacket(t, conn, dupLoginRaw, 0x2B)
+	_ = readPacketOfType(t, conn, sr, protocol.OpDBAlreadyPlaying)
+
+	// 4. Create character in slot 0.
+	createRaw, err := protocol.EncodeDBCreateCharacter(protocol.DBCreateCharacterPacket{
+		Header:   protocol.Header{Type: protocol.OpDBCreateCharacter, ID: clientID},
+		Slot:     0,
+		MobName:  "KnightOne",
+		MobClass: 0,
+	})
+	if err != nil {
+		t.Fatalf("EncodeDBCreateCharacter: %v", err)
+	}
+	sendCPSockPacket(t, conn, createRaw, 0x2C)
+
+	cnfNewRaw := readPacketOfType(t, conn, sr, protocol.OpDBCNFNewCharacter)
+	cnfNew, err := protocol.DecodeDBCNFSelChar(cnfNewRaw)
+	if err != nil {
+		t.Fatalf("DecodeDBCNFSelChar: %v", err)
+	}
+	if cnfNew.SelChar.MobName[0] != "KnightOne" {
+		t.Fatalf("expected created char KnightOne in slot 0, got %q", cnfNew.SelChar.MobName[0])
+	}
+
+	// 5. Select character (CharacterLogin).
+	charLoginRaw, err := protocol.EncodeDBCharacterLogin(protocol.DBCharacterLoginPacket{
+		Header: protocol.Header{Type: protocol.OpDBCharacterLogin, ID: clientID},
+		Slot:   0,
+	})
+	if err != nil {
+		t.Fatalf("EncodeDBCharacterLogin: %v", err)
+	}
+	sendCPSockPacket(t, conn, charLoginRaw, 0x2D)
+
+	cnfCharRaw := readPacketOfType(t, conn, sr, protocol.OpDBCNFCharacterLogin)
+	cnfChar, err := protocol.DecodeDBCNFCharacterLogin(cnfCharRaw)
+	if err != nil {
+		t.Fatalf("DecodeDBCNFCharacterLogin: %v", err)
+	}
+	if cnfChar.Mob.MobName != "KnightOne" || cnfChar.Slot != 0 {
+		t.Fatalf("unexpected DBCNFCharacterLogin: name=%q slot=%d", cnfChar.Mob.MobName, cnfChar.Slot)
+	}
+
+	// 6. SaveMob with updated Coin and Exp.
+	updatedMob := cnfChar.Mob
+	updatedMob.Coin = 77777
+	updatedMob.Exp = 543210
+	saveRaw, err := protocol.EncodeDBSaveMob(protocol.DBSaveMobPacket{
+		Header:      protocol.Header{Type: protocol.OpDBSaveMob, ID: clientID},
+		Slot:        0,
+		Mob:         updatedMob,
+		Coin:        88888,
+		AccountName: "ADMIN",
+	})
+	if err != nil {
+		t.Fatalf("EncodeDBSaveMob: %v", err)
+	}
+	sendCPSockPacket(t, conn, saveRaw, 0x2E)
+
+	// 7. SavingQuit persists final state and releases login lock.
+	updatedMob.Exp = 999999
+	quitRaw, err := protocol.EncodeSavingQuit(protocol.SavingQuitPacket{
+		Header:      protocol.Header{Type: protocol.OpSavingQuit, ID: clientID},
+		Slot:        0,
+		Mob:         updatedMob,
+		Coin:        99999,
+		AccountName: "ADMIN",
+	})
+	if err != nil {
+		t.Fatalf("EncodeSavingQuit: %v", err)
+	}
+	sendCPSockPacket(t, conn, quitRaw, 0x2F)
+
+	_ = readPacketOfType(t, conn, sr, protocol.OpDBCNFAccountLogOut)
+
+	if st.isLocked("ADMIN") {
+		t.Fatalf("expected ADMIN login lock to be released after SavingQuit")
+	}
+	saved, err := st.LoadAccountSnapshot(context.Background(), "ADMIN")
+	if err != nil {
+		t.Fatalf("LoadAccountSnapshot: %v", err)
+	}
+	if saved.Coin != 99999 || saved.Char[0].Exp != 999999 || saved.Char[0].Coin != 77777 {
+		t.Fatalf("persisted snapshot mismatch: coin=%d charExp=%d charCoin=%d", saved.Coin, saved.Char[0].Exp, saved.Char[0].Coin)
+	}
+}
+
+func TestPublicDemoModeAutoCreatesAccount(t *testing.T) {
+	st := newMemStore()
+	addr, _ := startTestDBServer(t, st, dbsrv.Config{PublicDemo: true})
+
+	conn, err := net.DialTimeout("tcp", addr, 2*time.Second)
+	if err != nil {
+		t.Fatalf("net.Dial: %v", err)
+	}
+	defer conn.Close()
+
+	if err := protocol.WriteInitCode(conn); err != nil {
+		t.Fatalf("WriteInitCode: %v", err)
+	}
+	sr := protocol.NewInitializedStreamReader()
+	_ = readPacketOfType(t, conn, sr, protocol.OpDBSetIndex)
+
+	loginRaw, err := protocol.EncodeAccountLogin(protocol.AccountLoginPacket{
+		Header:          protocol.Header{Type: protocol.OpDBAccountLogin, ID: 3},
+		AccountName:     "DEMOABCD1234",
+		AccountPassword: "demo123",
+	})
+	if err != nil {
+		t.Fatalf("EncodeAccountLogin: %v", err)
+	}
+	sendCPSockPacket(t, conn, loginRaw, 0x11)
+
+	cnfRaw := readPacketOfType(t, conn, sr, protocol.OpDBCNFAccountLogin)
+	cnf, err := protocol.DecodeDBCNFAccountLogin(cnfRaw)
+	if err != nil {
+		t.Fatalf("DecodeDBCNFAccountLogin: %v", err)
+	}
+	if cnf.AccountName != "DEMOABCD1234" {
+		t.Fatalf("expected auto-created account DEMOABCD1234, got %q", cnf.AccountName)
+	}
+
+	// Verify account was persisted to store.
+	acc, err := st.GetAccountByUsername(context.Background(), "DEMOABCD1234")
+	if err != nil {
+		t.Fatalf("expected DEMOABCD1234 in store, got err=%v", err)
+	}
+	if acc.Username != "DEMOABCD1234" {
+		t.Fatalf("unexpected stored username %q", acc.Username)
+	}
+
+	// Verify NoNeedSave releases lock cleanly.
+	noSaveRaw := protocol.EncodeStandard(protocol.Header{Type: protocol.OpDBNoNeedSave, ID: 3})
+	sendCPSockPacket(t, conn, noSaveRaw, 0x12)
+
+	// Wait briefly for server goroutine to process NoNeedSave.
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) && st.isLocked("DEMOABCD1234") {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if st.isLocked("DEMOABCD1234") {
+		t.Fatalf("expected DEMOABCD1234 lock to be released after DBNoNeedSave")
+	}
+}

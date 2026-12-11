@@ -1,0 +1,47 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: "${OPENWYD_PG_DB:-openwyd}"
+      POSTGRES_USER: "${OPENWYD_PG_USER:-openwyd}"
+      POSTGRES_PASSWORD: "${OPENWYD_PG_PASSWORD:-openwyd_dev}"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+      start_period: 3s
+    restart: always
+
+  dbsrv:
+    image: openwyd-dbsrv-go:local
+    build:
+      context: .
+      dockerfile: docker/dbsrv-go.Dockerfile
+    working_dir: /opt/openwyd
+    command: ["/opt/openwyd/bin/dbsrv-go"]
+    environment:
+      TZ: America/Sao_Paulo
+      OPENWYD_PG_DSN: "postgres://${OPENWYD_PG_USER:-openwyd}:${OPENWYD_PG_PASSWORD:-openwyd_dev}@postgres:5432/${OPENWYD_PG_DB:-openwyd}?sslmode=disable"
+      OPENWYD_DB_LISTEN: "0.0.0.0:7514"
+      OPENWYD_SIDECAR_LISTEN: "0.0.0.0:7515"
+      OPENWYD_SERVER_GROUP: "0"
+      OPENWYD_SAPPHIRE: "4"
+      OPENWYD_PUBLIC_DEMO: "${OPENWYD_PUBLIC_DEMO:-1}"
+      OPENWYD_SEED_DBSRV_DIR: "/opt/openwyd/seed/DBSrv"
+      OPENWYD_SEED_COMMON_DIR: "/opt/openwyd/seed/Common"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:7515/healthz"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+      start_period: 3s
+    restart: always
+
+volumes:
+  postgres-data:

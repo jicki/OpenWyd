@@ -1,0 +1,265 @@
+package dbsrv
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strconv"
+	"strings"
+
+	"github.com/prometheus/client_golang/prometheus/promhttp"
+
+	"openwyd/server-go/internal/store"
+)
+
+// NewSidecarHandler builds the HTTP :7515 internal sidecar API mux exposing
+// /healthz, /metrics, and Phase 04 WYD M extension endpoints.
+func NewSidecarHandler(srv *Server, st Store) http.Handler {
+	mux := http.NewServeMux()
+
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
+		if srv != nil && srv.cfg.HealthCheck != nil {
+			if err := srv.cfg.HealthCheck(r.Context()); err != nil {
+				writeJSON(w, http.StatusServiceUnavailable, map[string]any{
+					"status": "unhealthy",
+					"error":  err.Error(),
+				})
+				return
+			}
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"status": "ok"})
+	})
+
+	if srv != nil && srv.Registry() != nil {
+		mux.Handle("GET /metrics", promhttp.HandlerFor(srv.Registry(), promhttp.HandlerOpts{}))
+	} else {
+		mux.Handle("GET /metrics", promhttp.Handler())
+	}
+
+	mux.HandleFunc("GET /v1/characters/{id}/skill-presets", func(w http.ResponseWriter, r *http.Request) {
+		charID, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+		if err != nil || charID <= 0 {
+			writeJSONError(w, http.StatusBadRequest, "invalid character id")
+			return
+		}
+		presets, err := st.ListSkillPresets(r.Context(), charID)
+		if err != nil {
+			writeStoreError(w, err)
+			return
+		}
+		items := make([]skillPresetPayload, 0, len(presets))
+		for _, p := range presets {
+			slots := p.HotbarSlots
+			if slots == nil {
+				slots = []int32{}
+			}
+			items = append(items, skillPresetPayload{
+				ID:          p.ID,
+				PresetIndex: p.PresetIndex,
+				Name:        p.Name,
+				HotbarSlots: slots,
+				IsActive:    p.IsActive,
+			})
+		}
+		writeJSON(w, http.StatusOK, map[string]any{
+			"character_id": charID,
+			"presets":      items,
+		})
+	})
+
+	mux.HandleFunc("PUT /v1/characters/{id}/skill-presets", func(w http.ResponseWriter, r *http.Request) {
+		charID, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+		if err != nil || charID <= 0 {
+			writeJSONError(w, http.StatusBadRequest, "invalid character id")
+			return
+		}
+		var req skillPresetPayload
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeJSONError(w, http.StatusBadRequest, "invalid JSON payload")
+			return
+		}
+		err = st.UpsertSkillPreset(r.Context(), charID, store.SkillPreset{
+			CharacterID: charID,
+			PresetIndex: req.PresetIndex,
+			Name:        req.Name,
+			HotbarSlots: req.HotbarSlots,
+			IsActive:    req.IsActive,
+		})
+		if err != nil {
+			writeStoreError(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{
+			"status":       "ok",
+			"character_id": charID,
+			"preset_index": req.PresetIndex,
+		})
+	})
+
+	mux.HandleFunc("POST /v1/items/enhance-transfer", func(w http.ResponseWriter, r *http.Request) {
+		var req enhanceTransferPayload
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeJSONError(w, http.StatusBadRequest, "invalid JSON payload")
+			return
+		}
+		err := st.RecordEnhanceTransfer(r.Context(), store.EnhanceTransferRecord{
+			IdempotencyKey:     req.IdempotencyKey,
+			CharacterID:        req.CharacterID,
+			SourceItemID:       req.SourceItemID,
+			TargetItemID:       req.TargetItemID,
+			SourceEnhanceLevel: req.SourceEnhanceLevel,
+			TargetEnhanceLevel: req.TargetEnhanceLevel,
+			PityCounter:        req.PityCounter,
+			TransferredAttrs:   req.TransferredAttrs,
+			Status:             req.Status,
+		})
+		if err != nil {
+			writeStoreError(w, err)
+			return
+		}
+		writeJSON(w, http.StatusCreated, map[string]any{
+			"status":          "created",
+			"idempotency_key": req.IdempotencyKey,
+		})
+	})
+
+	mux.HandleFunc("GET /v1/items/enhance-transfer", func(w http.ResponseWriter, r *http.Request) {
+		charID, err := strconv.ParseInt(r.URL.Query().Get("character_id"), 10, 64)
+		if err != nil || charID <= 0 {
+			writeJSONError(w, http.StatusBadRequest, "character_id query parameter is required")
+			return
+		}
+		limit := 50
+		if rawLim := r.URL.Query().Get("limit"); rawLim != "" {
+			if parsed, err := strconv.Atoi(rawLim); err == nil && parsed > 0 {
+				limit = parsed
+			}
+		}
+		records, err := st.ListEnhanceTransfers(r.Context(), charID, limit)
+		if err != nil {
+			writeStoreError(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{
+			"character_id": charID,
+			"records":      records,
+		})
+	})
+
+	mux.HandleFunc("PUT /v1/seasons/{id}/progress", func(w http.ResponseWriter, r *http.Request) {
+		seasonID := strings.TrimSpace(r.PathValue("id"))
+		if seasonID == "" {
+			writeJSONError(w, http.StatusBadRequest, "season id is required")
+			return
+		}
+		var req seasonProgressPayload
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeJSONError(w, http.StatusBadRequest, "invalid JSON payload")
+			return
+		}
+		err := st.UpsertSeasonProgress(r.Context(), store.SeasonProgress{
+			SeasonID:       seasonID,
+			AccountID:      req.AccountID,
+			CharacterID:    req.CharacterID,
+			Points:         req.Points,
+			Tier:           req.Tier,
+			ClaimedRewards: req.ClaimedRewards,
+			ExtraData:      req.ExtraData,
+		})
+		if err != nil {
+			writeStoreError(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{
+			"status":     "ok",
+			"season_id":  seasonID,
+			"account_id": req.AccountID,
+		})
+	})
+
+	mux.HandleFunc("GET /v1/seasons/{id}/progress", func(w http.ResponseWriter, r *http.Request) {
+		seasonID := strings.TrimSpace(r.PathValue("id"))
+		if seasonID == "" {
+			writeJSONError(w, http.StatusBadRequest, "season id is required")
+			return
+		}
+		accountID, err := strconv.ParseInt(r.URL.Query().Get("account_id"), 10, 64)
+		if err != nil || accountID <= 0 {
+			writeJSONError(w, http.StatusBadRequest, "account_id query parameter is required")
+			return
+		}
+		prog, err := st.GetSeasonProgress(r.Context(), seasonID, accountID)
+		if err != nil {
+			writeStoreError(w, err)
+			return
+		}
+		rewards := prog.ClaimedRewards
+		if rewards == nil {
+			rewards = []string{}
+		}
+		writeJSON(w, http.StatusOK, seasonProgressPayload{
+			SeasonID:       prog.SeasonID,
+			AccountID:      prog.AccountID,
+			CharacterID:    prog.CharacterID,
+			Points:         prog.Points,
+			Tier:           prog.Tier,
+			ClaimedRewards: rewards,
+			ExtraData:      prog.ExtraData,
+		})
+	})
+
+	return mux
+}
+
+type skillPresetPayload struct {
+	ID          int64   `json:"id,omitempty"`
+	PresetIndex int16   `json:"preset_index"`
+	Name        string  `json:"name"`
+	HotbarSlots []int32 `json:"hotbar_slots"`
+	IsActive    bool    `json:"is_active"`
+}
+
+type enhanceTransferPayload struct {
+	IdempotencyKey     string         `json:"idempotency_key"`
+	CharacterID        int64          `json:"character_id"`
+	SourceItemID       *int64         `json:"source_item_id,omitempty"`
+	TargetItemID       *int64         `json:"target_item_id,omitempty"`
+	SourceEnhanceLevel int16          `json:"source_enhance_level"`
+	TargetEnhanceLevel int16          `json:"target_enhance_level"`
+	PityCounter        int32          `json:"pity_counter"`
+	TransferredAttrs   map[string]any `json:"transferred_attrs,omitempty"`
+	Status             string         `json:"status,omitempty"`
+}
+
+type seasonProgressPayload struct {
+	SeasonID       string         `json:"season_id,omitempty"`
+	AccountID      int64          `json:"account_id"`
+	CharacterID    *int64         `json:"character_id,omitempty"`
+	Points         int64          `json:"points"`
+	Tier           int32          `json:"tier"`
+	ClaimedRewards []string       `json:"claimed_rewards"`
+	ExtraData      map[string]any `json:"extra_data,omitempty"`
+}
+
+func writeJSON(w http.ResponseWriter, code int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(code)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func writeJSONError(w http.ResponseWriter, code int, msg string) {
+	writeJSON(w, code, map[string]string{"error": msg})
+}
+
+func writeStoreError(w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, store.ErrNotFound):
+		writeJSONError(w, http.StatusNotFound, err.Error())
+	case errors.Is(err, store.ErrDuplicateIdempotencyKey), errors.Is(err, store.ErrAlreadyExists):
+		writeJSONError(w, http.StatusConflict, err.Error())
+	case errors.Is(err, store.ErrInvalidArgument):
+		writeJSONError(w, http.StatusBadRequest, err.Error())
+	default:
+		writeJSONError(w, http.StatusInternalServerError, err.Error())
+	}
+}
