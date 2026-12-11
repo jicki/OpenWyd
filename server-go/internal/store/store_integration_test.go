@@ -673,9 +673,37 @@ func TestCharacterClassIDAllowsFifthClassWarriorAndSkillPresets(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("UpsertRanking: %v", err)
 	}
+	// Verify nullable CharacterID ranking upserts deduplicate case-insensitively by character_name.
+	if err := repo.UpsertRanking(ctx, store.RankingEntry{
+		Category:      "exp",
+		ServerID:      1,
+		CharacterID:   nil,
+		CharacterName: "LegacyHero",
+		ClassID:       0,
+		Level:         355,
+		Score:         500000,
+		RankPosition:  2,
+	}); err != nil {
+		t.Fatalf("UpsertRanking(nil charID #1): %v", err)
+	}
+	if err := repo.UpsertRanking(ctx, store.RankingEntry{
+		Category:      "exp",
+		ServerID:      1,
+		CharacterID:   nil,
+		CharacterName: "legacyhero",
+		ClassID:       0,
+		Level:         360,
+		Score:         750000,
+		RankPosition:  2,
+	}); err != nil {
+		t.Fatalf("UpsertRanking(nil charID #2): %v", err)
+	}
 	board, err := repo.ListRankings(ctx, "exp", 1, 10)
-	if err != nil || len(board) != 1 || board[0].CharacterName != "GreatswordKai" || board[0].ClassID != 4 {
+	if err != nil || len(board) != 2 || board[0].CharacterName != "GreatswordKai" || board[0].ClassID != 4 {
 		t.Fatalf("ListRankings: board=%+v err=%v", board, err)
+	}
+	if board[1].Score != 750000 || board[1].Level != 360 {
+		t.Fatalf("expected updated nil-charID ranking row, got %+v", board[1])
 	}
 }
 
@@ -733,5 +761,17 @@ func TestAccountSnapshotAndGuildTableByteExactRoundTrip(t *testing.T) {
 	}
 	if !bytes.Equal(origGuildBytes, rtGuildBytes) {
 		t.Fatalf("GuildInfo table round-trip SHA-256 mismatch: orig=%x got=%x", sha256.Sum256(origGuildBytes), sha256.Sum256(rtGuildBytes))
+	}
+}
+
+func TestVerifyArgon2idHashRejectsEmptySaltOrHash(t *testing.T) {
+	for _, bad := range []string{
+		"$argon2id$v=19$m=65536,t=1,p=4$$AAAA",
+		"$argon2id$v=19$m=65536,t=1,p=4$AAAA$",
+	} {
+		ok, err := store.VerifyArgon2idHash(bad, "secret")
+		if ok || !errors.Is(err, store.ErrInvalidArgument) {
+			t.Fatalf("VerifyArgon2idHash(%q) = (%v, %v), want (false, ErrInvalidArgument)", bad, ok, err)
+		}
 	}
 }

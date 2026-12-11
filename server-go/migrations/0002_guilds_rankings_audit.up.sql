@@ -64,6 +64,10 @@ CREATE TABLE rankings (
     CONSTRAINT uq_rankings_cat_srv_char UNIQUE (category, server_id, character_id)
 );
 
+CREATE UNIQUE INDEX uq_rankings_cat_srv_name_nochar
+    ON rankings (category, server_id, LOWER(character_name))
+    WHERE character_id IS NULL;
+
 CREATE INDEX ix_rankings_board
     ON rankings (category, server_id, score DESC, level DESC);
 

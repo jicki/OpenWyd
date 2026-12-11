@@ -370,19 +370,37 @@ func (r *Repository) UpsertRanking(ctx context.Context, entry RankingEntry) erro
 	if strings.TrimSpace(entry.Category) == "" || strings.TrimSpace(entry.CharacterName) == "" {
 		return fmt.Errorf("%w: ranking category and character_name are required", ErrInvalidArgument)
 	}
-	_, err := r.pool.Exec(ctx, `
-		INSERT INTO rankings (
-			category, server_id, character_id, character_name,
-			class_id, level, score, rank_position
-		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-		ON CONFLICT (category, server_id, character_id) DO UPDATE SET
-			character_name = EXCLUDED.character_name,
-			class_id       = EXCLUDED.class_id,
-			level          = EXCLUDED.level,
-			score          = EXCLUDED.score,
-			rank_position  = EXCLUDED.rank_position,
-			updated_at     = NOW()
-	`,
+	var query string
+	if entry.CharacterID != nil {
+		query = `
+			INSERT INTO rankings (
+				category, server_id, character_id, character_name,
+				class_id, level, score, rank_position
+			) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+			ON CONFLICT (category, server_id, character_id) DO UPDATE SET
+				character_name = EXCLUDED.character_name,
+				class_id       = EXCLUDED.class_id,
+				level          = EXCLUDED.level,
+				score          = EXCLUDED.score,
+				rank_position  = EXCLUDED.rank_position,
+				updated_at     = NOW()
+		`
+	} else {
+		query = `
+			INSERT INTO rankings (
+				category, server_id, character_id, character_name,
+				class_id, level, score, rank_position
+			) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+			ON CONFLICT (category, server_id, LOWER(character_name)) WHERE character_id IS NULL DO UPDATE SET
+				character_name = EXCLUDED.character_name,
+				class_id       = EXCLUDED.class_id,
+				level          = EXCLUDED.level,
+				score          = EXCLUDED.score,
+				rank_position  = EXCLUDED.rank_position,
+				updated_at     = NOW()
+		`
+	}
+	_, err := r.pool.Exec(ctx, query,
 		entry.Category, entry.ServerID, entry.CharacterID, entry.CharacterName,
 		entry.ClassID, entry.Level, entry.Score, entry.RankPosition,
 	)

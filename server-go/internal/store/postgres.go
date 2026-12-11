@@ -77,11 +77,26 @@ func (r *Repository) Pool() *pgxpool.Pool {
 	return r.pool
 }
 
+type rowQuerier interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}
+
 func (r *Repository) withTx(ctx context.Context, fn func(tx pgx.Tx) error) error {
+	return r.withTxOptions(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted}, fn)
+}
+
+func (r *Repository) withReadOnlyTx(ctx context.Context, fn func(tx pgx.Tx) error) error {
+	return r.withTxOptions(ctx, pgx.TxOptions{
+		IsoLevel:   pgx.RepeatableRead,
+		AccessMode: pgx.ReadOnly,
+	}, fn)
+}
+
+func (r *Repository) withTxOptions(ctx context.Context, opts pgx.TxOptions, fn func(tx pgx.Tx) error) error {
 	if r == nil || r.pool == nil {
 		return fmt.Errorf("%w: repository pool is nil", ErrInvalidArgument)
 	}
-	tx, err := r.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted})
+	tx, err := r.pool.BeginTx(ctx, opts)
 	if err != nil {
 		return fmt.Errorf("store: begin tx: %w", err)
 	}

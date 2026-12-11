@@ -119,6 +119,9 @@ func VerifyArgon2idHash(encoded, plain string) (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("%w: decode argon2 hash: %v", ErrInvalidArgument, err)
 	}
+	if len(salt) == 0 || len(expectedHash) == 0 {
+		return false, fmt.Errorf("%w: empty argon2 salt or hash", ErrInvalidArgument)
+	}
 
 	derived := argon2.IDKey([]byte(plain), salt, iterations, memory, threads, uint32(len(expectedHash)))
 	return subtle.ConstantTimeCompare(derived, expectedHash) == 1, nil
@@ -580,191 +583,197 @@ func (r *Repository) LoadAccountSnapshot(ctx context.Context, username string) (
 		return nil, fmt.Errorf("%w: empty username", ErrInvalidArgument)
 	}
 
-	var (
-		accountID        int64
-		uname            string
-		pwHash           string
-		pwIsLegacy       bool
-		numericTokenHash string
-		realName         string
-		ssn1             int32
-		ssn2             int32
-		email            string
-		telephone        string
-		address          string
-		year             int32
-		yearDay          int32
-		storageCoin      int64
-		donateBalance    int32
-		isBlocked        bool
-		receivedItem     bool
-		rawBlob          []byte
-	)
-
-	err := r.pool.QueryRow(ctx, `
-		SELECT id, username, password_hash, password_is_legacy, numeric_token_hash,
-		       real_name, ssn1, ssn2, email, telephone, address, year, year_day,
-		       storage_coin, donate_balance, is_blocked, received_item, raw_compat_blob
-		FROM accounts
-		WHERE LOWER(username) = LOWER($1)
-	`, username).Scan(
-		&accountID, &uname, &pwHash, &pwIsLegacy, &numericTokenHash,
-		&realName, &ssn1, &ssn2, &email, &telephone, &address, &year, &yearDay,
-		&storageCoin, &donateBalance, &isBlocked, &receivedItem, &rawBlob,
-	)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, ErrNotFound
-	}
-	if err != nil {
-		return nil, fmt.Errorf("store: load account %q: %w", username, err)
-	}
-
 	var acc *savefmt.AccountFile
-	if len(rawBlob) == savefmt.AccountFileSize {
-		acc, err = savefmt.ParseAccountFile(rawBlob)
+	err := r.withReadOnlyTx(ctx, func(tx pgx.Tx) error {
+		var (
+			accountID        int64
+			uname            string
+			pwHash           string
+			pwIsLegacy       bool
+			numericTokenHash string
+			realName         string
+			ssn1             int32
+			ssn2             int32
+			email            string
+			telephone        string
+			address          string
+			year             int32
+			yearDay          int32
+			storageCoin      int64
+			donateBalance    int32
+			isBlocked        bool
+			receivedItem     bool
+			rawBlob          []byte
+		)
+
+		err := tx.QueryRow(ctx, `
+			SELECT id, username, password_hash, password_is_legacy, numeric_token_hash,
+			       real_name, ssn1, ssn2, email, telephone, address, year, year_day,
+			       storage_coin, donate_balance, is_blocked, received_item, raw_compat_blob
+			FROM accounts
+			WHERE LOWER(username) = LOWER($1)
+		`, username).Scan(
+			&accountID, &uname, &pwHash, &pwIsLegacy, &numericTokenHash,
+			&realName, &ssn1, &ssn2, &email, &telephone, &address, &year, &yearDay,
+			&storageCoin, &donateBalance, &isBlocked, &receivedItem, &rawBlob,
+		)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
 		if err != nil {
-			return nil, fmt.Errorf("store: parse raw_compat_blob for %q: %w", username, err)
+			return fmt.Errorf("store: load account %q: %w", username, err)
 		}
-	} else {
-		acc = &savefmt.AccountFile{
-			Info: protocol.AccountInfo{
-				AccountName:  uname,
-				RealName:     realName,
-				SSN1:         ssn1,
-				SSN2:         ssn2,
-				Email:        email,
-				Telephone:    telephone,
-				Address:      address,
-				NumericToken: numericTokenHash,
-				Year:         year,
-				YearDay:      yearDay,
-			},
-		}
-		if pwIsLegacy {
-			acc.Info.AccountPass = pwHash
-		}
-	}
 
-	acc.Coin = int32(storageCoin)
-	acc.Donate = donateBalance
-	acc.IsBlocked = isBlocked
-	acc.ReceivedItem = receivedItem
-
-	// Overlay cargo items from normalized character_items.
-	acc.Cargo = [protocol.MaxCargo]protocol.Item{}
-	cargoItems, err := r.ListItemsByOwner(ctx, OwnerTypeCargo, accountID)
-	if err != nil {
-		return nil, err
-	}
-	for _, it := range cargoItems {
-		if it.Slot >= 0 && int(it.Slot) < protocol.MaxCargo {
-			acc.Cargo[it.Slot] = it.Item
-		}
-	}
-
-	// Overlay active characters (slots 0..3) + their normalized items and affects.
-	chars, err := r.ListCharactersByAccount(ctx, accountID)
-	if err != nil {
-		return nil, err
-	}
-	var activeSlots [protocol.MobPerAccount]bool
-	for _, ch := range chars {
-		if ch.Slot < 0 || int(ch.Slot) >= protocol.MobPerAccount {
-			continue
-		}
-		s := int(ch.Slot)
-		activeSlots[s] = true
-		if len(rawBlob) != savefmt.AccountFileSize || !strings.EqualFold(acc.Char[s].MobName, ch.Name) {
-			acc.Char[s] = protocol.Mob{
-				MobName:      ch.Name,
-				Clan:         int8(ch.Clan),
-				Merchant:     int8(ch.Merchant),
-				Guild:        uint16(ch.GuildID),
-				Class:        int8(ch.ClassID),
-				Coin:         int32(ch.Coin),
-				Exp:          ch.Exp,
-				SPX:          uint16(ch.PosX),
-				SPY:          uint16(ch.PosY),
-				BaseScore:    ch.BaseScore,
-				CurrentScore: ch.CurrentScore,
-				Learned:      ch.Learned,
-				GuildLevel:   int8(ch.GuildLevel),
-				CurrentKill:  uint16(ch.CurrentKill),
-				TotalKill:    uint16(ch.TotalKill),
+		if len(rawBlob) == savefmt.AccountFileSize {
+			acc, err = savefmt.ParseAccountFile(rawBlob)
+			if err != nil {
+				return fmt.Errorf("store: parse raw_compat_blob for %q: %w", username, err)
 			}
-			acc.ShortSkill[s] = ch.ShortSkills
-			if len(ch.MobExtra) == protocol.MobExtraSize {
-				copy(acc.MobExtra[s][:], ch.MobExtra)
+		} else {
+			acc = &savefmt.AccountFile{
+				Info: protocol.AccountInfo{
+					AccountName:  uname,
+					RealName:     realName,
+					SSN1:         ssn1,
+					SSN2:         ssn2,
+					Email:        email,
+					Telephone:    telephone,
+					Address:      address,
+					NumericToken: numericTokenHash,
+					Year:         year,
+					YearDay:      yearDay,
+				},
+			}
+			if pwIsLegacy {
+				acc.Info.AccountPass = pwHash
 			}
 		}
 
-		// Overlay equip items.
-		acc.Char[s].Equip = [protocol.MaxEquip]protocol.Item{}
-		equipItems, err := r.ListItemsByOwner(ctx, OwnerTypeEquip, ch.ID)
+		acc.Coin = int32(storageCoin)
+		acc.Donate = donateBalance
+		acc.IsBlocked = isBlocked
+		acc.ReceivedItem = receivedItem
+
+		// Overlay cargo items from normalized character_items.
+		acc.Cargo = [protocol.MaxCargo]protocol.Item{}
+		cargoItems, err := listItemsByOwner(ctx, tx, OwnerTypeCargo, accountID)
 		if err != nil {
-			return nil, err
+			return err
 		}
-		for _, it := range equipItems {
-			if it.Slot >= 0 && int(it.Slot) < protocol.MaxEquip {
-				acc.Char[s].Equip[it.Slot] = it.Item
+		for _, it := range cargoItems {
+			if it.Slot >= 0 && int(it.Slot) < protocol.MaxCargo {
+				acc.Cargo[it.Slot] = it.Item
 			}
 		}
 
-		// Overlay carry items.
-		acc.Char[s].Carry = [protocol.MaxCarry]protocol.Item{}
-		carryItems, err := r.ListItemsByOwner(ctx, OwnerTypeCarry, ch.ID)
+		// Overlay active characters (slots 0..3) + their normalized items and affects.
+		chars, err := listCharactersByAccount(ctx, tx, accountID)
 		if err != nil {
-			return nil, err
+			return err
 		}
-		for _, it := range carryItems {
-			if it.Slot >= 0 && int(it.Slot) < protocol.MaxCarry {
-				acc.Char[s].Carry[it.Slot] = it.Item
+		var activeSlots [protocol.MobPerAccount]bool
+		for _, ch := range chars {
+			if ch.Slot < 0 || int(ch.Slot) >= protocol.MobPerAccount {
+				continue
 			}
-		}
-
-		// Overlay affects.
-		acc.Affect[s] = [protocol.MaxAffect]protocol.Affect{}
-		aRows, err := r.pool.Query(ctx, `
-			SELECT slot, affect_type, value, level, remaining_ms
-			FROM character_affects
-			WHERE character_id = $1
-		`, ch.ID)
-		if err != nil {
-			return nil, fmt.Errorf("store: query affects for char %d: %w", ch.ID, err)
-		}
-		for aRows.Next() {
-			var afSlot int16
-			var afType, afVal int16
-			var afLevel int32
-			var afTime int64
-			if err := aRows.Scan(&afSlot, &afType, &afVal, &afLevel, &afTime); err != nil {
-				aRows.Close()
-				return nil, fmt.Errorf("store: scan affect: %w", err)
-			}
-			if afSlot >= 0 && int(afSlot) < protocol.MaxAffect {
-				acc.Affect[s][afSlot] = protocol.Affect{
-					Type:  byte(afType),
-					Value: byte(afVal),
-					Level: uint16(afLevel),
-					Time:  uint32(afTime),
+			s := int(ch.Slot)
+			activeSlots[s] = true
+			if len(rawBlob) != savefmt.AccountFileSize || !strings.EqualFold(acc.Char[s].MobName, ch.Name) {
+				acc.Char[s] = protocol.Mob{
+					MobName:      ch.Name,
+					Clan:         int8(ch.Clan),
+					Merchant:     int8(ch.Merchant),
+					Guild:        uint16(ch.GuildID),
+					Class:        int8(ch.ClassID),
+					Coin:         int32(ch.Coin),
+					Exp:          ch.Exp,
+					SPX:          uint16(ch.PosX),
+					SPY:          uint16(ch.PosY),
+					BaseScore:    ch.BaseScore,
+					CurrentScore: ch.CurrentScore,
+					Learned:      ch.Learned,
+					GuildLevel:   int8(ch.GuildLevel),
+					CurrentKill:  uint16(ch.CurrentKill),
+					TotalKill:    uint16(ch.TotalKill),
+				}
+				acc.ShortSkill[s] = ch.ShortSkills
+				if len(ch.MobExtra) == protocol.MobExtraSize {
+					copy(acc.MobExtra[s][:], ch.MobExtra)
 				}
 			}
-		}
-		aRows.Close()
-		if err := aRows.Err(); err != nil {
-			return nil, fmt.Errorf("store: iterate affects: %w", err)
-		}
-	}
 
-	// Clear any slots from raw_compat_blob that were soft-deleted in characters.
-	for s := 0; s < protocol.MobPerAccount; s++ {
-		if !activeSlots[s] && strings.TrimSpace(acc.Char[s].MobName) != "" {
-			acc.Char[s] = protocol.Mob{}
-			acc.ShortSkill[s] = [protocol.ShortSkillLength]byte{}
+			// Overlay equip items.
+			acc.Char[s].Equip = [protocol.MaxEquip]protocol.Item{}
+			equipItems, err := listItemsByOwner(ctx, tx, OwnerTypeEquip, ch.ID)
+			if err != nil {
+				return err
+			}
+			for _, it := range equipItems {
+				if it.Slot >= 0 && int(it.Slot) < protocol.MaxEquip {
+					acc.Char[s].Equip[it.Slot] = it.Item
+				}
+			}
+
+			// Overlay carry items.
+			acc.Char[s].Carry = [protocol.MaxCarry]protocol.Item{}
+			carryItems, err := listItemsByOwner(ctx, tx, OwnerTypeCarry, ch.ID)
+			if err != nil {
+				return err
+			}
+			for _, it := range carryItems {
+				if it.Slot >= 0 && int(it.Slot) < protocol.MaxCarry {
+					acc.Char[s].Carry[it.Slot] = it.Item
+				}
+			}
+
+			// Overlay affects.
 			acc.Affect[s] = [protocol.MaxAffect]protocol.Affect{}
-			acc.MobExtra[s] = [protocol.MobExtraSize]byte{}
+			aRows, err := tx.Query(ctx, `
+				SELECT slot, affect_type, value, level, remaining_ms
+				FROM character_affects
+				WHERE character_id = $1
+			`, ch.ID)
+			if err != nil {
+				return fmt.Errorf("store: query affects for char %d: %w", ch.ID, err)
+			}
+			for aRows.Next() {
+				var afSlot int16
+				var afType, afVal int16
+				var afLevel int32
+				var afTime int64
+				if err := aRows.Scan(&afSlot, &afType, &afVal, &afLevel, &afTime); err != nil {
+					aRows.Close()
+					return fmt.Errorf("store: scan affect: %w", err)
+				}
+				if afSlot >= 0 && int(afSlot) < protocol.MaxAffect {
+					acc.Affect[s][afSlot] = protocol.Affect{
+						Type:  byte(afType),
+						Value: byte(afVal),
+						Level: uint16(afLevel),
+						Time:  uint32(afTime),
+					}
+				}
+			}
+			aRows.Close()
+			if err := aRows.Err(); err != nil {
+				return fmt.Errorf("store: iterate affects: %w", err)
+			}
 		}
-	}
 
+		// Clear any slots from raw_compat_blob that were soft-deleted in characters.
+		for s := 0; s < protocol.MobPerAccount; s++ {
+			if !activeSlots[s] && strings.TrimSpace(acc.Char[s].MobName) != "" {
+				acc.Char[s] = protocol.Mob{}
+				acc.ShortSkill[s] = [protocol.ShortSkillLength]byte{}
+				acc.Affect[s] = [protocol.MaxAffect]protocol.Affect{}
+				acc.MobExtra[s] = [protocol.MobExtraSize]byte{}
+			}
+		}
+
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
 	return acc, nil
 }

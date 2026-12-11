@@ -161,10 +161,14 @@ func (r *Repository) GetItem(ctx context.Context, ownerType string, ownerID int6
 
 // ListItemsByOwner returns all items owned by (ownerType, ownerID) ordered by slot.
 func (r *Repository) ListItemsByOwner(ctx context.Context, ownerType string, ownerID int64) ([]ItemRecord, error) {
+	return listItemsByOwner(ctx, r.pool, ownerType, ownerID)
+}
+
+func listItemsByOwner(ctx context.Context, q rowQuerier, ownerType string, ownerID int64) ([]ItemRecord, error) {
 	if !isValidOwnerType(ownerType) {
 		return nil, fmt.Errorf("%w: invalid owner_type %q", ErrInvalidArgument, ownerType)
 	}
-	rows, err := r.pool.Query(ctx, `
+	rows, err := q.Query(ctx, `
 		SELECT id, owner_type, owner_id, slot, item_index,
 		       ef1, efv1, ef2, efv2, ef3, efv3,
 		       enhance_level, expires_at, extra_attrs, created_at, updated_at

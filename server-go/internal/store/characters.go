@@ -184,7 +184,11 @@ func (r *Repository) GetCharacterByName(ctx context.Context, name string) (*Char
 
 // ListCharactersByAccount returns all active characters owned by accountID ordered by slot.
 func (r *Repository) ListCharactersByAccount(ctx context.Context, accountID int64) ([]CharacterRecord, error) {
-	rows, err := r.pool.Query(ctx, `
+	return listCharactersByAccount(ctx, r.pool, accountID)
+}
+
+func listCharactersByAccount(ctx context.Context, q rowQuerier, accountID int64) ([]CharacterRecord, error) {
+	rows, err := q.Query(ctx, `
 		SELECT `+characterSelectColumns+`
 		FROM characters
 		WHERE account_id = $1 AND deleted_at IS NULL
