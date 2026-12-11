@@ -109,11 +109,11 @@ git commit -m "refactor(wasm): split win32_emscripten_stubs into modular subsyst
   - 完整 DOM `keydown`/`keyup`/`compositionend` → Win32 `WM_KEYDOWN`/`WM_CHAR` + DirectInput8 256 键状态表映射（含快捷键 `1..0`、`Q/W/E/R/T`、`Enter` 聊天与中文/葡语 IME 提交）
   - `DummyDirectSoundBuffer` → WebAudio 解码播放与音量/静音/自动播放解锁桥接（手势前静默排队不抛异常）。
 
-- [ ] **Step 1: 编写失败的 Playwright 回归脚本 `webclient/client-wasm/tools/keyboard_audio_parity_smoke.mjs`**
+- [x] **Step 1: 编写失败的 Playwright 回归脚本 `webclient/client-wasm/tools/keyboard_audio_parity_smoke.mjs`**
 
 断言：向登录/Field 画布派发键盘事件（如 `WASD`、`1`、`Enter`、IME `compositionend`）后 WASM 侧输入计数器递增；首次点击后音频上下文状态由 `suspended` 转为 `running` 或安全降级且 `consoleErrors == []`、`glErrorTotal == 0`。
 
-- [ ] **Step 2: 运行回归脚本确认失败**
+- [x] **Step 2: 运行回归脚本确认失败**
 
 Run:
 ```bash
@@ -122,9 +122,9 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/google-chrome \
 ```
 Expected: FAIL（键盘/IME 队列或 WebAudio 桥接未就绪）。
 
-- [ ] **Step 3: 实现 `compat_input.cpp` 键盘/IME 映射与 `compat_audio.cpp` WebAudio 桥接，并补齐 `openwyd_lab` 暴露的剩余视觉/特效缺口**
+- [x] **Step 3: 实现 `compat_input.cpp` 键盘/IME 映射与 `compat_audio.cpp` WebAudio 桥接，并补齐 `openwyd_lab` 暴露的剩余视觉/特效缺口**
 
-- [ ] **Step 4: 重新构建并运行 `keyboard_audio_parity_smoke.mjs` 与 `tools/openwyd_lab` 测试**
+- [x] **Step 4: 重新构建并运行 `keyboard_audio_parity_smoke.mjs` 与 `tools/openwyd_lab` 测试**
 
 Run:
 ```bash
@@ -135,7 +135,7 @@ python3 -m unittest discover -s tools/openwyd_lab/tests -p 'test_*.py' -v
 ```
 Expected: 全部 `PASS`，`glErrorTotal == 0`，`consoleErrors == []`。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add webclient/client-wasm/compat/src/compat_input.cpp webclient/client-wasm/compat/src/compat_audio.cpp webclient/client-wasm/build/link/startup_harness.html webclient/client-wasm/tools/keyboard_audio_parity_smoke.mjs

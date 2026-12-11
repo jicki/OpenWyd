@@ -179,10 +179,60 @@ EM_JS(void, WydWebAudioDelete, (int id), {
 });
 
 EM_JS(int, WydWebAudioResume, (), {
-  const state = Module.wydAudio;
-  if (!state || !state.context) return 0;
-  if (state.context.state === 'suspended') state.context.resume().catch(() => {});
-  return state.context.state === 'running' ? 1 : 0;
+  try {
+    const Context = globalThis.AudioContext || globalThis.webkitAudioContext;
+    if (!Context) return 0;
+    const state = Module.wydAudio || (Module.wydAudio = {
+      context: null,
+      buffers: new Map(),
+      unlockInstalled: false,
+      muted: false
+    });
+    if (!state.context) {
+      state.context = new Context();
+    }
+    if (state.context.state === 'suspended') {
+      state.context.resume().catch(() => {});
+    }
+    return state.context.state === 'running' ? 1 : 2;
+  } catch (_) {
+    return 0;
+  }
+});
+
+EM_JS(int, WydWebAudioContextState, (), {
+  try {
+    const state = Module.wydAudio;
+    if (!state || !state.context) return 0;
+    if (state.context.state === 'running') return 1;
+    if (state.context.state === 'suspended') return 2;
+    return 0;
+  } catch (_) {
+    return 0;
+  }
+});
+
+EM_JS(void, WydWebAudioSetMuted, (int muted), {
+  try {
+    const isMuted = !!muted;
+    const state = Module.wydAudio || (Module.wydAudio = {
+      context: null,
+      buffers: new Map(),
+      unlockInstalled: false,
+      muted: false
+    });
+    state.muted = isMuted;
+    state.buffers.forEach((item) => {
+      if (item && item.gain && item.gain.gain) {
+        item.gain.gain.value = isMuted
+          ? 0
+          : (item.volume <= -10000 ? 0 : Math.pow(10, item.volume / 2000));
+      }
+    });
+    if (Module.wydMusic && Module.wydMusic.audio) {
+      Module.wydMusic.audio.muted = isMuted;
+    }
+  } catch (_) {}
 });
 
 EM_JS(int, WydWebMusicPlayPath, (const char* path, int volume), {
@@ -258,6 +308,7 @@ std::atomic<unsigned int> g_wydAudioStopCalls{0};
 std::atomic<unsigned int> g_wydMusicPlayCalls{0};
 std::atomic<unsigned int> g_wydMusicStopCalls{0};
 std::atomic<int> g_wydMusicVolume{0};
+std::atomic<int> g_wydAudioMuted{0};
 
 class DummyDirectSoundListener final : public IDirectSound3DListener, private ComRefBase {
  public:
@@ -536,6 +587,21 @@ extern "C" uint32_t wyd_audio_music_stop_calls() {
 
 extern "C" int wyd_audio_music_state() {
   return WydWebMusicState();
+}
+
+extern "C" int wyd_audio_context_state() {
+  return WydWebAudioContextState();
+}
+
+extern "C" int wyd_audio_set_muted(int muted) {
+  const int val = muted ? 1 : 0;
+  g_wydAudioMuted.store(val);
+  WydWebAudioSetMuted(val);
+  return val;
+}
+
+extern "C" int wyd_audio_muted() {
+  return g_wydAudioMuted.load();
 }
 
 

@@ -4,6 +4,7 @@
 #include <array>
 #include <cstring>
 #include <mutex>
+#include <utility>
 
 namespace {
 
@@ -177,6 +178,30 @@ class DummyDirectInputDevice8 final : public IDirectInputDevice8A, private ComRe
   HRESULT Unacquire() override { return S_OK; }
 
   HRESULT GetDeviceState(DWORD cbData, LPVOID lpvData) override {
+    if (cbData == 256 && lpvData) {
+      auto* out = static_cast<unsigned char*>(lpvData);
+      std::memset(out, 0, 256);
+      std::lock_guard<std::mutex> lock(g_wydInputKeys.mutex);
+      // Map Win32 VK state onto DirectInput8 256-byte key state table (DIK scancodes).
+      static constexpr std::pair<unsigned char, unsigned char> kVkToDik[] = {
+          {0x1B, 0x01}, {0x31, 0x02}, {0x32, 0x03}, {0x33, 0x04}, {0x34, 0x05},
+          {0x35, 0x06}, {0x36, 0x07}, {0x37, 0x08}, {0x38, 0x09}, {0x39, 0x0A},
+          {0x30, 0x0B}, {0x08, 0x0E}, {0x09, 0x0F}, {0x51, 0x10}, {0x57, 0x11},
+          {0x45, 0x12}, {0x52, 0x13}, {0x54, 0x14}, {0x59, 0x15}, {0x55, 0x16},
+          {0x49, 0x17}, {0x4F, 0x18}, {0x50, 0x19}, {0x0D, 0x1C}, {0x11, 0x1D},
+          {0x41, 0x1E}, {0x53, 0x1F}, {0x44, 0x20}, {0x46, 0x21}, {0x47, 0x22},
+          {0x48, 0x23}, {0x4A, 0x24}, {0x4B, 0x25}, {0x4C, 0x26}, {0x10, 0x2A},
+          {0x5A, 0x2C}, {0x58, 0x2D}, {0x43, 0x2E}, {0x56, 0x2F}, {0x42, 0x30},
+          {0x4E, 0x31}, {0x4D, 0x32}, {0x12, 0x38}, {0x20, 0x39}, {0x70, 0x3B},
+          {0x71, 0x3C}, {0x72, 0x3D}, {0x73, 0x3E}, {0x74, 0x3F}, {0x75, 0x40},
+          {0x76, 0x41}, {0x77, 0x42}, {0x78, 0x43}, {0x79, 0x44}, {0x26, 0xC8},
+          {0x25, 0xCB}, {0x27, 0xCD}, {0x28, 0xD0},
+      };
+      for (const auto& [vk, dik] : kVkToDik) {
+        if (g_wydInputKeys.down[vk]) out[dik] = 0x80;
+      }
+      return S_OK;
+    }
     return WydCopyDInputMouseState(cbData, lpvData);
   }
 
@@ -200,7 +225,31 @@ class DummyDirectInput8 final : public IDirectInput8A, private ComRefBase {
 
 }  // namespace
 
+namespace {
+
+std::mutex g_wydImeMutex;
+unsigned int g_wydImeCommitCount = 0;
+std::string g_wydImeLastCommit;
+
+}  // namespace
+
 extern "C" {
+
+int wyd_input_ime_commit(const char* utf8) {
+  if (!utf8 || !*utf8) return 0;
+  {
+    std::lock_guard<std::mutex> lock(g_wydImeMutex);
+    g_wydImeLastCommit = utf8;
+    ++g_wydImeCommitCount;
+  }
+  wyd_compat::WydInputKeyEvent(0x0102u, static_cast<unsigned char>(utf8[0]));
+  return 1;
+}
+
+unsigned int wyd_input_ime_commit_count() {
+  std::lock_guard<std::mutex> lock(g_wydImeMutex);
+  return g_wydImeCommitCount;
+}
 
 void wyd_dinput_mouse_event(unsigned int msg, unsigned int wParam, int x, int y, int wheel_delta) {
   wyd_compat::WydDInputMouseEvent(msg, wParam, x, y, wheel_delta);

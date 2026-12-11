@@ -1250,13 +1250,27 @@
       textInputComposing = true;
       suppressCommittedText = '';
     });
+    const dispatchImeCommit = (committed) => {
+      if (!committed) return;
+      if (window.Module && typeof Module.ccall === 'function' && typeof Module._wyd_input_ime_commit === 'function') {
+        try {
+          Module.ccall('wyd_input_ime_commit', 'number', ['string'], [committed]);
+        } catch {}
+      }
+      sendClientChars(committed);
+    };
     textInputEl.addEventListener('compositionend', (event) => {
       textInputComposing = false;
       const committed = event.data || '';
-      sendClientChars(committed);
+      dispatchImeCommit(committed);
       suppressCommittedText = committed;
       textInputEl.value = '';
       syncTextInputFocus();
+    });
+    window.addEventListener('compositionend', (event) => {
+      if (event.target === textInputEl) return;
+      const committed = event.data || '';
+      dispatchImeCommit(committed);
     });
     textInputEl.addEventListener('beforeinput', (event) => {
       if (!clientTextInputActive()) return;
