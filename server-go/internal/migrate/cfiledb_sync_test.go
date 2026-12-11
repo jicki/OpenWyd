@@ -639,3 +639,192 @@ func TestImportFiltersSymlinksAndRejectsCorruptAccountFile(t *testing.T) {
 		t.Fatalf("ImportFromDir(corrupt) error = %v, want ErrInvalidAccountFileSize", err)
 	}
 }
+
+func TestVerifyDirFailsWhenGuildInfoMissing(t *testing.T) {
+	repo := openTestRepo(t)
+	ctx := context.Background()
+
+	realAdminPath := filepath.Join("..", "..", "..", "Servidor", "Data", "DBSrv", "account", "A", "admin")
+	stageDbsrv := filepath.Join(t.TempDir(), "DBSrv")
+	emptyCommon := filepath.Join(t.TempDir(), "Common")
+	copyFile(t, realAdminPath, filepath.Join(stageDbsrv, "account", "A", "admin"))
+	if err := os.MkdirAll(emptyCommon, 0o755); err != nil {
+		t.Fatalf("mkdir emptyCommon: %v", err)
+	}
+
+	if _, err := migrate.ImportFromDir(ctx, repo, stageDbsrv, ""); err != nil {
+		t.Fatalf("ImportFromDir(accounts only): %v", err)
+	}
+
+	// Verify with both dbsrvDir (matching account) and commonDir missing GuildInfo.
+	verRep, err := migrate.VerifyDir(ctx, repo, stageDbsrv, emptyCommon)
+	if err != nil {
+		t.Fatalf("VerifyDir(dbsrv + emptyCommon): %v", err)
+	}
+	if verRep.Matched {
+		t.Fatalf("VerifyDir Matched = true when GuildInfo is missing, want false (report=%+v)", verRep)
+	}
+	if verRep.GuildInfo.Checked || verRep.GuildInfo.Error == "" {
+		t.Fatalf("expected GuildInfo Checked=false with non-empty Error, got %+v", verRep.GuildInfo)
+	}
+
+	// Verify with only commonDir set and GuildInfo missing.
+	verCommonOnly, err := migrate.VerifyDir(ctx, repo, "", emptyCommon)
+	if err != nil {
+		t.Fatalf("VerifyDir(common only, missing GuildInfo): %v", err)
+	}
+	if verCommonOnly.Matched {
+		t.Fatalf("VerifyDir(common only) Matched = true when GuildInfo is missing, want false (report=%+v)", verCommonOnly)
+	}
+	if verCommonOnly.GuildInfo.Checked || verCommonOnly.GuildInfo.Error == "" {
+		t.Fatalf("expected GuildInfo Checked=false with non-empty Error, got %+v", verCommonOnly.GuildInfo)
+	}
+}
+
+func TestImportOverwritePrunesStaleGuildRows(t *testing.T) {
+	repo := openTestRepo(t)
+	ctx := context.Background()
+
+	realGuildPath := filepath.Join("..", "..", "..", "Servidor", "Data", "Common", "GuildInfo")
+	origRaw, err := os.ReadFile(realGuildPath)
+	if err != nil {
+		t.Fatalf("read real GuildInfo: %v", err)
+	}
+	entries, err := savefmt.ParseGuildInfoTable(origRaw)
+	if err != nil {
+		t.Fatalf("ParseGuildInfoTable: %v", err)
+	}
+
+	// Locate the first populated guild slot so we can zero it out on re-import.
+	var targetGuildID uint16
+	foundTarget := false
+	for _, e := range entries {
+		rec, err := e.MarshalBinary()
+		if err != nil {
+			t.Fatalf("MarshalBinary(guild %d): %v", e.GuildID, err)
+		}
+		allZero := true
+		for _, b := range rec {
+			if b != 0 {
+				allZero = false
+				break
+			}
+		}
+		if !allZero {
+			targetGuildID = e.GuildID
+			foundTarget = true
+			break
+		}
+	}
+	if !foundTarget {
+		t.Fatalf("expected at least one non-zero guild in real GuildInfo")
+	}
+
+	stageCommon := filepath.Join(t.TempDir(), "Common")
+	stagedGuildPath := filepath.Join(stageCommon, "GuildInfo")
+	copyFile(t, realGuildPath, stagedGuildPath)
+
+	// 1. Initial import of full real GuildInfo.
+	if _, err := migrate.ImportFromDir(ctx, repo, "", stageCommon); err != nil {
+		t.Fatalf("ImportFromDir(initial GuildInfo): %v", err)
+	}
+	if _, err := repo.GetGuild(ctx, targetGuildID); err != nil {
+		t.Fatalf("expected guild %d to exist after initial import: %v", targetGuildID, err)
+	}
+
+	// 2. Zero out targetGuildID in the staged GuildInfo file.
+	modifiedRaw := append([]byte(nil), origRaw...)
+	startOff := int(targetGuildID) * savefmt.GuildInfoRecordSize
+	for i := startOff; i < startOff+savefmt.GuildInfoRecordSize; i++ {
+		modifiedRaw[i] = 0
+	}
+	if err := os.WriteFile(stagedGuildPath, modifiedRaw, 0o644); err != nil {
+		t.Fatalf("write modified GuildInfo: %v", err)
+	}
+	modifiedHash := sha256HexBytes(modifiedRaw)
+
+	// 3. Dry-run overwrite must NOT prune the stale guild row in PostgreSQL.
+	dryRep, err := migrate.ImportFromDir(ctx, repo, "", stageCommon,
+		migrate.WithDryRun(true),
+		migrate.WithConflictPolicy(migrate.ConflictOverwrite),
+	)
+	if err != nil {
+		t.Fatalf("ImportFromDir(dry-run overwrite): %v", err)
+	}
+	if dryRep.GuildInfo.Status != "dry-run" {
+		t.Fatalf("dry-run GuildInfo status = %q, want dry-run", dryRep.GuildInfo.Status)
+	}
+	if _, err := repo.GetGuild(ctx, targetGuildID); err != nil {
+		t.Fatalf("dry-run overwrite unexpectedly removed guild %d: %v", targetGuildID, err)
+	}
+
+	// 4. Real overwrite import must prune targetGuildID and achieve byte-exact parity.
+	owRep, err := migrate.ImportFromDir(ctx, repo, "", stageCommon,
+		migrate.WithConflictPolicy(migrate.ConflictOverwrite),
+	)
+	if err != nil {
+		t.Fatalf("ImportFromDir(overwrite): %v", err)
+	}
+	if owRep.GuildInfo.Status != "overwritten" {
+		t.Fatalf("overwrite GuildInfo status = %q, want overwritten", owRep.GuildInfo.Status)
+	}
+	if _, err := repo.GetGuild(ctx, targetGuildID); !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("GetGuild(%d) after overwrite = %v, want store.ErrNotFound", targetGuildID, err)
+	}
+
+	verRep, err := migrate.VerifyDir(ctx, repo, "", stageCommon)
+	if err != nil {
+		t.Fatalf("VerifyDir(after guild overwrite): %v", err)
+	}
+	if !verRep.Matched || !verRep.GuildInfo.Matched {
+		t.Fatalf("VerifyDir after guild overwrite failed: %+v", verRep)
+	}
+	if verRep.GuildInfo.SourceSHA256 != modifiedHash || verRep.GuildInfo.DatabaseSHA256 != modifiedHash {
+		t.Fatalf("VerifyDir SHA-256 mismatch: src=%s db=%s want=%s",
+			verRep.GuildInfo.SourceSHA256, verRep.GuildInfo.DatabaseSHA256, modifiedHash)
+	}
+
+	outCommon := filepath.Join(t.TempDir(), "ExportCommon")
+	expRep, err := migrate.ExportToDir(ctx, repo, "", outCommon)
+	if err != nil {
+		t.Fatalf("ExportToDir(after guild overwrite): %v", err)
+	}
+	if expRep.GuildInfo.SHA256 != modifiedHash {
+		t.Fatalf("ExportToDir GuildInfo SHA256 = %s, want %s", expRep.GuildInfo.SHA256, modifiedHash)
+	}
+	exportedRaw, err := os.ReadFile(filepath.Join(outCommon, "GuildInfo"))
+	if err != nil {
+		t.Fatalf("read exported GuildInfo: %v", err)
+	}
+	if !bytes.Equal(exportedRaw, modifiedRaw) {
+		t.Fatalf("exported GuildInfo bytes differ from modified source")
+	}
+
+	// 5. Overwriting with an all-zero GuildInfo must prune all remaining guild rows.
+	allZeroRaw := make([]byte, savefmt.GuildInfoTableSize)
+	if err := os.WriteFile(stagedGuildPath, allZeroRaw, 0o644); err != nil {
+		t.Fatalf("write all-zero GuildInfo: %v", err)
+	}
+	allZeroHash := sha256HexBytes(allZeroRaw)
+	owZeroRep, err := migrate.ImportFromDir(ctx, repo, "", stageCommon,
+		migrate.WithConflictPolicy(migrate.ConflictOverwrite),
+	)
+	if err != nil {
+		t.Fatalf("ImportFromDir(all-zero overwrite): %v", err)
+	}
+	if owZeroRep.GuildInfo.Status != "overwritten" {
+		t.Fatalf("all-zero overwrite GuildInfo status = %q, want overwritten", owZeroRep.GuildInfo.Status)
+	}
+	verZeroRep, err := migrate.VerifyDir(ctx, repo, "", stageCommon)
+	if err != nil {
+		t.Fatalf("VerifyDir(all-zero): %v", err)
+	}
+	if !verZeroRep.Matched || !verZeroRep.GuildInfo.Matched || verZeroRep.GuildInfo.DatabaseSHA256 != allZeroHash {
+		t.Fatalf("VerifyDir(all-zero) failed: %+v", verZeroRep)
+	}
+}
+
+func sha256HexBytes(b []byte) string {
+	sum := sha256.Sum256(b)
+	return hex.EncodeToString(sum[:])
+}

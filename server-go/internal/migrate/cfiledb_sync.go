@@ -649,14 +649,14 @@ func ImportFromDir(ctx context.Context, repo *store.Repository, dbsrvRunDir, com
 			}
 		} else {
 			if !cfg.DryRun {
-				if err := repo.SaveGuildTable(ctx, entries); err != nil {
-					return report, fmt.Errorf("migrate: save guild table: %w", err)
+				if err := repo.ReplaceGuildTable(ctx, entries); err != nil {
+					return report, fmt.Errorf("migrate: replace guild table: %w", err)
 				}
 			}
 			switch {
 			case cfg.DryRun:
 				guildRes.Status = "dry-run"
-			case hasConflict:
+			case hasConflict || len(existingNonZero) > 0:
 				guildRes.Status = "overwritten"
 			default:
 				guildRes.Status = "imported"
@@ -1070,6 +1070,7 @@ func VerifyDir(ctx context.Context, repo *store.Repository, dbsrvRunDir, commonD
 					Path:    guildPath,
 					Error:   "GuildInfo not found",
 				}
+				report.Matched = false
 				return report, nil
 			}
 			return report, fmt.Errorf("migrate: stat GuildInfo %q: %w", guildPath, err)

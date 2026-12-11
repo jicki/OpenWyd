@@ -139,6 +139,41 @@ func (r *Repository) GetGuild(ctx context.Context, guildID uint16) (*savefmt.Gui
 	return &entry, nil
 }
 
+func upsertGuildTx(ctx context.Context, tx pgx.Tx, e savefmt.GuildInfoEntry, raw []byte) error {
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO guilds (
+			guild_id, name, clan, citizen, fame, level,
+			sub_leader_1, sub_leader_2, sub_leader_3,
+			sub1, sub2, sub3, raw_pad, raw_compat_blob
+		) VALUES (
+			$1, '', $2, $3, $4, $5,
+			$6, $7, $8,
+			$9, $10, $11, $12, $13
+		)
+		ON CONFLICT (guild_id) DO UPDATE SET
+			clan            = EXCLUDED.clan,
+			citizen         = EXCLUDED.citizen,
+			fame            = EXCLUDED.fame,
+			level           = EXCLUDED.level,
+			sub_leader_1    = EXCLUDED.sub_leader_1,
+			sub_leader_2    = EXCLUDED.sub_leader_2,
+			sub_leader_3    = EXCLUDED.sub_leader_3,
+			sub1            = EXCLUDED.sub1,
+			sub2            = EXCLUDED.sub2,
+			sub3            = EXCLUDED.sub3,
+			raw_pad         = EXCLUDED.raw_pad,
+			raw_compat_blob = EXCLUDED.raw_compat_blob,
+			updated_at      = NOW()
+	`,
+		int32(e.GuildID), int16(e.Clan), int16(e.Citizen), int32(e.Fame), e.Nivel,
+		e.SubLeaderName[0], e.SubLeaderName[1], e.SubLeaderName[2],
+		int16(e.Sub1), int16(e.Sub2), int16(e.Sub3), int16(e.Pad), raw,
+	); err != nil {
+		return fmt.Errorf("store: save guild %d: %w", e.GuildID, err)
+	}
+	return nil
+}
+
 // SaveGuildTable persists all non-zero entries of a Common/GuildInfo table in a
 // single ACID transaction so LoadGuildTable can reconstruct the exact 65,536-slot
 // binary file (3,932,160 bytes) losslessly.
@@ -156,37 +191,47 @@ func (r *Repository) SaveGuildTable(ctx context.Context, entries []savefmt.Guild
 			if isZeroBytes(raw) {
 				continue
 			}
-			if _, err := tx.Exec(ctx, `
-				INSERT INTO guilds (
-					guild_id, name, clan, citizen, fame, level,
-					sub_leader_1, sub_leader_2, sub_leader_3,
-					sub1, sub2, sub3, raw_pad, raw_compat_blob
-				) VALUES (
-					$1, '', $2, $3, $4, $5,
-					$6, $7, $8,
-					$9, $10, $11, $12, $13
-				)
-				ON CONFLICT (guild_id) DO UPDATE SET
-					clan            = EXCLUDED.clan,
-					citizen         = EXCLUDED.citizen,
-					fame            = EXCLUDED.fame,
-					level           = EXCLUDED.level,
-					sub_leader_1    = EXCLUDED.sub_leader_1,
-					sub_leader_2    = EXCLUDED.sub_leader_2,
-					sub_leader_3    = EXCLUDED.sub_leader_3,
-					sub1            = EXCLUDED.sub1,
-					sub2            = EXCLUDED.sub2,
-					sub3            = EXCLUDED.sub3,
-					raw_pad         = EXCLUDED.raw_pad,
-					raw_compat_blob = EXCLUDED.raw_compat_blob,
-					updated_at      = NOW()
-			`,
-				int32(e.GuildID), int16(e.Clan), int16(e.Citizen), int32(e.Fame), e.Nivel,
-				e.SubLeaderName[0], e.SubLeaderName[1], e.SubLeaderName[2],
-				int16(e.Sub1), int16(e.Sub2), int16(e.Sub3), int16(e.Pad), raw,
-			); err != nil {
-				return fmt.Errorf("store: save guild %d: %w", e.GuildID, err)
+			if err := upsertGuildTx(ctx, tx, e, raw); err != nil {
+				return err
 			}
+		}
+		return nil
+	})
+}
+
+// ReplaceGuildTable atomically replaces the guilds table contents to match the
+// provided Common/GuildInfo table: non-zero entries are upserted (preserving
+// relational metadata on surviving guilds) and any previously stored guild_id
+// not present among the incoming non-zero entries is deleted in the same
+// transaction.
+func (r *Repository) ReplaceGuildTable(ctx context.Context, entries []savefmt.GuildInfoEntry) error {
+	if len(entries) > savefmt.GuildInfoTableCount {
+		return fmt.Errorf("%w: guild table has %d entries (max %d)", ErrInvalidArgument, len(entries), savefmt.GuildInfoTableCount)
+	}
+
+	return r.withTx(ctx, func(tx pgx.Tx) error {
+		keepIDs := make([]int32, 0)
+		for _, e := range entries {
+			raw, err := e.MarshalBinary()
+			if err != nil {
+				return fmt.Errorf("store: marshal guild %d: %w", e.GuildID, err)
+			}
+			if isZeroBytes(raw) {
+				continue
+			}
+			if err := upsertGuildTx(ctx, tx, e, raw); err != nil {
+				return err
+			}
+			keepIDs = append(keepIDs, int32(e.GuildID))
+		}
+		if len(keepIDs) == 0 {
+			if _, err := tx.Exec(ctx, `DELETE FROM guilds`); err != nil {
+				return fmt.Errorf("store: clear stale guilds: %w", err)
+			}
+			return nil
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM guilds WHERE NOT (guild_id = ANY($1::int[]))`, keepIDs); err != nil {
+			return fmt.Errorf("store: prune stale guilds: %w", err)
 		}
 		return nil
 	})
