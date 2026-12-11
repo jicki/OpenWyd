@@ -56,6 +56,13 @@ STARTUP_OUTPUT_NAMES = (
 STARTUP_LINK_CONTRACT_SCHEMA = "openwyd.tmproject-wasm-startup-link-contract"
 STARTUP_LINK_CONTRACT_VERSION = 1
 _PRESERVE_STARTUP_OUTPUTS_ON_FAILURE = False
+COMPAT_SUBSYSTEM_SOURCES = (
+    "webclient/client-wasm/compat/src/compat_audio.cpp",
+    "webclient/client-wasm/compat/src/compat_input.cpp",
+    "webclient/client-wasm/compat/src/compat_network.cpp",
+    "webclient/client-wasm/compat/src/compat_gdi_text.cpp",
+    "webclient/client-wasm/compat/src/compat_d3d9_webgl2.cpp",
+)
 
 
 def compile_source(repo_root: Path, src: Path, out_obj: Path, optimization_flag: str) -> None:
@@ -1030,6 +1037,64 @@ def main() -> int:
             ),
         )
 
+    subsystem_objs: list[Path] = []
+    for rel_sub in COMPAT_SUBSYSTEM_SOURCES:
+        sub_src = repo_root / rel_sub
+        if not sub_src.is_file():
+            continue
+        sub_obj = obj_root / rel_sub.replace(".cpp", ".o")
+        print(
+            f"[startup-link] compiling: {sub_src.relative_to(repo_root)} "
+            f"({optimization_flag})"
+        )
+        try:
+            if args.dev:
+                result = compile_source_incremental(
+                    source=sub_src,
+                    repo_root=repo_root,
+                    object_path=sub_obj,
+                    logs_dir=(
+                        repo_root
+                        / "webclient/client-wasm/build/reports/"
+                        "logs-compat-incremental"
+                    ),
+                    optimization_flag=optimization_flag,
+                    force=args.rebuild,
+                )
+                print(
+                    f"[startup-link] {sub_src.stem}={result.action} "
+                    f"reason={result.reason} elapsed_ms={result.elapsed_ms}"
+                )
+                if not result.ok:
+                    raise subprocess.CalledProcessError(
+                        result.returncode,
+                        [str(sub_src)],
+                    )
+            else:
+                compile_source(repo_root, sub_src, sub_obj, optimization_flag)
+            subsystem_objs.append(sub_obj)
+        except (OSError, subprocess.CalledProcessError) as error:
+            return fail_startup_build(
+                link_dir,
+                report_json,
+                report_md,
+                phase=f"compile-{sub_src.stem}",
+                error=error,
+                returncode=(
+                    error.returncode
+                    if isinstance(error, subprocess.CalledProcessError)
+                    else 2
+                ),
+                cmd=(
+                    list(error.cmd)
+                    if isinstance(error, subprocess.CalledProcessError)
+                    and not isinstance(error.cmd, str)
+                    else [str(error.cmd)]
+                    if isinstance(error, subprocess.CalledProcessError)
+                    else []
+                ),
+            )
+
     if args.dev:
         generated_preload_entries = []
     else:
@@ -1057,7 +1122,7 @@ def main() -> int:
                 ),
             )
 
-    all_objs = [*tm_objs, entry_obj, stubs_obj]
+    all_objs = [*tm_objs, entry_obj, stubs_obj, *subsystem_objs]
     rsp_path = link_dir / "startup-objects.rsp"
     write_response_file(
         rsp_path,

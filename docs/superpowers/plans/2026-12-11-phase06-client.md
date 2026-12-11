@@ -63,9 +63,9 @@
 - Consumes: 现有 `win32_emscripten_stubs.cpp`（17,237 行）与 `wyd_client_entry.cpp` 全部 `extern "C"` 导出符号。
 - Produces: 5 个职责单一、单个不超过 6,000 行（D3D9 桥接可进一步按 shader/ffp 分文件）的兼容层编译单元，外部导出符号表 100% 等价。
 
-- [ ] **Step 1: 在 `test_wasm_incremental_build.py` 中新增失败测试断言拆分后的 5 个子系统源文件均纳入增量构建清单且单文件不重复导出符号**
+- [x] **Step 1: 在 `test_wasm_incremental_build.py` 中新增失败测试断言拆分后的 5 个子系统源文件均纳入增量构建清单且单文件不重复导出符号**
 
-- [ ] **Step 2: 运行构建测试确认失败**
+- [x] **Step 2: 运行构建测试确认失败**
 
 Run:
 ```bash
@@ -73,11 +73,11 @@ python3 -m unittest discover -s webclient/client-wasm/tools -p 'test_wasm_*.py' 
 ```
 Expected: FAIL（新增的子系统文件尚未创建）。
 
-- [ ] **Step 3: 逐子系统迁移代码（先 Audio → Input → Network → GDI/Text → D3D9/WebGL2）并更新 `build_tmproject_wasm_objects.py`**
+- [x] **Step 3: 逐子系统迁移代码（先 Audio → Input → Network → GDI/Text → D3D9/WebGL2）并更新 `build_tmproject_wasm_objects.py`**
 
 通过 `compat_internal.h` 集中声明跨模块内部句柄，不改变任何渲染状态机行为。
 
-- [ ] **Step 4: 重新编译 WASM 并运行单测与双 Playwright 视觉冒烟确认零回归**
+- [x] **Step 4: 重新编译 WASM 并运行单测与双 Playwright 视觉冒烟确认零回归**
 
 Run:
 ```bash
@@ -88,7 +88,7 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/google-chrome \
 ```
 Expected: 全部 Python 单测 `PASS`；`optimized_view_smoke.mjs` 退出码 `0`、`glErrors: 0`、`consoleErrors: []`，截图视觉无退化。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add webclient/client-wasm/compat/src/ webclient/client-wasm/tools/

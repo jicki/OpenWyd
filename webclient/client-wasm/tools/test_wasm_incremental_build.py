@@ -16,8 +16,10 @@ if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
 
 import build_tmproject_wasm_incremental as incremental
+import build_tmproject_wasm_objects as objects_builder
 import build_wasm_asset_bundle as assets
 import link_tmproject_wasm_startup as linker
+import re
 
 
 class IncrementalWasmBuildTests(unittest.TestCase):
@@ -164,6 +166,11 @@ class IncrementalWasmBuildTests(unittest.TestCase):
           return new Promise((resolve) => resolve(chunks));
         }
 
+        async function preloadFallback(error) {
+          console.error('falling back to remote package', error);
+          fetchRemotePackage(REMOTE_PACKAGE_NAME, REMOTE_PACKAGE_SIZE, processPackageData, handleError);
+        }
+
 """,
                 encoding="utf-8",
             )
@@ -177,6 +184,49 @@ class IncrementalWasmBuildTests(unittest.TestCase):
             self.assertIn("packageData.slice(chunkStart, chunkEnd)", source)
             self.assertNotIn("finishedChunks", source)
             self.assertNotIn("var chunks = new Array", source)
+
+    def test_modular_compat_subsystems_registered_and_non_duplicate(self) -> None:
+        repo_root = Path(__file__).resolve().parents[3]
+        compat_dir = repo_root / "webclient/client-wasm/compat/src"
+        expected_subsystems = (
+            "webclient/client-wasm/compat/src/compat_audio.cpp",
+            "webclient/client-wasm/compat/src/compat_input.cpp",
+            "webclient/client-wasm/compat/src/compat_network.cpp",
+            "webclient/client-wasm/compat/src/compat_gdi_text.cpp",
+            "webclient/client-wasm/compat/src/compat_d3d9_webgl2.cpp",
+        )
+        self.assertTrue((compat_dir / "compat_internal.h").is_file())
+        self.assertEqual(
+            tuple(linker.COMPAT_SUBSYSTEM_SOURCES),
+            expected_subsystems,
+        )
+        self.assertEqual(
+            tuple(objects_builder.COMPAT_SUBSYSTEM_SOURCES),
+            expected_subsystems,
+        )
+
+        # Verify each subsystem file exists and no extern "C" function is defined twice.
+        all_compat_files = [
+            compat_dir / "win32_emscripten_stubs.cpp",
+            *(repo_root / rel for rel in expected_subsystems),
+        ]
+        seen_exports: dict[str, str] = {}
+        export_rx = re.compile(
+            r'^extern\s+"C"\s+[A-Za-z_][\w\s\*&:<>]*?\s+([A-Za-z_]\w*)\s*\([^;]*\)\s*\{',
+            re.MULTILINE,
+        )
+        for src in all_compat_files:
+            self.assertTrue(src.is_file(), f"missing compat unit: {src}")
+            text = src.read_text(encoding="utf-8")
+            self.assertGreater(len(text.splitlines()), 15, f"empty compat unit: {src}")
+            for match in export_rx.finditer(text):
+                sym = match.group(1)
+                self.assertNotIn(
+                    sym,
+                    seen_exports,
+                    f"duplicate extern \"C\" symbol {sym} in {src.name} and {seen_exports.get(sym)}",
+                )
+                seen_exports[sym] = src.name
 
 
 if __name__ == "__main__":

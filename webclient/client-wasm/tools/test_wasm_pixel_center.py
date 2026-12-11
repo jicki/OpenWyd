@@ -9,7 +9,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 STUBS = (
-    REPO_ROOT / "webclient/client-wasm/compat/src/win32_emscripten_stubs.cpp"
+    REPO_ROOT / "webclient/client-wasm/compat/src/compat_d3d9_webgl2.cpp"
 ).read_text(encoding="utf-8")
 
 

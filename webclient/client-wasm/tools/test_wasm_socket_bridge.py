@@ -11,8 +11,10 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[3]
 CPSOCK = (REPO_ROOT / "Projects/TMProject/CPSock.cpp").read_text(encoding="utf-8")
 STUBS = (
-    REPO_ROOT / "webclient/client-wasm/compat/src/win32_emscripten_stubs.cpp"
-).read_text(encoding="utf-8")
+    (REPO_ROOT / "webclient/client-wasm/compat/src/win32_emscripten_stubs.cpp").read_text(encoding="utf-8")
+    + "\n"
+    + (REPO_ROOT / "webclient/client-wasm/compat/src/compat_network.cpp").read_text(encoding="utf-8")
+)
 WINSOCK = (
     REPO_ROOT / "webclient/client-wasm/compat/include/winsock.h"
 ).read_text(encoding="utf-8")

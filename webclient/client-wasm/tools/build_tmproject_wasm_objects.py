@@ -26,6 +26,13 @@ from tmproject_wasm_object_contract import (
 
 FIRST_ERROR_RE = re.compile(r"error: (.*)")
 VALID_OPT_LEVELS = {"O0", "O1", "O2", "O3", "Os", "Oz"}
+COMPAT_SUBSYSTEM_SOURCES = (
+    "webclient/client-wasm/compat/src/compat_audio.cpp",
+    "webclient/client-wasm/compat/src/compat_input.cpp",
+    "webclient/client-wasm/compat/src/compat_network.cpp",
+    "webclient/client-wasm/compat/src/compat_gdi_text.cpp",
+    "webclient/client-wasm/compat/src/compat_d3d9_webgl2.cpp",
+)
 
 
 @dataclass
