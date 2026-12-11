@@ -2792,6 +2792,27 @@ struct		 MSG_UpdateExpRanking
 	}
 };
 
+// WYD M Phase 04 Protocol Extensions (FLAG_NEW = 0x4000 namespace)
+const short _MSG_SkillPresetSync			= static_cast<short>(0x4101);
+struct		 MSG_SkillPresetSync
+{
+	_MSG;
+	unsigned char Action;      // 0 = Save, 1 = Switch
+	unsigned char PresetIndex; // 0..2
+	short         Slots[16];
+	char          PresetName[24];
+};
+
+const short _MSG_TranscendenceCast			= static_cast<short>(0x4102);
+struct		 MSG_TranscendenceCast
+{
+	_MSG;
+	short         SkillId;
+	short         TargetId;
+	int           DamageMultiplierPercent;
+	unsigned int  NextReadySec;
+};
+
 
 typedef struct {
 	_MSG;

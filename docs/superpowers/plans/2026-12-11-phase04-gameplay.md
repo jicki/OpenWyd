@@ -156,7 +156,7 @@ git commit -m "feat(gameplay): add fifth class Warrior rules, EF_CLASS mask, and
 
 **Files:**
 - Create: `Servidor/Source/Code/WydM/TranscendenceSkills.h`, `TranscendenceSkills.cpp`, `SkillPresets.h`, `SkillPresets.cpp`, `SidecarClient.h`, `SidecarClient.cpp`
-- Modify: `Servidor/Source/Code/Basedef.h`（新增 `_MSG_SkillPresetSync = 0x4101`、`_MSG_TranscendenceCast = 0x4102`）, `Servidor/Source/Code/TMSrv/_MSG_Attack.cpp`, `Servidor/Source/Code/TMSrv/_MSG_SetShortSkill.cpp`
+- Modify: `Servidor/Source/Code/Basedef.h`（新增 `_MSG_SkillPresetSync = 0x4101`、`_MSG_TranscendenceCast = 0x4102`）, `Servidor/Source/Code/TMSrv/ProcessClientMessage.h`, `Servidor/Source/Code/TMSrv/PacketHandler.cpp`, `Servidor/Source/Code/TMSrv/_MSG_Attack.cpp`, `Servidor/Source/Code/TMSrv/_MSG_SetShortSkill.cpp`
 - Test: `Servidor/Tests/test_skills_and_presets.cpp`
 
 **Interfaces:**
@@ -166,14 +166,14 @@ git commit -m "feat(gameplay): add fifth class Warrior rules, EF_CLASS mask, and
   - `wydm::SkillPresetManager::SavePreset(uint8_t presetIdx, const std::array<int16_t, 16>& slots, const LearnedSkillSet& learned) -> PresetError`
   - `wydm::SkillPresetManager::SwitchPreset(uint8_t presetIdx, std::array<int16_t, 16>& activeHotbar) -> PresetError`（最多 3 套预设 `0..2`，切换不清除进行中的技能冷却）。
 
-- [ ] **Step 1: 编写失败测试 `Servidor/Tests/test_skills_and_presets.cpp`**
+- [x] **Step 1: 编写失败测试 `Servidor/Tests/test_skills_and_presets.cpp`**
 
 覆盖：
 1. 未满足进阶条件/冷却未结束/MP 不足时拒绝施放超越技能；满足条件返回正确倍率与下次冷却时间戳；
 2. 写入未学习技能 ID 或 `presetIdx >= 3` 时 `SavePreset` 返回错误码；
 3. 在预设 0 与预设 1 之间切换时，当前激活快捷栏正确替换且冷却表保持不变。
 
-- [ ] **Step 2: 运行 CTest 确认失败**
+- [x] **Step 2: 运行 CTest 确认失败**
 
 Run:
 ```bash
@@ -181,11 +181,11 @@ cmake --build build/linux-asan --target openwyd_gameplay_tests && ctest --test-d
 ```
 Expected: FAIL。
 
-- [ ] **Step 3: 实现 `TranscendenceSkills`、`SkillPresets`、`SidecarClient` 并接入 `TMSrv`**
+- [x] **Step 3: 实现 `TranscendenceSkills`、`SkillPresets`、`SidecarClient` 并接入 `TMSrv`**
 
-在 `_MSG_SetShortSkill.cpp` / `_MSG_Attack.cpp` 路由 `0x4101`/`0x4102` 并经 `SidecarClient` 异步同步至 Phase 05 `dbsrv-go`（单测中通过接口注入内存 stub 避免网络依赖）。
+在 `PacketHandler.cpp` / `_MSG_SetShortSkill.cpp` / `_MSG_Attack.cpp` 路由 `0x4101`/`0x4102` 并经零依赖 POSIX HTTP `SidecarClient` 同步至 Phase 05 `dbsrv-go`（单测中通过 `ISidecarTransport` 注入内存 stub 避免网络依赖）。
 
-- [ ] **Step 4: 运行全量 CTest 与构建确认通过**
+- [x] **Step 4: 运行全量 CTest 与构建确认通过**
 
 Run:
 ```bash
@@ -193,7 +193,7 @@ cmake --build build/linux-asan --parallel && ctest --test-dir build/linux-asan -
 ```
 Expected: 全部测试 `PASS`。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add Servidor/Source/Code/WydM/ Servidor/Tests/test_skills_and_presets.cpp Servidor/Source/Code/Basedef.h Servidor/Source/Code/TMSrv/_MSG_Attack.cpp Servidor/Source/Code/TMSrv/_MSG_SetShortSkill.cpp

@@ -173,6 +173,14 @@ void  ProcessClientMessage(int a_iConn, char *pMsg, BOOL isServer)
 		Exec_MSG_SetShortSkill(a_iConn, pMsg);
 		break;
 
+	case _MSG_SkillPresetSync:
+		Exec_MSG_SkillPresetSync(a_iConn, pMsg);
+		break;
+
+	case _MSG_TranscendenceCast:
+		Exec_MSG_TranscendenceCast(a_iConn, pMsg);
+		break;
+
 	case _MSG_Attack:
 	case _MSG_AttackOne:
 	case _MSG_AttackTwo:

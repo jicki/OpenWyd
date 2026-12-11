@@ -1,0 +1,91 @@
+#include "WydM/SkillPresets.h"
+
+#include "WydM/ClassSystem.h"
+
+namespace wydm {
+
+void LearnedSkillSet::Add(int16_t skillId) {
+    if (skillId >= 0) {
+        skills_.insert(skillId);
+    }
+}
+
+bool LearnedSkillSet::Contains(int16_t skillId) const noexcept {
+    return skills_.find(skillId) != skills_.end();
+}
+
+LearnedSkillSet LearnedSkillSet::FromMobBitmasks(uint32_t learnedLow, uint32_t learnedHigh, int cls) {
+    LearnedSkillSet set;
+    if (!IsValidClass(cls)) {
+        return set;
+    }
+    const int baseSkill = cls * 24;
+    for (int bit = 0; bit < 24; ++bit) {
+        if ((learnedLow & (1u << bit)) != 0u) {
+            set.Add(static_cast<int16_t>(baseSkill + bit));
+        }
+    }
+    for (int bit = 0; bit < 8; ++bit) {
+        if ((learnedHigh & (1u << bit)) != 0u) {
+            set.Add(static_cast<int16_t>(300 + bit));
+        }
+    }
+    return set;
+}
+
+SkillPresetManager::SkillPresetManager() {
+    for (size_t i = 0; i < kMaxSkillPresets; ++i) {
+        presets_[i].fill(kEmptySkillSlot);
+        names_[i] = "Preset " + std::to_string(i + 1);
+    }
+}
+
+PresetError SkillPresetManager::SavePreset(uint8_t presetIdx,
+                                           const HotbarSlots& slots,
+                                           const LearnedSkillSet& learned,
+                                           std::string name) {
+    if (presetIdx >= kMaxSkillPresets) {
+        return PresetError::InvalidPresetIndex;
+    }
+    for (int16_t skillId : slots) {
+        if (skillId == kEmptySkillSlot) {
+            continue;
+        }
+        if (skillId < 0 || !learned.Contains(skillId)) {
+            return PresetError::UnlearnedSkill;
+        }
+    }
+    presets_[presetIdx] = slots;
+    if (!name.empty()) {
+        names_[presetIdx] = std::move(name);
+    }
+    return PresetError::None;
+}
+
+PresetError SkillPresetManager::SwitchPreset(uint8_t presetIdx, HotbarSlots& activeHotbar) noexcept {
+    if (presetIdx >= kMaxSkillPresets) {
+        return PresetError::InvalidPresetIndex;
+    }
+    activePreset_ = presetIdx;
+    activeHotbar = presets_[presetIdx];
+    return PresetError::None;
+}
+
+const HotbarSlots& SkillPresetManager::GetPresetSlots(uint8_t presetIdx) const {
+    return presets_[presetIdx < kMaxSkillPresets ? presetIdx : 0];
+}
+
+SkillPresetSyncPayload SkillPresetManager::BuildSyncPayload(uint8_t presetIdx) const {
+    const uint8_t idx = presetIdx < kMaxSkillPresets ? presetIdx : 0;
+    SkillPresetSyncPayload payload{};
+    payload.presetIndex = static_cast<int16_t>(idx);
+    payload.name = names_[idx];
+    payload.isActive = (idx == activePreset_);
+    payload.hotbarSlots.reserve(kHotbarSlotCount);
+    for (int16_t slot : presets_[idx]) {
+        payload.hotbarSlots.push_back(static_cast<int32_t>(slot));
+    }
+    return payload;
+}
+
+} // namespace wydm

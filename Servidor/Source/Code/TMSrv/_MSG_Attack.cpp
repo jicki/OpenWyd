@@ -2590,3 +2590,50 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 #endif
 
 }
+
+#include "../WydM/TranscendenceSkills.h"
+#include <unordered_map>
+
+namespace {
+
+std::unordered_map<int, wydm::SkillCooldownTable> g_ConnTranscendenceCooldowns;
+
+} // namespace
+
+void Exec_MSG_TranscendenceCast(int conn, char* pMsg)
+{
+	if (conn <= 0 || conn >= MAX_USER || pUser[conn].Mode != USER_PLAY)
+		return;
+
+	MSG_TranscendenceCast* m = reinterpret_cast<MSG_TranscendenceCast*>(pMsg);
+	if (m->Size < static_cast<short>(sizeof(MSG_TranscendenceCast)))
+		return;
+
+	if (!wydm::IsValidClass(pMob[conn].MOB.Class))
+		return;
+
+	const uint64_t nowMs = static_cast<uint64_t>(CurrentTime);
+	wydm::SkillCooldownTable& cdTable = g_ConnTranscendenceCooldowns[conn];
+
+	wydm::TranscendenceCastContext ctx{};
+	ctx.characterClass = static_cast<wydm::CharacterClass>(pMob[conn].MOB.Class);
+	ctx.classMaster = pMob[conn].Extra.ClassMaster;
+	ctx.skillId = m->SkillId;
+	ctx.skillLearned = (m->SkillId >= 300 && m->SkillId < 308)
+		? ((pMob[conn].Extra.SecLearnedSkill & (1u << (m->SkillId - 300))) != 0)
+		: false;
+	ctx.currentMp = pMob[conn].MOB.CurrentScore.Mp;
+	ctx.cooldownReadyAtMs = cdTable.ReadyAtMs(m->SkillId);
+
+	wydm::CastResult cast = wydm::CanCastTranscendence(ctx, nowMs);
+	if (!cast.ok)
+		return;
+
+	pMob[conn].MOB.CurrentScore.Mp = static_cast<short>(
+		pMob[conn].MOB.CurrentScore.Mp - cast.mpConsumed);
+	cdTable.SetCooldown(m->SkillId, cast.nextReadyMs);
+
+	m->DamageMultiplierPercent = cast.damageMultiplierPercent;
+	m->NextReadySec = static_cast<unsigned int>(cast.nextReadyMs / 1000u);
+	pUser[conn].cSock.AddMessage(reinterpret_cast<char*>(m), sizeof(MSG_TranscendenceCast));
+}

@@ -1,4 +1,14 @@
 #include "ProcessClientMessage.h"
+#include "../WydM/SidecarClient.h"
+#include "../WydM/SkillPresets.h"
+
+#include <unordered_map>
+
+namespace {
+
+std::unordered_map<int, wydm::SkillPresetManager> g_ConnSkillPresets;
+
+} // namespace
 
 void Exec_MSG_SetShortSkill(int conn, char* pMsg)
 {
@@ -6,6 +16,53 @@ void Exec_MSG_SetShortSkill(int conn, char* pMsg)
 
 	memcpy(pMob[conn].MOB.SkillBar, m->Skill1, 4);
 	memcpy(pUser[conn].CharShortSkill, m->Skill2, 16);
+}
+
+void Exec_MSG_SkillPresetSync(int conn, char* pMsg)
+{
+	if (conn <= 0 || conn >= MAX_USER || pUser[conn].Mode != USER_PLAY)
+		return;
+
+	MSG_SkillPresetSync* m = reinterpret_cast<MSG_SkillPresetSync*>(pMsg);
+	if (m->Size < static_cast<short>(sizeof(MSG_SkillPresetSync)))
+		return;
+
+	m->PresetName[sizeof(m->PresetName) - 1] = 0;
+
+	wydm::SkillPresetManager& mgr = g_ConnSkillPresets[conn];
+	wydm::HotbarSlots slots{};
+	for (size_t i = 0; i < wydm::kHotbarSlotCount; ++i)
+		slots[i] = m->Slots[i];
+
+	if (m->Action == 0)
+	{
+		wydm::LearnedSkillSet learned = wydm::LearnedSkillSet::FromMobBitmasks(
+			pMob[conn].MOB.LearnedSkill,
+			pMob[conn].Extra.SecLearnedSkill,
+			pMob[conn].MOB.Class);
+
+		if (mgr.SavePreset(m->PresetIndex, slots, learned, m->PresetName) != wydm::PresetError::None)
+			return;
+	}
+	else if (m->Action == 1)
+	{
+		wydm::HotbarSlots active{};
+		if (mgr.SwitchPreset(m->PresetIndex, active) != wydm::PresetError::None)
+			return;
+
+		for (size_t i = 0; i < 4; ++i)
+			pMob[conn].MOB.SkillBar[i] = static_cast<unsigned char>(active[i] < 0 ? 255 : active[i]);
+		for (size_t i = 0; i < 16; ++i)
+			pUser[conn].CharShortSkill[i] = static_cast<unsigned char>(active[i] < 0 ? 255 : active[i]);
+	}
+	else
+	{
+		return;
+	}
+
+	wydm::SidecarClient::DefaultClient().SyncSkillPreset(
+		static_cast<int64_t>(conn),
+		mgr.BuildSyncPayload(m->PresetIndex));
 }
 
 
