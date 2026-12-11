@@ -1,0 +1,40 @@
+{
+  "name": "openwyd-desktop",
+  "version": "0.1.0",
+  "description": "Sandboxed cross-platform Electron host for OpenWyd WYD M WebGL2/WASM client",
+  "private": true,
+  "type": "module",
+  "main": "main.mjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.mjs",
+    "dist:win": "electron-builder --win nsis portable",
+    "dist:mac": "electron-builder --mac dmg zip",
+    "dist:linux": "electron-builder --linux AppImage tar.gz"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "org.openwyd.desktop",
+    "productName": "OpenWyd",
+    "files": [
+      "main.mjs",
+      "preload.mjs",
+      "cache_bridge.mjs",
+      "package.json"
+    ],
+    "win": {
+      "target": ["nsis", "portable"]
+    },
+    "mac": {
+      "category": "public.app-category.role-playing-games",
+      "target": ["dmg", "zip"]
+    },
+    "linux": {
+      "category": "Game",
+      "target": ["AppImage", "tar.gz"]
+    }
+  }
+}

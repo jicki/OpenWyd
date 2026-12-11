@@ -156,14 +156,14 @@ git commit -m "feat(wasm): complete keyboard/IME input and WebAudio DirectSound8
   - 安全沙箱化的 Electron 桌面壳（`contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`）
   - `window.openwydDesktop` 桥接接口：`getCacheStats()`, `readAssetChunk(hash, offset, length)`, `writeAssetChunk(hash, offset, bytes)`, `setBackgroundThrottle(enabled)`（路径穿越防护：仅允许 16~64 位十六进制 `hash` 文件名）。
 
-- [ ] **Step 1: 编写失败测试 `desktop/test/bridge.test.mjs`**
+- [x] **Step 1: 编写失败测试 `desktop/test/bridge.test.mjs`**
 
 使用 Node v24 内置 `node:test` 与 `node:assert/strict` 验证：
 1. `cache_bridge.mjs` 分块读写 64KB 数据与校验 SHA-256 一致；
 2. 传入非法路径穿越 hash（如 `../../etc/passwd`）直接抛出 `RangeError` 拒绝；
 3. `BrowserWindow` 构造配置强制验证 `contextIsolation === true && nodeIntegration === false && sandbox === true`。
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run:
 ```bash
@@ -171,9 +171,9 @@ node --test desktop/test/bridge.test.mjs
 ```
 Expected: FAIL（模块不存在）。
 
-- [ ] **Step 3: 实现 `desktop/cache_bridge.mjs`、`preload.mjs`、`main.mjs` 与 `desktop/package.json`（含 `electron-builder` Win/Mac/Linux 目标配置）**
+- [x] **Step 3: 实现 `desktop/cache_bridge.mjs`、`preload.mjs`、`main.mjs` 与 `desktop/package.json`（含 `electron-builder` Win/Mac/Linux 目标配置）**
 
-- [ ] **Step 4: 运行测试确认通过**
+- [x] **Step 4: 运行测试确认通过**
 
 Run:
 ```bash
@@ -181,7 +181,7 @@ node --test desktop/test/bridge.test.mjs
 ```
 Expected: 全部测试 `PASS`。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add desktop/
