@@ -92,3 +92,29 @@
   - 结果：退出码 `0`，`ok: true`，`webgl2: 1`，`optimized: 1`（1280×720），`consoleErrors: []`，连续 10 次场景状态切换（`0 <-> 5 <-> 7`：Field / SelectChar / SelectServer）均 `glErrors: 0`。
   - 资产包指标：`packageBytes = 528,928,566`（~504.4 MB），Brotli 传输 `transferBytes = 200,793,615`（~191.5 MB）；存在 3 个已知非阻塞资源缺失样本（`mesh//abox01.msa`、`mesh//abox02.msa`、`mesh/hs010301.msh`）。
   - 视觉复核（`optimized-view-smoke.png`，1280×720）：Armia 主城 3D 角色（`OpenWYD` Lv 1，HP 320/320，MP 140/140）、地面地砖、祭坛火焰、远景雾效与底部快捷栏/聊天框渲染正常。
+
+---
+
+## 4. Task 4：外部参考仓库锁定与阶段 01 缺口清单汇总
+
+### 4.1 隔离研究目录与锁定提交（严禁合入 `OpenWyd` 仓库）
+| 参考仓库 | 本地隔离路径 | 锁定 Short Commit | 完整 Commit Hash | 参考定位 |
+| --- | --- | --- | --- | --- |
+| `xiaoseqq/TMProject2GlobalClient` | `~/workspace/wyd-research/TMProject2GlobalClient` | `3ccc4d3` | `3ccc4d3377a1226648d58d59f87d7a020cabc8a1` | 上游原始 Windows 7.69 客户端/服务端源码与发布资产对照基线 |
+| `Jean1dev/w2pp-OpenWYD` | `~/workspace/wyd-research/w2pp-OpenWYD` | `187d219` | `187d219b5f91c2fc7eae74e04f67bcb1e277ae53` | 现代化 Go/C++ 重构与 7640/7662 协议/服务端设计参考（`go.mod`、`dbserver/`、`tmserver/`、`internal/`、`api/`） |
+
+### 4.2 阶段 01 实测能力与缺口汇总
+- **已验证打通的能力**：
+  1. Linux 本地 Debug+ASan/UBSan 服务端构建（`dbsrv` 15 MB、`tmsrv` 46 MB、`layout_asserts.cpp` 全部 `static_assert` 通过、零缺失动态库，含 GCC 13 `#pragma region` 条件编译守护）。
+  2. Docker Compose 4 容器全栈运行（`dbsrv`、`tmsrv`、`wsproxy`、`web`），`/healthz` 返回 `ok`，重启 `tmsrv`/`dbsrv` 后卷数据保留且健康恢复。
+  3. 端到端实时认证与 WebGL2 渲染回归：`wsproxy` 4/4 单测通过；`ADMIN`/`admin` 真实登录打通 `ws -> tmsrv -> dbsrv` 并进入选角界面；`TMSelectServerScene` / `TMSelectCharScene` / `TMFieldScene` 连续 10 次切换 `glErrorTotal == 0`，截图视觉复核正常。
+- **已识别缺口与约束（后续阶段输入）**：
+  1. **构建工具链**：宿主机未本地安装 `emcc`（目前通过 Docker `web` 阶段编译 WASM）；若需高频本地迭代 WASM 需执行 `webclient/tools/emsdk_bootstrap.sh`。
+  2. **资产审计基线**：`v769ClientRelease/` 存在 `311` 处活动引用缺失、`2` 个审计 `ERROR`（及 Armia 场景实测 3 个缺失模型：`mesh//abox01.msa`、`mesh//abox02.msa`、`mesh/hs010301.msh`），另有 `tmsrv` 启动缺失 3 个 NPC 配置（`Cap.Explor.`、`Diretor_Treina.`、`Chefe_Treina.`）。
+  3. **首屏传输体积**：`tmproject_startup.data` 解压 ~504.4 MB、Brotli 传输 ~191.5 MB，面向移动端/公网需在阶段 06 实施按需流式加载与分片缓存。
+  4. **深度交互核对**：战斗、技能释放、装备穿脱、坐骑与传送尚未建立自动化 Playwright 剧本，仍待人工交互核对或阶段 04 补齐集成测试。
+  5. **持久化与版本校验**：`DBSrv` 为 100% 纯文件存储（`Sqlite_Connect.cpp` 全为空桩），且 `TMSrv` 当前注释掉了 `ClientVersion != APP_VERSION`（`1059` vs 客户端 `1758`）校验，需在阶段 03 协议与存储文档中重点分析。
+
+### 4.3 阶段 01 验收结论
+- **状态**：**通过（可进入 Phase 02 ASSETS）**
+- **验证日期**：2026-12-11（分支 `feat/wydm-research-roadmap`）
