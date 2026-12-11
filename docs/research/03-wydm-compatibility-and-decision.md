@@ -47,7 +47,7 @@
 
 ### 2.2 待补证外部输入（明确标记，不编造结论）
 - **Task 6 Step 5 合法 WYD M 客户端二进制对比**：因本地尚未提供合法获取的 WYD M 官方 Windows/Android 客户端目录，尚未直接观测 WYD M 磁盘资产是否已彻底切换至 Unity/Unreal 或保留了扩展版 `.wys`/`.wyt`/`.msh`。
-- 对比工具 `tools/research/compare_asset_formats.py` 已通过 4/4 TDD 单测与 8,547 文件实树验证；一旦提供 `--target-dir`，可在 **1 分钟内** 补齐最后一块实证拼图并复核以下决策是否需要微调。
+- 对比工具 `tools/research/compare_asset_formats.py` 已通过 7/7 TDD 单测与 8,547 文件实树验证；一旦提供 `--target-dir`，可在 **1 分钟内** 补齐最后一块实证拼图并复核以下决策是否需要微调。
 
 ---
 
@@ -57,7 +57,7 @@
 | --- | --- | --- |
 | **适用前提** | 仅当合法 WYD M 客户端实测证实仍高度复用 7.69 原生资源格式且允许继续背负 C++ DX9/WASM + 8,792B 结构体包袱 | WYD M 需完整承载第 5 职业、超越技能、技能预设、装备转移、赛季服/Season Pass，且面向 Web + 移动端长期演进 |
 | **近期可见产出（1~3 个月）** | **快**：可直接基于现有 Docker/WASM 栈做局部玩法调优与 7.69 体验演示 | **中**：首月聚焦核心框架、协议网关与 PostgreSQL Schema，短期视觉演示仍由 OpenWyd 7.69 承担 |
-| **中长期工期（6~18 个月）** | **极高且不可控**：修改 `MAX_CLASS=4` / `STRUCT_ITEM=8B` / `STRUCT_ACCOUNTFILE=8792B` 会引发 C++ 客户端（17,237 行 D3D9 兼容层 + 109 个 `.cpp`）与 C++ 服务端雪崩式内存越界与回归 | **可控且线性**：Go/PostgreSQL 清晰分层、单元测试/迁移自动化，新增 Warrior/技能预设/赛季服均为标准表+Protobuf 扩展 |
+| **中长期工期（6~18 个月）** | **极高且不可控**：修改 `MAX_CLASS=4` / `STRUCT_ITEM=8B` / `STRUCT_ACCOUNTFILE=8792B` 会引发 C++ 客户端（17,237 行 D3D9 兼容层 + 114 个 `.cpp`）与 C++ 服务端雪崩式内存越界与回归 | **可控且线性**：Go/PostgreSQL 清晰分层、单元测试/迁移自动化，新增 Warrior/技能预设/赛季服均为标准表+Protobuf 扩展 |
 | **7.69 资产与逻辑复用度** | 直接复用全部 7.69 C++ 运行时与资产（但首屏 191MB Brotli 难以瘦身至移动端标准） | 复用 **7.69 玩法公式、地图数据（`HeightMap`/`AttributeMap`）、数值表（`ItemList.csv`/`MountData.csv`/`SkillData.csv`）及资产解码规格（`.msh`/`.msa`/`.bon`/`.ani`/`.wys`/`.wyt` -> 现代 glTF/KTX2 管线）** |
 | **安全与并发可靠性** | **差**：纯文件存储存在交易复制/崩溃撕裂风险；无原生移动端触控 UI 架构 | **优**：ACID 事务、Argon2id 认证、WSS/TLS + Protobuf、水平扩展网关、按需流式分片加载 |
 | **对阶段 04~07 的具体影响** | 阶段 04 强耦合 C++ 遗留代码；阶段 05 仍需推倒重写 `DBSrv`；阶段 06 难以适配 iOS/Android 触控与包体限制 | **阶段 04**：以 7.69 实测环境为“行为黄金标准”冻结玩法规格；**阶段 05**：直接落地 Go + PostgreSQL + Redis + Protobuf 新服务端（保留 7.69 Codec 适配器支持双端验证）；**阶段 06**：基于导出管线（glTF/KTX2）构建现代跨端客户端（Web/移动端）或渐进替换 WASM 客户端；**阶段 07**：标准 K8s/Docker 灰度发布与压测 |
@@ -77,6 +77,6 @@
 | 闸门检查项 | 状态 | 备注 |
 | --- | --- | --- |
 | 阶段 01 可运行基线与自动化冒烟护栏 | **通过** | Linux ASan、Docker 全栈、`wsproxy` 4/4、双 Playwright 冒烟 `glErrorTotal=0` |
-| 阶段 02 7.69 资产格式规格与自动化对比工具 | **通过（待外部客户端输入补跑 Step 5）** | 5 大类字节级规格完成；`compare_asset_formats.py` 4/4 单测通过 |
+| 阶段 02 7.69 资产格式规格与自动化对比工具 | **通过（待外部客户端输入补跑 Step 5）** | 5 大类字节级规格完成；`compare_asset_formats.py` 7/7 单测通过 |
 | 阶段 03 7.69 核心协议规范与 `DBSrv` 持久化剖析 | **通过** | 39 个结构体/37 个 Opcode 编译实测 + PostgreSQL 映射草案完成 |
 | 推荐架构路线 | **路线 B（双轨过渡：Go+PG 新服务端先兼容 7.69 客户端，再演进 WYD M 协议与现代跨端客户端）** | 待项目负责人确认签字后，拆分生成 `phase04-gameplay`、`phase05-server`、`phase06-client`、`phase07-deployment` 独立 TDD 子计划 |

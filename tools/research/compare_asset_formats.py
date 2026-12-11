@@ -6,12 +6,14 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
 MAGIC_HEADER_BYTES = 16
 MAGIC_PREFIX_BYTES = 4
+MAGIC_OVERLAP_THRESHOLD = 0.5
 SIZE_EXTENDED_THRESHOLD = 1.25
 SIZE_SHRUNK_THRESHOLD = 0.80
 
@@ -31,6 +33,7 @@ def _scan_tree(root: Path) -> dict[str, Any]:
     ext_prefixes: dict[str, Counter[str]] = defaultdict(Counter)
     ext_sample_files: dict[str, list[str]] = defaultdict(list)
     by_rel_lower: dict[str, tuple[str, int, str]] = {}
+    case_collisions: set[str] = set()
     empty_files: list[str] = []
     total_files = 0
     total_bytes = 0
@@ -65,7 +68,10 @@ def _scan_tree(root: Path) -> dict[str, Any]:
                 ext_magics[ext][magic_hex] += 1
                 ext_prefixes[ext][prefix_hex] += 1
 
-            by_rel_lower[rel.lower()] = (rel, size, magic_hex)
+            lower_key = rel.lower()
+            if lower_key in by_rel_lower:
+                case_collisions.add(lower_key)
+            by_rel_lower[lower_key] = (rel, size, magic_hex)
 
     return {
         "total_files": total_files,
@@ -76,6 +82,7 @@ def _scan_tree(root: Path) -> dict[str, Any]:
         "ext_prefixes": ext_prefixes,
         "ext_sample_files": ext_sample_files,
         "by_rel_lower": by_rel_lower,
+        "case_collisions": sorted(case_collisions),
         "empty_files": sorted(empty_files),
     }
 
@@ -123,10 +130,27 @@ def compare_asset_trees(baseline_dir: Path, target_dir: Path) -> dict[str, Any]:
         t_avg = targ["ext_bytes"][ext] / t_cnt if t_cnt else 0.0
         avg_ratio = round(t_avg / b_avg, 4) if b_avg > 0 else None
 
-        b_prefixes = set(base["ext_prefixes"][ext].keys())
-        t_prefixes = set(targ["ext_prefixes"][ext].keys())
-        has_non_empty = bool(b_prefixes or t_prefixes)
-        magic_prefix_match = bool(b_prefixes & t_prefixes) if has_non_empty else True
+        b_prefix_counts = base["ext_prefixes"][ext]
+        t_prefix_counts = targ["ext_prefixes"][ext]
+        b_prefixes = set(b_prefix_counts.keys())
+        t_total_non_empty = sum(t_prefix_counts.values())
+        has_non_empty = bool(b_prefixes or t_total_non_empty)
+
+        if not has_non_empty:
+            overlap_ratio = 1.0
+            magic_prefix_match = True
+        elif t_total_non_empty == 0 or not b_prefixes:
+            overlap_ratio = 0.0
+            magic_prefix_match = False
+        else:
+            matched_target_files = sum(
+                cnt for pref, cnt in t_prefix_counts.items() if pref in b_prefixes
+            )
+            overlap_ratio = round(matched_target_files / t_total_non_empty, 4)
+            dominant_match = _top_key(b_prefix_counts) == _top_key(t_prefix_counts)
+            magic_prefix_match = dominant_match or (
+                overlap_ratio >= MAGIC_OVERLAP_THRESHOLD
+            )
 
         classification = _classify_shared_extension(
             magic_prefix_match=magic_prefix_match,
@@ -142,6 +166,7 @@ def compare_asset_trees(baseline_dir: Path, target_dir: Path) -> dict[str, Any]:
             "target_bytes": targ["ext_bytes"][ext],
             "avg_size_ratio": avg_ratio,
             "magic_prefix_match": magic_prefix_match,
+            "magic_prefix_overlap_ratio": overlap_ratio,
             "baseline_magic_hex": _top_key(base["ext_magics"][ext]),
             "target_magic_hex": _top_key(targ["ext_magics"][ext]),
             "baseline_samples": base["ext_sample_files"][ext],
@@ -204,6 +229,8 @@ def compare_asset_trees(baseline_dir: Path, target_dir: Path) -> dict[str, Any]:
         "target_only_extensions": target_only,
         "baseline_empty_files": base["empty_files"],
         "target_empty_files": targ["empty_files"],
+        "baseline_case_collisions": base["case_collisions"],
+        "target_case_collisions": targ["case_collisions"],
         "extension_samples": extension_samples,
         "same_path_samples": same_path_samples,
     }
@@ -233,12 +260,16 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    report = compare_asset_trees(args.baseline_dir, args.target_dir)
-    args.output_json.parent.mkdir(parents=True, exist_ok=True)
-    args.output_json.write_text(
-        json.dumps(report, indent=2, ensure_ascii=False) + "\n",
-        encoding="utf-8",
-    )
+    try:
+        report = compare_asset_trees(args.baseline_dir, args.target_dir)
+        args.output_json.parent.mkdir(parents=True, exist_ok=True)
+        args.output_json.write_text(
+            json.dumps(report, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+    except OSError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
     print(
         f"[compare_asset_formats] baseline={report['summary']['baseline_file_count']} "
         f"target={report['summary']['target_file_count']} "

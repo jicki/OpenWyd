@@ -108,7 +108,7 @@
 
 ### 4.1 对比工具与自检验证
 - 工具源码：`tools/research/compare_asset_formats.py`（零第三方依赖，只读递归扫描、16B 魔数采样、4B 前缀比对、均体积比例、空文件显式列出，输出 `identical_format` / `extended_format` / `diverged_format` / `new_in_target`）。
-- 单元测试：`tools/research/test_compare_asset_formats.py`（`python3 -m unittest discover -s tools/research -p 'test_*.py' -v` -> **4/4 通过**）。
+- 单元测试：`tools/research/test_compare_asset_formats.py`（`python3 -m unittest discover -s tools/research -p 'test_*.py' -v` -> **7/7 通过**，覆盖主前缀+重叠率防误判、体积扩展/缩减、大小写冲突检测、0 字节文件与 CLI 错误码）。
 - 真实 8,500+ 文件全量树自检（`OpenWyd/v769ClientRelease` vs `~/workspace/wyd-research/TMProject2GlobalClient/v769ClientRelease`）：
   - `baseline_file_count = 8,547`（`593,575,849 B`），`target_file_count = 8,546`（`644,295,358 B`）
   - `shared_extension_count = 34`，`baseline_only = []`，`target_only = []`，`shared_relative_path_count = 8,546`
