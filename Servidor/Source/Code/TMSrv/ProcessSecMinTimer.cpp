@@ -247,7 +247,9 @@ lbl_PST1:
 			if (pMob[bb].MOB.Equip[13].sIndex != 3916)
 				DoRecall(bb);
 		}
+#ifdef _MSC_VER
 #pragma region >> Pista de Runas Balrog Portais
+#endif
 		int xv = (pMob[bb].TargetX) & 0xFFFC;
 		int yv = (pMob[bb].TargetY) & 0xFFFC;
 
@@ -508,11 +510,15 @@ lbl_PST1:
 					DoTeleport(partyconn, tx, ty);
 			}
 		}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 	}
 
 
+#ifdef _MSC_VER
 #pragma region >> Contador Laranja
+#endif
 
 	if(SecCounter % 12 == 0)
 	{
@@ -535,8 +541,12 @@ lbl_PST1:
 		
 
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Verifica se o usuário está com várias contas abertas
+#endif
 
 	/* Lan House (A) */
 	GetUserInAreaMac(0, 3860, 3602, 3946, 3690);
@@ -555,9 +565,15 @@ lbl_PST1:
 
 	//GetUserInAreaMac2(0, 20, 20);
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Reset Areas
+#endif
 	if (SecCounter % 1200 == 0)
 	{
 		ClearArea(2232, 1564, 2263, 1592);// Capa Verde
@@ -576,8 +592,12 @@ lbl_PST1:
 	{
 		ClearMapa(20, 20);
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Contador Fadas/Trajes/Esferas
+#endif
 	if(SecCounter % 120 == 0)
 	{
 		for(int user = 0; user < MAX_USER; user++)
@@ -643,7 +663,9 @@ lbl_PST1:
 			}
 		}
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	int Sec32 = SecCounter % 32;
 
@@ -881,7 +903,9 @@ lbl_PST1:
 //
 //
 //#pragma endregion
+#ifdef _MSC_VER
 #pragma region Sorteio
+#endif
 				if (SecCounter % 7400 == 0)
 				{
 					int byResult = 0;
@@ -924,8 +948,12 @@ lbl_PST1:
 						}
 					}
 				}
+#ifdef _MSC_VER
 		#pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Lojinha Offline
+#endif
 				if (SecCounter % 2 == 0)
 				{
 					for (int i = 0; i < MAX_USER; i++)
@@ -983,8 +1011,12 @@ lbl_PST1:
 						}
 					}
 				}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Reset Quests
+#endif
 
 				if (SecCounter % 2 == 0)
 				{
@@ -1019,8 +1051,12 @@ lbl_PST1:
 					}
 				}
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Pesadelo Start
+#endif
 				if (GetUserInArea(1152, 128, 1280, 256, temp) && (when.tm_min == 14 && when.tm_sec == 0 || when.tm_min == 34 && when.tm_sec == 0 || when.tm_min == 54 && when.tm_sec == 0))
 				{
 					MSG_STANDARDPARM sm;
@@ -1078,8 +1114,12 @@ lbl_PST1:
 					sprintf(temp, "etc,nigthmare_normal started");
 					Log(temp, "-system", 0);
 				}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Pesadelo Reset
+#endif
 		if ((when.tm_min == 9 || when.tm_min == 29 || when.tm_min == 49) && when.tm_sec == 0)
 		{
 			DeleteMobMapa(9, 1);
@@ -1108,8 +1148,12 @@ lbl_PST1:
 			sprintf(temp, "etc,nightmare_normal clear -%d:%d", when.tm_hour, when.tm_min);
 			Log(temp, "-system", 0);
 		}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Calabouço start / reset
+#endif
 		if ((when.tm_min == 00 ) && when.tm_sec == 0)
 		{
 			for (int t = 0; t < 3; t++)
@@ -1168,8 +1212,12 @@ lbl_PST1:
 				strncpy(g_calabouco.Party[z].LeaderName, " ", NAME_LENGTH);
 			}
 		}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Pista de runas start
+#endif
 		if ((when.tm_min == 20 || when.tm_min == 40 || when.tm_min == 00) && when.tm_sec == 0)
 		{//Pista de Runas entrada
 
@@ -1236,8 +1284,12 @@ lbl_PST1:
 				}
 			}
 		}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Pista de runas reset
+#endif
 		if ((when.tm_min == 15 || when.tm_min == 35 || when.tm_min == 55) && when.tm_sec == 0)
 		{//Pista de Runas saida
 
@@ -1557,8 +1609,12 @@ lbl_PST1:
 			}
 
 		}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Coliseu N - No PvP
+#endif
 		if (nColiseu[0].Days[when.tm_wday])
 		{
 
@@ -1575,7 +1631,9 @@ lbl_PST1:
 				ClearMapa(27, 11);
 			}
 		}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	}
 
@@ -1610,7 +1668,9 @@ lbl_PST1:
 			}
 		}
 
+#ifdef _MSC_VER
 #pragma region >> Limpa a zona da Carta de Duelo
+#endif
 		if (CartaTime > 1) CartaTime--;
 
 		if (CartaTime == 1)
@@ -1649,13 +1709,19 @@ lbl_PST1:
 
 			MapaMulticast(6, 28, (MSG_STANDARD*)&sm, 0);
 		}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	}
 
+#ifdef _MSC_VER
 #pragma region >> Quest Castle Zakum
+#endif
 	CCastleZakum::ProcessSecTimer();
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 
 	int Sec16 = SecCounter % 16;
@@ -1668,7 +1734,9 @@ lbl_PST1:
 		if (i % 32 == Sec32 && pUser[i].Mode && pUser[i].Mode != USER_SAVING4QUIT)
 			CheckIdle(i);
 
+#ifdef _MSC_VER
 #pragma region >> Regeneração de HP e MP (poções)
+#endif
 		if (pUser[i].Mode == USER_PLAY && pMob[i].MOB.CurrentScore.Hp > 0)
 		{
 			pUser[i].Unk_2688 = 0;
@@ -1682,7 +1750,9 @@ lbl_PST1:
 			else if (retMp != 0)
 				SendSetHpMp(i);
 		}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 		if (SecCounter % 2 == 0 && pMob[i].MOB.CurrentScore.Hp <= 0 && pMob[i].TargetX == 1046 && pMob[i].TargetY == 1690)
 		{
@@ -1734,7 +1804,9 @@ lbl_PST1:
 			}
 		}
 
+#ifdef _MSC_VER
 #pragma region >> Verifica o estado de Quest do jogador
+#endif
 		//Coveiro
 		if (pMob[i].QuestFlag != 1 && pMob[i].TargetX > 2379 && pMob[i].TargetY > 2076 && pMob[i].TargetX < 2426 && pMob[i].TargetY < 2133 && pMob[i].MOB.BaseScore.Level < 1000)
 			DoRecall(i);
@@ -1754,7 +1826,9 @@ lbl_PST1:
 		//Elfos
 		if (pMob[i].QuestFlag != 5 && pMob[i].TargetX > 1312 && pMob[i].TargetY > 4027 && pMob[i].TargetX < 1348 && pMob[i].TargetY < 4055 && pMob[i].MOB.BaseScore.Level < 1000)
 			DoRecall(i);
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	}
 
@@ -1901,7 +1975,9 @@ lbl_PST1:
 
 	int Sec6 = SecCounter % 6;
 
+#ifdef _MSC_VER
 #pragma region Movimento / fala dos NPCS 
+#endif
 	int initial = Sec6 + MAX_USER;
 	for (int index = initial; index < MAX_MOB; index += 6)
 	{
@@ -2101,11 +2177,15 @@ lbl_PST1:
 			}
 		}
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	Sec4 = SecCounter % 4;
 
+#ifdef _MSC_VER
 #pragma region Ataque / fala em ação dos mobs
+#endif
 	for (int index = Sec4 + MAX_USER; index < MAX_MOB; index += 4)
 	{
 		if (pMob[index].Mode != MOB_COMBAT)
@@ -2497,9 +2577,13 @@ KefraAttackLabel:
 			GridMulticast(index, pMob[index].NextX, pMob[index].NextY, (MSG_STANDARD*)&sm);
 		}
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
+#ifdef _MSC_VER
 #pragma region >> Limpa as propriedades do mob caso não foram removidas pelo método padrão
+#endif
 
 	if (SecCounter % 20 == 0)
 	{
@@ -2558,7 +2642,9 @@ KefraAttackLabel:
 
 		}
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 }
 
 void ProcessMinTimer()
@@ -2660,7 +2746,9 @@ void ProcessMinTimer()
 
 	CCastleZakum::ProcessMinTimer();
 
+#ifdef _MSC_VER
 #pragma region Clear Area
+#endif
 	if (Kingdom1Clear == 1)
 	{
 		Kingdom1Clear = 2;
@@ -2682,7 +2770,9 @@ void ProcessMinTimer()
 
 		ClearArea(1676, 1816, 1776, 1892);
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	if ((MinCounter % 10) == 0)
 		memset(FailAccount, 0, sizeof(FailAccount));
@@ -2690,7 +2780,9 @@ void ProcessMinTimer()
 	CurrentTime = timeGetTime();
 
 
+#ifdef _MSC_VER
 #pragma region Close Gates
+#endif
 	if (BigCubo == 1) // Apenas adicionei, falta criar os comandos pra iniciar e terminar o resto, mas a func ta ai
 	{
 		for (int i = 17; i < g_dwInitItem - 10; i++)
@@ -2813,8 +2905,12 @@ void ProcessMinTimer()
 			}
 		}
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region GenerateMobs
+#endif
 	for (int i = 0; i < mNPCGen.NumList; i++)
 	{
 		int MinuteGenerate = mNPCGen.pList[i].MinuteGenerate;
@@ -2893,7 +2989,9 @@ void ProcessMinTimer()
 		}
 		
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 	MinCounter++;
 
 	//srand(time(NULL));

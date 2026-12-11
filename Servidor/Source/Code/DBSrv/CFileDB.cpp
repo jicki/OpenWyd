@@ -1171,7 +1171,9 @@ int CFileDB::ProcessMessage(char *Msg, int conn)
 
      		pUser[conn].cSock.SendOneMessage((char*)&sm, sizeof(MSG_CNFCharacterLogin));
 
+#ifdef _MSC_VER
 #pragma region Ranking
+#endif
 				int rankId = rankingSystem.grindRanking.getElementIndex(pAccountList[Idx].File.Char[Slot].MobName);
 
 				if (rankId >= LAST && rankId <= FIRST)
@@ -1181,7 +1183,9 @@ int CFileDB::ProcessMessage(char *Msg, int conn)
 
 				// Send ranking info to tm->client
 				rankingSystem.sendUpdateIndividualRank(rankId, conn, sm.ID, new STRUCT_RANKING(pAccountList[Idx].File.Char[Slot].MobName, pAccountList[Idx].File.Char[Slot].Exp, pAccountList[Idx].File.mobExtra[Slot].ClassMaster, pAccountList[Idx].File.Char[Slot].CurrentScore.Level, pAccountList[Idx].File.Char[Slot].Class, pAccountList[Idx].File.Char[Slot].Guild, pAccountList[Idx].File.Char[Slot].Clan));
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 			}
 		} break;
 		
@@ -1529,7 +1533,9 @@ int CFileDB::ProcessMessage(char *Msg, int conn)
 
 			pUser[conn].cSock.SendOneMessage((char*)&sm, sizeof(MSG_CNFCharacterLogin));
 
+#ifdef _MSC_VER
 #pragma region Ranking
+#endif
 			int rankId = rankingSystem.grindRanking.getElementIndex(pAccountList[Idx].File.Char[Slot].MobName);
 
 			if (rankId >= LAST && rankId <= FIRST)
@@ -1539,7 +1545,9 @@ int CFileDB::ProcessMessage(char *Msg, int conn)
 
 			// Send ranking info to tm->client
 			rankingSystem.sendUpdateIndividualRank(rankId, conn, sm.ID, new STRUCT_RANKING(pAccountList[Idx].File.Char[Slot].MobName, pAccountList[Idx].File.Char[Slot].Exp, pAccountList[Idx].File.mobExtra[Slot].ClassMaster, pAccountList[Idx].File.Char[Slot].CurrentScore.Level, pAccountList[Idx].File.Char[Slot].Class, pAccountList[Idx].File.Char[Slot].Guild, pAccountList[Idx].File.Char[Slot].Clan));
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 			return TRUE;
 		}
 

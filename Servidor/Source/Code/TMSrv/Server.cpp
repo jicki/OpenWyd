@@ -34,7 +34,9 @@
 
 
 
+#ifdef _MSC_VER
 #pragma region Defines
+#endif
 
 int TowerCount = 0;
 int TowerStage = 0;
@@ -782,7 +784,9 @@ int PistaRune[7][10] =
 //////////////////////////////////////
 extern STRUCT_GUILDZONE g_pGuildZone[MAX_GUILDZONE];
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 void ClearCrown(int conn)
 {
@@ -6065,7 +6069,9 @@ int  ProcessAffect(int idx)
 	if (currentTarget == idx)
 		pMob[idx].CurrentTarget = 0;
 
+#ifdef _MSC_VER
 #pragma region Fada attack
+#endif
 	else
 	{
 		if (currentTarget > 0 && currentTarget < MAX_MOB)
@@ -6184,7 +6190,9 @@ int  ProcessAffect(int idx)
 		else
 			pMob[idx].CurrentTarget = 0;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 	LABEL_59:
 
 			int regen = 0;
@@ -6209,7 +6217,9 @@ int  ProcessAffect(int idx)
 				if (pMob[idx].Extra.ClassMaster != MORTAL && pMob[idx].Extra.ClassMaster != ARCH)
 					Level += MAX_LEVEL;
 
+#ifdef _MSC_VER
 #pragma region Regen de HP Aura da Vida
+#endif
 				if (Type == 17)
 				{
 					Hp += AffectLevel / 2 + AffectValue;
@@ -6229,8 +6239,12 @@ int  ProcessAffect(int idx)
 					regen = 1;
 					goto LessAffect;
 				}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Veneno - Drenagem de HP
+#endif
 				if (Type == 20) //??? Possivelmente Veneno's
 				{
 					AffectValue = 100;
@@ -6276,8 +6290,12 @@ int  ProcessAffect(int idx)
 
 					goto LessAffect;
 				}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region RegenHP Type21
+#endif
 				/*		if (Type == 21)//Regen de HT
 						{
 							Hp += AffectValue * MaxHp / 100;
@@ -6298,8 +6316,12 @@ int  ProcessAffect(int idx)
 
 							goto LessAffect;
 						}*/
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Trovão
+#endif
 				if (Type == 22)
 				{
 					int alvo1 = 0;
@@ -6608,8 +6630,12 @@ int  ProcessAffect(int idx)
 							ProcessClientMessage(idx, (char*)&sm, TRUE);
 					}
 				}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Aura Bestial
+#endif
 				if (Type == 23)
 				{
 					int alvo1 = 0;
@@ -6918,8 +6944,12 @@ int  ProcessAffect(int idx)
 							ProcessClientMessage(idx, (char*)&sm, TRUE);
 					}
 				}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Affects less time
+#endif
 				LessAffect :
 						   if (pMob[idx].Affect[i].Time < 32400000)
 							   pMob[idx].Affect[i].Time--;
@@ -6944,7 +6974,9 @@ int  ProcessAffect(int idx)
 							   upScore = 1;
 						   }
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 			}
 
 			if (regen)
@@ -7885,7 +7917,9 @@ void GuildProcess()
 
 	//WarNotum Movido para um arquivo separado
 	/*
+#ifdef _MSC_VER
 #pragma region Guerra de Noatum
+#endif
 	if (CastleServer == 1 && (timeinfo->tm_hour == 21))
 	{
 		if (CastleState || timeinfo->tm_min >= 5)
@@ -7946,7 +7980,9 @@ void GuildProcess()
 			}
 		}
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 */
 
 	int NewbieServerID = (timeinfo->tm_mday - 1) % NumServerInGroup;
@@ -8053,7 +8089,9 @@ void GuildProcess()
 	}
 
 	//#ifdef Coliseu //indefinido
+#ifdef _MSC_VER
 #pragma region Coliseu
+#endif
 	if (nColiseu[0].Days[timeinfo->tm_wday])
 	{
 
@@ -8161,7 +8199,9 @@ void GuildProcess()
 		}
 	}
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 //#endif
 	if (timeinfo->tm_hour == NewbieHour && timeinfo->tm_min == 54)
 		PotionReady = 0;
@@ -8173,7 +8213,9 @@ void GuildProcess()
 	}
 //Movido para WarOfCity
 /*
+#ifdef _MSC_VER
 #pragma region Guerra de Cidades
+#endif
 	int day = GuildDay - 1;
 
 	if (day < 0)
@@ -8271,7 +8313,9 @@ void GuildProcess()
 		SendNotice(g_pMessageStringTable[_NN_Guild_Battle_Notice1]);
 		WeekMode = 1;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	*/
 	WarOfTower::StandByProcess();

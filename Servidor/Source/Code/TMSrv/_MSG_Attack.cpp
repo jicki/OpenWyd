@@ -237,7 +237,9 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 			Special = Level;
 		}
 	}
+#ifdef _MSC_VER
 #pragma region Escudo dourado
+#endif
 	if (skillnum == 85)
 	{
 		int coin = 100 * Level;
@@ -248,8 +250,12 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 		pMob[a_iConn].MOB.Coin -= coin;
 		SendEtc(a_iConn);
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Consumo de mana
+#endif
 	int Mp = pMob[a_iConn].MOB.CurrentScore.Mp;
 	//int ReqMp = pUser[a_iConn].ReqMp;
 
@@ -277,7 +283,9 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 
 	m->CurrentMp = pMob[a_iConn].MOB.CurrentScore.Mp;
 	//m->ReqMp = pUser[a_iConn].ReqMp;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	int master = 0;
 
@@ -325,7 +333,9 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 		}
 	}
 
+#ifdef _MSC_VER
 #pragma region Loop Target
+#endif
 	for (int i = 0; i < MAX_TARGET; i++)
 	{
 		if (i >= MAX_TARGET && m->Size <= sizeof(MSG_Attack))
@@ -458,7 +468,9 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 			}
 		}*/
 
+#ifdef _MSC_VER
 #pragma region Ataque físico
+#endif
 		if (dam == -2)
 		{
 			int dis = BASE_GetDistance(m->PosX, m->PosY, m->TargetX, m->TargetY);
@@ -569,8 +581,12 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 
 			m->DoubleCritical = DoubleCritical;
 		}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Ataque Mágico
+#endif
 		else if (dam == -1 && skillnum >= 0 && skillnum <= MAX_SKILLINDEX)
 		{
 			dam = 0;
@@ -600,7 +616,9 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 			int unk2 = 0;
 			int InstanceType = g_pSpell[skillnum].InstanceType;
 
+#ifdef _MSC_VER
 #pragma region Ataques com elementos
+#endif
 			if (InstanceType >= 1 && InstanceType <= 5)
 			{
 				int Weather = CurrentWeather;
@@ -614,7 +632,9 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 
 				if (ApplyWeather != 0)
 					Weather = 0;
+#ifdef _MSC_VER
 #pragma region Ataque de Fada
+#endif
 				if (ClientTick == SKIPCHECKTICK && m->Motion == 254 && (m->SkillIndex == 32 || m->SkillIndex == 34 || m->SkillIndex == 36))
 				{
 					int Level = pMob[a_iConn].MOB.CurrentScore.Level;
@@ -636,7 +656,9 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 					if (dam > 1000)
 						dam = 1000;
 				}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 				else
 					dam = BASE_GetSkillDamage(skillnum, &pMob[a_iConn].MOB, Weather, pMob[a_iConn].WeaponDamage);
 
@@ -694,9 +716,15 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 				}
 
 			}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region All Skills
+#endif
+#ifdef _MSC_VER
 #pragma region Tempestade de Raios
+#endif
 			if (skillnum == 79)
 			{
 				dam = BASE_GetSkillDamage(skillnum, &pMob[a_iConn].MOB, CurrentWeather, pMob[a_iConn].WeaponDamage);
@@ -710,8 +738,12 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 
 				SendSetHpMp(idx);
 			}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Bênção Divina
+#endif
 			if (skillnum == 201) // Bênção Divina
 			{
 				if (pMob[a_iConn].Extra.SecLearnedSkill & 0x2)
@@ -843,8 +875,12 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 				pMob[a_iConn].DivineBlessing = FALSE;
 				pMob[a_iConn].RateRegen = 0;
 			}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Cura / Recuperação
+#endif
 			else if (InstanceType == 6)
 			{
 				if (pMob[idx].MOB.Clan == 4)
@@ -950,8 +986,12 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 					}
 				}
 			}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Flash
+#endif
 			else if (InstanceType == 7)
 			{
 				pMob[idx].Mode = MOB_PEACE;
@@ -960,8 +1000,12 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 				for (int j = 0; j < MAX_ENEMY; j++)
 					pMob[idx].EnemyList[j] = MOB_EMPTY;
 			}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Desintoxicar
+#endif
 			else if (InstanceType == 8)
 			{
 				int NeedUpdate = 0;
@@ -983,8 +1027,12 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 					SendScore(idx);
 				}
 			}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Teleporte
+#endif
 			else if (InstanceType == 9)
 			{
 				if (pMob[idx].MOB.CurrentScore.Hp <= 0)
@@ -1061,8 +1109,12 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 					SendClientMsg(idx, temp);
 				}
 			}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Invisibilidade
+#endif
 			else if (InstanceType == 10 && idx < MAX_USER)
 			{
 				for (int l = MAX_USER; l < MAX_MOB; l++)
@@ -1079,8 +1131,12 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 					}
 				}
 			}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Evocação
+#endif
 			else if (InstanceType == 11)
 			{
 
@@ -1110,8 +1166,12 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 				}
 				dam = 0;
 			}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Chamas Etéreas
+#endif
 			else if (InstanceType == 12)
 			{
 				int Leader = pMob[a_iConn].Leader, slot = 0, targetlevel = pMob[idx].MOB.CurrentScore.Level, level = pMob[a_iConn].MOB.CurrentScore.Level, chance, _rand;
@@ -1363,8 +1423,12 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 				}
 			}
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Furia Divina
+#endif
 			if (skillnum == 6)
 			{
 				if (idx >= MAX_USER && pMob[idx].MOB.Merchant != 0)
@@ -1445,8 +1509,12 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 						SetBattle(idx, a_iConn);
 				}
 			}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Exterminar
+#endif
 			else if (skillnum == 22)
 			{
 				int CurrentMp = pMob[a_iConn].MOB.CurrentScore.Mp;
@@ -1478,8 +1546,12 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 					pUser[a_iConn].cSock.AddMessage((char*)&sm_act, sizeof(MSG_Action));
 				}
 			}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Julgamento Divino
+#endif
 			else if (skillnum == 30)
 			{
 				dam = dam + hp;
@@ -1487,8 +1559,12 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 				pMob[a_iConn].MOB.CurrentScore.Hp = ((pMob[a_iConn].MOB.CurrentScore.Hp) / 6) + 1;
 				//pUser[a_iConn].ReqHp = pMob[a_iConn].MOB.CurrentScore.Hp;
 			}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Renascimento 
+#endif
 			else if (skillnum == 31)
 			{
 			//srand(time(NULL));
@@ -1528,8 +1604,12 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 					GridMulticast(pMob[idx].TargetX, pMob[idx].TargetY, (MSG_STANDARD*)&CreateMob, 0);
 				}
 			}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Teleporte
+#endif
 			else if (skillnum == 41)
 			{
 				int skill_target = (Special / 25) + 2;
@@ -1558,8 +1638,12 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 
 				break;
 			}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Arma Mágica
+#endif
 			else if (skillnum == 44)
 			{
 				int skill_target = (Special / 25) + 2;
@@ -1587,8 +1671,12 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 
 				break;
 			}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Cancelamento
+#endif
 			else if (skillnum == 47)
 			{
 				int CancelContinue = 0;
@@ -1614,8 +1702,12 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 				if (CancelContinue == 1)
 					break;
 			}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Book Vinha
+#endif
 			else if (skillnum == 98)
 			{
 				if (m->TargetX < 0 || m->TargetX >= MAX_GRIDX || m->TargetY < 0 || m->TargetY >= MAX_GRIDY)
@@ -1630,8 +1722,12 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 				CreateMob("Vinha", m->TargetX, m->TargetY, "npc", 3);
 				break;
 			}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Book Ressureição
+#endif
 			if (pMob[a_iConn].MOB.CurrentScore.Hp == 0 && skillnum == 99)
 			{
 				//srand(time(NULL));
@@ -1663,8 +1759,12 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 				GetCreateMob(a_iConn, &CreateMob);
 				GridMulticast(pMob[a_iConn].TargetX, pMob[a_iConn].TargetY, (MSG_STANDARD*)&CreateMob, 0);
 			}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Buffs Time
+#endif
 			int Aggressive = g_pSpell[skillnum].Aggressive;
 
 			int SameLeaderGuild = 1;
@@ -1701,7 +1801,9 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 
 
 
+#ifdef _MSC_VER
 #pragma region Time
+#endif
 			if (SameLeaderGuild)
 			{
 				if (skillnum == 102)
@@ -1737,20 +1839,32 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 				}
 			}
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Transformações
+#endif
 			if (skillnum == 64 || skillnum == 66 || skillnum == 68 || skillnum == 70 || skillnum == 71)
 			{
 				pMob[a_iConn].GetCurrentScore(a_iConn);
 				SendScore(a_iConn);
 				SendEquip(a_iConn, 0);
 			}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 		}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 		else
 		{
@@ -1763,7 +1877,9 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 		if (dam <= 0)
 			continue;
 
+#ifdef _MSC_VER
 #pragma region Perfuração		   
+#endif
 		if (idx < MAX_USER || pMob[idx].MOB.Clan == 4)
 		{
 			if ((m->DoubleCritical & 4) != 0)
@@ -1783,8 +1899,12 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 
 			m->Dam[i].Damage = (int)dam;
 		}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Ataque PvP
+#endif
 		if (pMob[a_iConn].PvPDamage != 0 && idx < MAX_USER)
 		{
 			if (dam <= 1)
@@ -1795,8 +1915,12 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 
 			m->Dam[i].Damage = (int)dam;
 		}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region PK
+#endif
 		if (leader == mobleader || Guild == MobGuild)
 			dam = 0;
 
@@ -1857,8 +1981,12 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 					}
 				}
 			}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Miss
+#endif
 			if (idx != a_iConn)
 			{
 				//srand(time(NULL));
@@ -1878,7 +2006,9 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 					parryretn -= Special;
 				}
 
+#ifdef _MSC_VER
 #pragma region Not Usage
+#endif
 				//int attackdex = pMob[a_iConn].MOB.CurrentScore.Dex / 5;
 
 				//if (pMob[a_iConn].MOB.LearnedSkill & 0x1000000)
@@ -1901,10 +2031,14 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 				//	if ((pMob[idx].MOB.Rsv & 0x200) != 0 && rd < 100)
 				//		dam = -4;
 				//}  
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 			}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 		}
 
 		/* Proteção Divina */
@@ -2035,7 +2169,9 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 			m->Dam[i].Damage = _pDamage;
 		}
 
+#ifdef _MSC_VER
 #pragma region Controle de Mana
+#endif
 		int tDamage = _pDamage;
 
 		for (int c = 0; c < MAX_AFFECT; c++)
@@ -2067,7 +2203,9 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 				}
 			}
 		}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 		if (!strcmp(pMob[idx].MOB.MobName, "Zard"))
 		{
@@ -2226,7 +2364,9 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 		if (idx > MAX_USER && pMob[idx].MOB.Clan == 4)
 			LinkMountHp(idx);
 
+#ifdef _MSC_VER
 #pragma region Joia Abs
+#endif
 		if (dam >= 1)
 		{
 			for (size_t buff = 0; buff < MAX_AFFECT; buff++)
@@ -2262,7 +2402,9 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 			}
 			
 		}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 		if (skillnum == 79)
 		{
@@ -2303,20 +2445,28 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 				else
 					SetBattle(partyMemberId, idx);
 			}
+#ifdef _MSC_VER
 #pragma region Boss Sombra Negra
+#endif
 			if (!strcmp(pMob[idx].MOB.MobName, "Sombra Negra "))
 			{
 				checkHPBoss(idx);
 			}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
+#ifdef _MSC_VER
 #pragma region Boss Camp
+#endif
 			for (size_t i = 0; i < MAX_BOSS_CAMP; i++)
 			{
 				if (!strcmp(pMob[idx].MOB.MobName, bossCamp[i].Boss.NAME.c_str()))
 					checkHPBossCamp(idx, i);
 			}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 			mleader = pMob[idx].Leader;
 			if (mleader <= 0)
@@ -2341,7 +2491,9 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 		}
 
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	if (UNK2 > 0)
 		Exp = UNK2;
@@ -2374,14 +2526,20 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 		SendSetHpMp(a_iConn);
 
 
+#ifdef _MSC_VER
 #pragma region MobKilled Check
+#endif
 	for (int i = 0; i < MAX_TARGET; i++)
 	{
 		if (TargetKilled[i] > 0 && TargetKilled[i] < MAX_MOB && pMob[TargetKilled[i]].Mode != MOB_EMPTY)
 			MobKilled(TargetKilled[i], a_iConn, 0, 0);
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Level Check
+#endif
 
 	int Segment = pMob[a_iConn].CheckGetLevel();
 
@@ -2427,6 +2585,8 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 
 		}
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 }

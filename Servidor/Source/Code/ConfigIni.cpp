@@ -216,7 +216,9 @@ int nConfig::WriteEventsEternal(string path, string file, int key, int nValue)
 
 	string fullpath = path + file;
 
+#ifdef _MSC_VER
 #pragma region Txt New playerEvent.json
+#endif
 	auto nJson = R"(
 {
 "EVENTSETERNAL": {
@@ -226,7 +228,9 @@ int nConfig::WriteEventsEternal(string path, string file, int key, int nValue)
 	
 })"_json;
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	
 	switch (key)
@@ -332,7 +336,9 @@ int ConfigIni::nConfig::WriteQuiz(string path, string file)
 {
 	string fullpath = path + file;
 
+#ifdef _MSC_VER
 #pragma region Txt New quiz.json
+#endif
 	auto nJson = R"(
 {
 "CONFIG": {
@@ -370,7 +376,9 @@ int ConfigIni::nConfig::WriteQuiz(string path, string file)
 	
 })"_json;
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	try
 	{
@@ -434,7 +442,9 @@ int ConfigIni::nConfig::WriteSancRate(string path, string file)
 {
 	string fullpath = path + file;
 
+#ifdef _MSC_VER
 #pragma region Txt New sancRate.json
+#endif
 	auto nJson = R"(
 {
 "SANC": {
@@ -486,7 +496,9 @@ int ConfigIni::nConfig::WriteSancRate(string path, string file)
 
 })"_json;
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	try
 	{
@@ -577,7 +589,9 @@ int ConfigIni::nConfig::WriteGrupItens(string path, string file)
 {
 	string fullpath = path + file;
 
+#ifdef _MSC_VER
 #pragma region Txt New groupItens.json
+#endif
 	auto nJson = R"(
 {
 "GROUP":{
@@ -637,7 +651,9 @@ int ConfigIni::nConfig::WriteGrupItens(string path, string file)
 
 })"_json;
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	try
 	{
@@ -689,7 +705,9 @@ int ConfigIni::nConfig::WriteFadaAmmount(string path, string file)
 {
 	string fullpath = path + file;
 
+#ifdef _MSC_VER
 #pragma region Txt New fadaAmmount.json
+#endif
 	auto nJson = R"(
 {
 "GROUP":{
@@ -702,7 +720,9 @@ int ConfigIni::nConfig::WriteFadaAmmount(string path, string file)
 
 })"_json;
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	try
 	{
@@ -761,7 +781,9 @@ int ConfigIni::nConfig::WriteNPCBlock(string path, string file)
 {
 	string fullpath = path + file;
 
+#ifdef _MSC_VER
 #pragma region Txt New groupItens.json
+#endif
 	auto nJson = R"(
 {
 "NPC":{
@@ -780,7 +802,9 @@ int ConfigIni::nConfig::WriteNPCBlock(string path, string file)
 
 })"_json;
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	try
 	{
@@ -832,7 +856,9 @@ int ConfigIni::nConfig::WriteLottery(string path, string file)
 {
 	string fullpath = path + file;
 
+#ifdef _MSC_VER
 #pragma region Txt New lottery.json
+#endif
 	auto nJson = R"(
 {
 "REWARD":{
@@ -853,7 +879,9 @@ int ConfigIni::nConfig::WriteLottery(string path, string file)
 
 })"_json;
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	try
 	{
@@ -918,7 +946,9 @@ int ConfigIni::nConfig::WriteDropKefra(string path, string file)
 {
 	string fullpath = path + file;
 
+#ifdef _MSC_VER
 #pragma region Txt New dropKefra.json
+#endif
 	auto nJson = R"(
 {
 "DROP": {
@@ -938,7 +968,9 @@ int ConfigIni::nConfig::WriteDropKefra(string path, string file)
 		}
 })"_json;
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	try
 	{
@@ -1007,7 +1039,9 @@ int ConfigIni::nConfig::WriteWarsTimer(string path, string file)
 {
 	string fullpath = path + file;
 
+#ifdef _MSC_VER
 #pragma region Txt New warsTimer.json
+#endif
 	auto nJson = R"(
 {
 
@@ -1041,7 +1075,9 @@ int ConfigIni::nConfig::WriteWarsTimer(string path, string file)
 	
 })"_json;
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	try
 	{
@@ -1133,7 +1169,9 @@ int ConfigIni::nConfig::WriteBoxEvent(string path, string file)
 {
 	string fullpath = path + file;
 
+#ifdef _MSC_VER
 #pragma region Txt New boxEvent.json
+#endif
 	auto nJson = R"(
 {
 "EVENTS": {
@@ -1162,7 +1200,9 @@ int ConfigIni::nConfig::WriteBoxEvent(string path, string file)
 
 })"_json;
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	try
 	{
@@ -1265,7 +1305,9 @@ int ConfigIni::nConfig::WriteAltarOfKing(string path, string file)
 {
 	string fullpath = path + file;
 
+#ifdef _MSC_VER
 #pragma region Txt New AltarOfKing.json
+#endif
 	auto nJson = R"(
 {
 "INDEX": {
@@ -1316,7 +1358,9 @@ int ConfigIni::nConfig::WriteAltarOfKing(string path, string file)
 		  }
 })"_json;
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	try
 	{
@@ -1380,7 +1424,9 @@ int ConfigIni::nConfig::WriteBagWarrior(string path, string file)
 {
 	string fullpath = path + file;
 
+#ifdef _MSC_VER
 #pragma region Txt New bagWarrior.json
+#endif
 	auto nJson = R"(
 {
 "ITENS": {
@@ -1395,7 +1441,9 @@ int ConfigIni::nConfig::WriteBagWarrior(string path, string file)
 		 }
 })"_json;
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	try
 	{
@@ -1467,7 +1515,9 @@ int ConfigIni::nConfig::WriteAutoEvent(string path, string file)
 {
 	string fullpath = path + file;
 
+#ifdef _MSC_VER
 #pragma region Txt New eventAuto.json
+#endif
 	auto nJson = R"(
 {
 "EVENT": {
@@ -1502,7 +1552,9 @@ int ConfigIni::nConfig::WriteAutoEvent(string path, string file)
 	    }
 })"_json;
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	try
 	{
@@ -1716,7 +1768,9 @@ int ConfigIni::nConfig::WriteEventTrade(string path, string file)
 {
 	string fullpath = path + file;
 
+#ifdef _MSC_VER
 #pragma region Txt New tradeEvent.json
+#endif
 	auto nJson = R"(
 {
 "STATUS": {
@@ -1801,7 +1855,9 @@ int ConfigIni::nConfig::WriteEventTrade(string path, string file)
 
 })"_json;
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	try
 	{
@@ -1866,7 +1922,9 @@ int ConfigIni::nConfig::WriteColiseu(string path, string file)
 {
 	string fullpath = path + file;
 
+#ifdef _MSC_VER
 #pragma region Txt New coliseu.json
+#endif
 	auto nJson = R"(
 {
 "N": {
@@ -1889,7 +1947,9 @@ int ConfigIni::nConfig::WriteColiseu(string path, string file)
 	 }
 })"_json;
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	try
 	{
@@ -1955,7 +2015,9 @@ int ConfigIni::nConfig::WriteStatusServer(string path, string file)
 {
 	string fullpath = path + file;
 
+#ifdef _MSC_VER
 #pragma region Txt New StatusServer.json
+#endif
 	auto nJson = R"(
 {
 "STATUS": {
@@ -1973,7 +2035,9 @@ int ConfigIni::nConfig::WriteStatusServer(string path, string file)
 		 }
 })"_json;
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	try
 	{
@@ -1993,7 +2057,9 @@ int ConfigIni::nConfig::WriteStatistic(string path, string file,
 {
 	std::string fullpath = path + file;
 
+#ifdef _MSC_VER
 #pragma region Txt New Statistic.json
+#endif
 	auto nJson = R"(
 {
 "PLAYER": {
@@ -2017,7 +2083,9 @@ int ConfigIni::nConfig::WriteStatistic(string path, string file,
 
 })"_json;
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	try
 	{
@@ -2138,7 +2206,9 @@ int ConfigIni::nConfig::WriteTitleLevel(string path, string file)
 {
 	std::string fullpath = path + file;
 
+#ifdef _MSC_VER
 #pragma region Txt New titleLevel.json
+#endif
 	auto nJson = R"(
 {
 "CONQUISTA": {
@@ -2289,7 +2359,9 @@ int ConfigIni::nConfig::WriteTitleLevel(string path, string file)
 
 })"_json;
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	
 	try
@@ -2341,7 +2413,9 @@ int ConfigIni::nConfig::WriteGuildLevel(string path, string file)
 {
 	std::string fullpath = path + file;
 
+#ifdef _MSC_VER
 #pragma region Txt New GuildLevel.json
+#endif
 	auto nJson = R"(
 {
 "LEVEL": {
@@ -2359,7 +2433,9 @@ int ConfigIni::nConfig::WriteGuildLevel(string path, string file)
 
 })"_json;
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 
 	try
@@ -2625,7 +2701,9 @@ int ConfigIni::nConfig::ReadInvadeArmia(string path, string file)
 int ConfigIni::nConfig::WriteInvadeArmia(string path, string file)
 {
 	std::string fullpath = path + file;
+#ifdef _MSC_VER
 #pragma region Txt New GuildLevel.json
+#endif
 	auto nJson = R"(
 {
 "ARMIA": {
@@ -2652,7 +2730,9 @@ int ConfigIni::nConfig::WriteInvadeArmia(string path, string file)
 		 }
 })"_json;
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	try
 	{
@@ -2698,7 +2778,9 @@ int ConfigIni::nConfig::ReadSombraNegra(string path, string file)
 		nJson["STATUS"]["NoticeStart"].get_to(bSombraNegra.NoticeStart);
 		nJson["STATUS"]["NoticeEnd1"].get_to(bSombraNegra.NoticeEnd1);
 		nJson["STATUS"]["NoticeEnd2"].get_to(bSombraNegra.NoticeEnd2);
+#ifdef _MSC_VER
 #pragma region  Boss	
+#endif
 		nJson["BOSS"]["ID"].get_to(bSombraNegra.Boss.ID);
 		string nName;
 		nJson["BOSS"]["NAME"].get_to(nName);
@@ -2821,9 +2903,13 @@ int ConfigIni::nConfig::ReadSombraNegra(string path, string file)
 		nJson["BOSS"]["MSG2"].get_to(bSombraNegra.Boss.MSG2);
 		nJson["BOSS"]["MSG3"].get_to(bSombraNegra.Boss.MSG3);
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
+#ifdef _MSC_VER
 #pragma region Guardian
+#endif
 		nJson["GUARDIAN"]["ID"].get_to(bSombraNegra.Guardian.ID);
 		//string gName;
 		nJson["GUARDIAN"]["NAME"].get_to(bSombraNegra.Guardian.NAME);
@@ -2945,7 +3031,9 @@ int ConfigIni::nConfig::ReadSombraNegra(string path, string file)
 		nJson["GUARDIAN"]["MSG1"].get_to(bSombraNegra.Guardian.MSG1);
 		nJson["GUARDIAN"]["MSG2"].get_to(bSombraNegra.Guardian.MSG2);
 		nJson["GUARDIAN"]["MSG3"].get_to(bSombraNegra.Guardian.MSG3);
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 		for (auto& x : nJson["DROP"].items())
 		{
@@ -2989,7 +3077,9 @@ int ConfigIni::nConfig::WriteSombraNegra(string path, string file)
 {
 	string fullpath = path + file;
 
+#ifdef _MSC_VER
 #pragma region Txt New SombraNegra.json
+#endif
 	auto nJson = R"(
 {
 "STATUS": {
@@ -3088,7 +3178,9 @@ int ConfigIni::nConfig::WriteSombraNegra(string path, string file)
 
 })"_json;
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	try
 	{
@@ -3254,7 +3346,9 @@ int ConfigIni::nConfig::WriteStaff(string path, string file)
 {
 	std::string fullpath = path + file;
 
+#ifdef _MSC_VER
 #pragma region Txt New staffList.json
+#endif
 	auto nJson = R"(
 {
 "STAFF": {
@@ -3264,7 +3358,9 @@ int ConfigIni::nConfig::WriteStaff(string path, string file)
 		}
 })"_json;
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	try
 	{
@@ -3336,7 +3432,9 @@ int ConfigIni::nConfig::ReadBossCamp(string path, int boss)
 			locationBossCamp[boss][stoi(x.key())][1] = nLocation[1];
 		}
 		
+#ifdef _MSC_VER
 #pragma region  Boss	
+#endif
 		nJson["BOSS"]["ID"].get_to(bossCamp[boss].Boss.ID);
 		//string nName;
 		nJson["BOSS"]["STRING"].get_to(bossCamp[boss].Boss.NAME);
@@ -3460,9 +3558,13 @@ int ConfigIni::nConfig::ReadBossCamp(string path, int boss)
 		nJson["BOSS"]["MSG2"].get_to(bossCamp[boss].Boss.MSG2);
 		nJson["BOSS"]["MSG3"].get_to(bossCamp[boss].Boss.MSG3);
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
+#ifdef _MSC_VER
 #pragma region Guardian
+#endif
 		nJson["GUARDIAN"]["ID"].get_to(bossCamp[boss].Guardian.ID);
 		//string gName;
 		nJson["GUARDIAN"]["NAME"].get_to(bossCamp[boss].Guardian.NAME);
@@ -3584,7 +3686,9 @@ int ConfigIni::nConfig::ReadBossCamp(string path, int boss)
 		nJson["GUARDIAN"]["MSG1"].get_to(bossCamp[boss].Guardian.MSG1);
 		nJson["GUARDIAN"]["MSG2"].get_to(bossCamp[boss].Guardian.MSG2);
 		nJson["GUARDIAN"]["MSG3"].get_to(bossCamp[boss].Guardian.MSG3);
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 		for (auto& x : nJson["DROP"].items())
 		{
@@ -3646,7 +3750,9 @@ int ConfigIni::nConfig::WriteBossCamp(string path, int boss)
 	}
 	string fullpath = path + file;
 
+#ifdef _MSC_VER
 #pragma region Txt New BossCamp
+#endif
 	auto nJson = R"(
 {
 "STATUS": {
@@ -3749,7 +3855,9 @@ int ConfigIni::nConfig::WriteBossCamp(string path, int boss)
 
 })"_json;
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	try
 	{
@@ -3906,7 +4014,9 @@ int ConfigIni::nConfig::WriteAccountSaveBuff(string path, string file)
 {
 	std::string fullpath = path + file;
 
+#ifdef _MSC_VER
 #pragma region Txt New AccountBuff.json
+#endif
 	auto nJson = R"(
 {
 "BUFF": {
@@ -3917,7 +4027,9 @@ int ConfigIni::nConfig::WriteAccountSaveBuff(string path, string file)
 		}
 })"_json;
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	try
 	{
@@ -3970,7 +4082,9 @@ int ConfigIni::nConfig::WriteTitSystem(string path, string file, string Name, un
 {
 	std::string fullpath = path + file;
 
+#ifdef _MSC_VER
 #pragma region Txt New TitleSystem.json
+#endif
 	auto nJson = R"(
 {
 		"LEVEL": {
@@ -4020,7 +4134,9 @@ int ConfigIni::nConfig::WriteTitSystem(string path, string file, string Name, un
 		
 })"_json;
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	try
 	{
@@ -4180,7 +4296,9 @@ int nConfig::WriteGameConfig(string path, string file)
 
 	std::string fullpath = path + file;
 
+#ifdef _MSC_VER
 #pragma region Txt New gameConfig.json
+#endif
 	auto nJson = R"(
 {
 "DROP_ITEM_EVENT": {
@@ -4345,7 +4463,9 @@ int nConfig::WriteGameConfig(string path, string file)
 
 })"_json;
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	//case nBILLING:
 	nJson["BILLING"]["BILLING"] = BILLING;
@@ -4404,7 +4524,9 @@ int nConfig::ConvertNPC(string path, string file)
 {
 	string fullpath = path + file;
 
+#ifdef _MSC_VER
 #pragma region Txt New npc.json
+#endif
 	auto nJson = R"(
 {
 "MOB": {
@@ -4512,7 +4634,9 @@ int nConfig::ConvertNPC(string path, string file)
 
 })"_json;
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 				nJson["MOB"]["MobName"].get_to(exportNPCJson.Merchant);
 				nJson["MOB"]["Clan"].get_to(exportNPCJson.Merchant);
@@ -4746,7 +4870,9 @@ int nConfig::WriteExtra(string path, string file, int key)
 	std::string fullpath = path + file;
 	FILE* fp = fopen(fullpath.c_str(), "rt");
 
+#ifdef _MSC_VER
 #pragma region Txt New Extra
+#endif
 	auto text = R"({
 "CHARACTER_CREATE": {
 			"MORTAL": 1,
@@ -4764,7 +4890,9 @@ int nConfig::WriteExtra(string path, string file, int key)
 
 }
     )";
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	if (fp == NULL)
 	{
@@ -4810,7 +4938,9 @@ int nConfig::WriteExtra(string path, string file, int key)
 
 }
 
+#ifdef _MSC_VER
 #pragma region Config Json
+#endif
 int nConfig::ReadConfigNews(string path, string file, int key)
 {
 	string fullpath = path + file;
@@ -4901,7 +5031,9 @@ int nConfig::WriteConfigNews(std::string path, std::string file, int key)
 {
 	string fullpath = path + file;
 	
+#ifdef _MSC_VER
 #pragma region Txt New config
+#endif
 	auto nJson = R"({
 	"CONFIG": {
 		"Sapphire": 8,
@@ -4937,7 +5069,9 @@ int nConfig::WriteConfigNews(std::string path, std::string file, int key)
 			 }
 		}
     )";
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 	try
 	{
 		ofstream bjson(fullpath);
@@ -4952,9 +5086,13 @@ int nConfig::WriteConfigNews(std::string path, std::string file, int key)
 	
 }
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
+#ifdef _MSC_VER
 #pragma region DB
+#endif
 int nConfig::ReadbaseMob(string path, string file, int key)
 {
 	char Class[4][2] = {
@@ -5156,7 +5294,9 @@ int ConfigIni::nConfig::WriteFilterName(string path, string file)
 {
 	string fullpath = path + file;
 
+#ifdef _MSC_VER
 #pragma region Txt New block.json
+#endif
 	auto nJson = R"(
 {
 "FILTER": {
@@ -5187,7 +5327,9 @@ int ConfigIni::nConfig::WriteFilterName(string path, string file)
 		  }
 })"_json;
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	try
 	{
@@ -5201,6 +5343,8 @@ int ConfigIni::nConfig::WriteFilterName(string path, string file)
 	}
 }
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 

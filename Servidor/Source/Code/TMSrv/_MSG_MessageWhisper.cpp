@@ -46,7 +46,9 @@ void Exec_MSG_MessageWhisper(int a_iConn, char* pMsg)
 		return;
 	}*/
 
+#ifdef _MSC_VER
 #pragma region /contaPrincipal
+#endif
 	 if (strcmp(m->MobName, "DefAccount") == 0 || strcmp(m->MobName, "DefConta") == 0)
 	{
 		 if (pUser[a_iConn].TradeMode)
@@ -84,7 +86,9 @@ void Exec_MSG_MessageWhisper(int a_iConn, char* pMsg)
 		 }
 		 return;
 	 }
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 	if (strcmp(m->MobName, "ResetLan") == 0)
 	{
 		pMob[a_iConn].QuizError = 0;
@@ -305,7 +309,9 @@ void Exec_MSG_MessageWhisper(int a_iConn, char* pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 	else if (strcmp(m->MobName, "nig") == 0)//comando alto time não mexer
 	{
 		char tmptime[256];
@@ -608,7 +614,9 @@ void Exec_MSG_MessageWhisper(int a_iConn, char* pMsg)
 		return;
 	}
 
+#ifdef _MSC_VER
 #pragma region /transferirGuild
+#endif
 	else if (strcmp(m->MobName, "Transferir") == 0)
 	{
 	/*GuildLevel 0=Membro 6=Sub1 7=Sub2 8=Sub3 9=Lider  */
@@ -691,7 +699,9 @@ void Exec_MSG_MessageWhisper(int a_iConn, char* pMsg)
 
 	return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	else if (strcmp(m->MobName, "guildmsg") == 0)
 	{

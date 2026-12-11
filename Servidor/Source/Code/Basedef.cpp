@@ -14,7 +14,9 @@
 #include "ItemEffect.h"
 #include "ConfigIni.h"
 
+#ifdef _MSC_VER
 #pragma region Defines
+#endif
 
 
 
@@ -123,7 +125,9 @@ int g_pSuccessRate[11] = {5, 5, 5, 5, 4, 4, 3, 1, 1, 1, 0};
 
 char g_pItemGrid[8][4][2] = 
 {
+#ifdef _MSC_VER
 #pragma region ItemGrid
+#endif
 	{
 		{01, 00},
 		{00, 00},
@@ -174,7 +178,9 @@ char g_pItemGrid[8][4][2] =
 		{01, 01}
 	}
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 };
 
 int	g_pDistanceTable[7][7] =
@@ -709,7 +715,9 @@ int g_pBonusType[10] = {10, 30, 2, 5, 3, 10, 2, 8, 2, 8 };
 
 int DungeonPos[30][2] = 
 {
+#ifdef _MSC_VER
 #pragma region DungeonPos
+#endif
 	{244, 3822}, 
 	{380, 3810},
 	{352, 3780},
@@ -740,7 +748,9 @@ int DungeonPos[30][2] =
 	{1104, 3737},
 	{1124, 3804}, 
 	{1132, 3756}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 };
 
 int DungeonItem[10] = {	421, 422, 423, 419, 420, 685, 691, 696, 696, 696 };
@@ -900,7 +910,9 @@ int g_HeightHeight = 4096;
 int g_HeightPosX = 0;
 int g_HeightPosY = 0;
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 int BASE_NeedLog(struct STRUCT_ITEM *item, int money)
 {
@@ -3216,7 +3228,9 @@ void BASE_GetCurrentScore(STRUCT_MOB & MOB, STRUCT_AFFECT *Affect, STRUCT_MOBExt
 
 	int isKibitaSoul = 0;
 
+#ifdef _MSC_VER
 #pragma region >> Soul - Summon = 0
+#endif
 	if (isSummon == 0)
 	{
 		int bInt = MOB.CurrentScore.Int;
@@ -3381,8 +3395,12 @@ void BASE_GetCurrentScore(STRUCT_MOB & MOB, STRUCT_AFFECT *Affect, STRUCT_MOBExt
 		}
 
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Cur Special
+#endif
 	int special0 = MOB.CurrentScore.Special[0] + BASE_GetMobAbility(&MOB, EF_SPECIAL1);
 
 	if (special0 > 255)
@@ -3407,8 +3425,12 @@ void BASE_GetCurrentScore(STRUCT_MOB & MOB, STRUCT_AFFECT *Affect, STRUCT_MOBExt
 	MOB.CurrentScore.Special[1] = special1;
 	MOB.CurrentScore.Special[2] = special2;
 	MOB.CurrentScore.Special[3] = special3;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Cur HP / MP
+#endif
 	MOB.SaveMana = BASE_GetMobAbility(&MOB, EF_SAVEMANA);
 
 	int Magic = BASE_GetMobAbility(&MOB, EF_MAGIC) + BASE_GetMobAbility(&MOB, EF_MAGICADD);
@@ -3436,8 +3458,12 @@ void BASE_GetCurrentScore(STRUCT_MOB & MOB, STRUCT_AFFECT *Affect, STRUCT_MOBExt
 			MOB.Clan = 0;
 	}
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Atualiza o CLAN
+#endif
 	if (MOB.Clan != 4 && (MOB.Equip[15].sIndex == 543 || MOB.Equip[15].sIndex == 545))
 		MOB.Clan = 7;
 
@@ -3461,7 +3487,9 @@ void BASE_GetCurrentScore(STRUCT_MOB & MOB, STRUCT_AFFECT *Affect, STRUCT_MOBExt
 
 	if (MOB.Clan != 4 && (MOB.Equip[15].sIndex == 3198))
 		MOB.Clan = 8;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	/* Espelho Mágico */
 	if (Extra->SecLearnedSkill & 0x100)
@@ -3508,7 +3536,9 @@ void BASE_GetCurrentScore(STRUCT_MOB & MOB, STRUCT_AFFECT *Affect, STRUCT_MOBExt
 	int AttackSpeedBonus = 0;
 	int RunSpeedBonus = 0;
 	int DAMAGEMULTI = 100;
+#ifdef _MSC_VER
 #pragma region >> ImuItens
+#endif
 	/*if (!strcmp(MOB.MobName, "TkZudo"))
 	{
 		unsigned nImu = 0;
@@ -3535,8 +3565,12 @@ void BASE_GetCurrentScore(STRUCT_MOB & MOB, STRUCT_AFFECT *Affect, STRUCT_MOBExt
 
 	}*/
 	
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Buffs
+#endif
 	for (int i = 0; i < MAX_AFFECT; i++)
 	{
 		if (Affect == 0)
@@ -4128,7 +4162,9 @@ void BASE_GetCurrentScore(STRUCT_MOB & MOB, STRUCT_AFFECT *Affect, STRUCT_MOBExt
 			}
 		}
 
+#ifdef _MSC_VER
 #pragma region >> Soul - Normaly
+#endif
 		else if (Affect[i].Type == 29 && Extra->ClassMaster != MORTAL) // Soul
 		{
 			if (Extra->Soul == SOUL_F)
@@ -4215,8 +4251,12 @@ void BASE_GetCurrentScore(STRUCT_MOB & MOB, STRUCT_AFFECT *Affect, STRUCT_MOBExt
 				MOB.CurrentScore.Dex = (int)(MOB.CurrentScore.Dex * 1.40f);
 			}
 		}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Soul - Mortal
+#endif
 		else if (Affect[i].Type == 29 && Extra->ClassMaster == MORTAL)//Soul
 		{
 			if (Extra->Soul == SOUL_F)
@@ -4303,10 +4343,16 @@ void BASE_GetCurrentScore(STRUCT_MOB & MOB, STRUCT_AFFECT *Affect, STRUCT_MOBExt
 				MOB.CurrentScore.Dex = (int)(MOB.CurrentScore.Dex * 1.40f);
 			}
 		}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Equipamentos - Bônus de atributos
+#endif
 	for (int p = 1; p <= 7; p++)
 	{
 		int idx = MOB.Equip[p].sIndex;
@@ -4412,8 +4458,12 @@ void BASE_GetCurrentScore(STRUCT_MOB & MOB, STRUCT_AFFECT *Affect, STRUCT_MOBExt
 
 		MOB.CurrentScore.MaxMp += MPDelta;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> RVR BONUS
+#endif
 	if (g_pRvrWar.Bonus != 0)
 	{
 		if (g_pRvrWar.Bonus == MOB.Clan)
@@ -4422,8 +4472,12 @@ void BASE_GetCurrentScore(STRUCT_MOB & MOB, STRUCT_AFFECT *Affect, STRUCT_MOBExt
 		}
 	}
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Cur Regeneration
+#endif
 	if (face < 4)
 		MOB.CurrentScore.Damage += (MOB.CurrentScore.Str / 2) + (MOB.CurrentScore.Dex / 3) + MOB.CurrentScore.Special[0] + (Extra->ClassMaster == ARCH || Extra->ClassMaster == MORTAL ? MOB.CurrentScore.Level : MOB.CurrentScore.Level + MAX_LEVEL);
 
@@ -4445,8 +4499,12 @@ void BASE_GetCurrentScore(STRUCT_MOB & MOB, STRUCT_AFFECT *Affect, STRUCT_MOBExt
 		RegenMP = 255;
 
 	MOB.RegenMP = RegenMP;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Cur SpeedRun
+#endif
 	MOB.CurrentScore.Merchant = (MOB.CurrentScore.Merchant & 240) | MOB.Merchant;
 
 	Att += AttackSpeedBonus + MOB.CurrentScore.Dex / 5;
@@ -4487,8 +4545,12 @@ void BASE_GetCurrentScore(STRUCT_MOB & MOB, STRUCT_AFFECT *Affect, STRUCT_MOBExt
 
 	MOB.CurrentScore.AttackRun = Att * 16 + Run;
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Cur Resist
+#endif
 	if (MOB.CurrentScore.Hp < 0)
 		MOB.CurrentScore.Hp = 0;
 
@@ -4542,7 +4604,9 @@ void BASE_GetCurrentScore(STRUCT_MOB & MOB, STRUCT_AFFECT *Affect, STRUCT_MOBExt
 		Gelo = 100;
 
 	MOB.Resist[3] = Gelo;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 }
 
 void BASE_GetFirstKey(char * source, char * dest)
@@ -6944,7 +7008,9 @@ int BASE_GetSkillDamage(int skillnum, STRUCT_MOB *mob, int weather, int weaponda
 	
 	return Result;
 
+#ifdef _MSC_VER
 #pragma region Not Usage
+#endif
 	//int instanceindex = g_pSpell[skillnum].InstanceType;
 
 	//int kind = skillnum % MAX_SKILL / 8 + 1;
@@ -7043,7 +7109,9 @@ int BASE_GetSkillDamage(int skillnum, STRUCT_MOB *mob, int weather, int weaponda
 	//	dam = mob->CurrentScore.Damage;
 
 	//return dam;  
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 }
 

@@ -36,7 +36,9 @@ void ProcessDBMessage(char *Msg)
 	}
 
 	int conn = std->ID;
+#ifdef _MSC_VER
 #pragma region DB - TM
+#endif
 	if (conn == 0)
 	{
 		switch (std->Type)
@@ -176,8 +178,12 @@ void ProcessDBMessage(char *Msg)
 
 		}
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region DB - TM - CLIENT
+#endif
 	else
 	{
 		if ((conn > 0 && conn < MAX_USER) && pUser[conn].Mode == 0)
@@ -202,7 +208,9 @@ void ProcessDBMessage(char *Msg)
 
 		switch (std->Type)
 		{
+#ifdef _MSC_VER
 #pragma region _MSG_ReqTransper
+#endif
 		case _MSG_ReqTransper:
 		{
 								 if (TransperCharacter == 0)
@@ -217,8 +225,12 @@ void ProcessDBMessage(char *Msg)
 								 pUser[conn].Mode = USER_SELCHAR;
 
 		} break;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region _MSG_DBSendItem
+#endif
 		case _MSG_DBSendItem:
 		{
 			MSG_DBSendItem *m = (MSG_DBSendItem*)Msg;
@@ -294,8 +306,12 @@ void ProcessDBMessage(char *Msg)
 			Log(temp, "_fail_empty_", pUser[conn].IP);
 
 		} break;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region _MSG_NPNotice
+#endif
 		case _MSG_NPNotice:
 		{
 							  MSG_NPNotice *m = (MSG_NPNotice*)Msg;
@@ -307,8 +323,12 @@ void ProcessDBMessage(char *Msg)
 							  }
 
 		} break;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region _MSG_DBCNFAccountLogin
+#endif
 		case _MSG_DBCNFAccountLogin:
 		{
 									   MSG_DBCNFAccountLogin *m = (MSG_DBCNFAccountLogin*)Msg;
@@ -458,8 +478,12 @@ void ProcessDBMessage(char *Msg)
 									   }
 
 		} break;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region _MSG_DBNewAccountFail
+#endif
 		case _MSG_DBNewAccountFail:
 		{
 									  MSG_STANDARD *m = (MSG_STANDARD*)Msg;
@@ -470,8 +494,12 @@ void ProcessDBMessage(char *Msg)
 
 									  CloseUser(conn);
 		} break;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region _MSG_DBAccountLoginFail_Account
+#endif
 		case _MSG_DBAccountLoginFail_Account:
 		{
 												MSG_STANDARD *m = (MSG_STANDARD*)Msg;
@@ -484,8 +512,12 @@ void ProcessDBMessage(char *Msg)
 												CloseUser(conn);
 
 		} break;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region _MSG_DBAccountLoginFail_Block
+#endif
 		case _MSG_DBAccountLoginFail_Block:
 		{
 											  MSG_STANDARDPARM *m = (MSG_STANDARDPARM*)Msg;
@@ -510,8 +542,12 @@ void ProcessDBMessage(char *Msg)
 											  CloseUser(conn);
 
 		} break;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region _MSG_DBAccountLoginFail_Disable
+#endif
 		case _MSG_DBAccountLoginFail_Disable:
 		{
 												MSG_STANDARD *m = (MSG_STANDARD*)Msg;
@@ -524,20 +560,32 @@ void ProcessDBMessage(char *Msg)
 												CloseUser(conn);
 
 		} break;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region _MSG_AccountSecure
+#endif
 		case _MSG_AccountSecure:
 		{
 								   SendClientSignal(std->ID, ESCENE_FIELD, _MSG_AccountSecure);
 		} break;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region _MSG_AccountSecureFail
+#endif
 		case _MSG_AccountSecureFail:
 		{
 									   SendClientSignal(std->ID, ESCENE_FIELD, _MSG_AccountSecureFail);
 		} break;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region _MSG_DBOnlyOncePerDay
+#endif
 		case _MSG_DBOnlyOncePerDay:
 		{
 									  MSG_STANDARD *m = (MSG_STANDARD*)Msg;
@@ -548,8 +596,12 @@ void ProcessDBMessage(char *Msg)
 									  pUser[conn].cSock.SendMessageA();
 
 		} break;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region _MSG_DBAccountLoginFail_Pass
+#endif
 		case _MSG_DBAccountLoginFail_Pass:
 		{
 											 MSG_STANDARD *m = (MSG_STANDARD*)Msg;
@@ -562,8 +614,12 @@ void ProcessDBMessage(char *Msg)
 											 CloseUser(conn);
 
 		} break;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region _MSG_DBCNFNewCharacter
+#endif
 		case _MSG_DBCNFNewCharacter:
 		{
 									   MSG_CNFNewCharacter *m = (MSG_CNFNewCharacter*)Msg;
@@ -576,8 +632,12 @@ void ProcessDBMessage(char *Msg)
 									   pUser[conn].Mode = USER_SELCHAR;
 
 		} break;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region _MSG_DBCNFDeleteCharacter
+#endif
 		case _MSG_DBCNFDeleteCharacter:
 		{
 										  MSG_CNFDeleteCharacter *m = (MSG_CNFDeleteCharacter*)Msg;
@@ -590,8 +650,12 @@ void ProcessDBMessage(char *Msg)
 										  pUser[conn].Mode = USER_SELCHAR;
 
 		} break;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region _MSG_DBDeleteCharacterFail
+#endif
 		case _MSG_DBDeleteCharacterFail:
 		{
 										   MSG_STANDARD *m = (MSG_STANDARD*)Msg;
@@ -603,8 +667,12 @@ void ProcessDBMessage(char *Msg)
 										   pUser[conn].Mode = USER_SELCHAR;
 
 		} break;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region _MSG_DBNewCharacterFail
+#endif
 		case _MSG_DBNewCharacterFail:
 		{
 										MSG_STANDARD *m = (MSG_STANDARD*)Msg;
@@ -618,8 +686,12 @@ void ProcessDBMessage(char *Msg)
 
 
 		} break;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region _MSG_DBCNFCharacterLogin
+#endif
 		case _MSG_DBCNFCharacterLogin:
 		{
 										 MSG_CNFCharacterLogin *m = (MSG_CNFCharacterLogin*)Msg;
@@ -1195,8 +1267,12 @@ void ProcessDBMessage(char *Msg)
 
 										 Log(tt, pUser[conn].AccountName, pUser[conn].IP);
 		} break;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region _MSG_DBCharacterLoginFail
+#endif
 		case _MSG_DBCharacterLoginFail:
 		{
 										  MSG_STANDARD *m = (MSG_STANDARD*)Msg;
@@ -1210,8 +1286,12 @@ void ProcessDBMessage(char *Msg)
 										  CrackLog(conn, " CharLoginFail");
 
 		} break;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region _MSG_DBMessageBoxOk
+#endif
 		case _MSG_DBMessageBoxOk:
 		{
 									MSG_MessageBoxOk *m = (MSG_MessageBoxOk*)Msg;
@@ -1222,8 +1302,12 @@ void ProcessDBMessage(char *Msg)
 									pUser[conn].cSock.SendOneMessage((char*)m, sizeof(MSG_MessageBoxOk));
 
 		} break;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region _MSG_DBAlreadyPlaying
+#endif
 		case _MSG_DBAlreadyPlaying:
 		{
 									  MSG_STANDARD *m = (MSG_STANDARD*)Msg;
@@ -1235,8 +1319,12 @@ void ProcessDBMessage(char *Msg)
 									  CloseUser(conn);
 
 		} break;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region _MSG_DBStillPlaying
+#endif
 		case _MSG_DBStillPlaying:
 		{
 									MSG_STANDARD *m = (MSG_STANDARD*)Msg;
@@ -1260,8 +1348,12 @@ void ProcessDBMessage(char *Msg)
 
 			pUser[conn].cSock.SendOneMessage((char*)&sm2, sizeof(MSG_STANDARD));
 		}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region _MSG_DBSavingQuit
+#endif
 		case _MSG_DBSavingQuit:
 		{
 								  MSG_DBSavingQuit *m = (MSG_DBSavingQuit*)Msg;
@@ -1295,8 +1387,12 @@ void ProcessDBMessage(char *Msg)
 
 								  CloseUser(m->ID);
 		} break;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region _MSG_DBCNFAccountLogOut
+#endif
 		case _MSG_DBCNFAccountLogOut:
 		{
 										MSG_STANDARD *m = (MSG_STANDARD*)Msg;
@@ -1309,8 +1405,12 @@ void ProcessDBMessage(char *Msg)
 
 										CloseUser(conn);
 		} break;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region _MSG_DBCNFArchCharacterSucess
+#endif
 		case _MSG_DBCNFArchCharacterSucess:
 		{
 											  MSG_STANDARDPARM *m = (MSG_STANDARDPARM*)Msg;
@@ -1332,16 +1432,24 @@ void ProcessDBMessage(char *Msg)
 											  sprintf(temp, "etc,arch create name:%s slot:%d", pMob[conn].MOB.MobName, m->Parm);
 											  Log(temp, pUser[conn].AccountName, pUser[conn].IP);
 		} break;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region _MSG_DBCNFArchCharacterFail
+#endif
 		case _MSG_DBCNFArchCharacterFail:
 		{
 											pMob[conn].Mode = MOB_USER;
 											SendClientMsg(conn, g_pMessageStringTable[_NN_NoEmptySlot]);
 											break;
 		} break;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region _MSG_DBSendDonate
+#endif
 		case _MSG_DBSendDonate:
 		{
 								  MSG_DBSendDonate *m = (MSG_DBSendDonate*)Msg;
@@ -1377,30 +1485,46 @@ void ProcessDBMessage(char *Msg)
 								  Log(temp, "_web1_", pUser[conn].IP);
 
 		} break;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region _MSG_CNFDBCapsuleInfo
+#endif
 		case _MSG_CNFDBCapsuleInfo:
 		{
 									  pUser[conn].cSock.SendOneMessage((char*)Msg, sizeof(MSG_CNFDBCapsuleInfo));
 		} break;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region _MSG_DBCNFCapsuleCharacterFail
+#endif
 		case _MSG_DBCNFCapsuleCharacterFail:
 		{
 											   SendCarry(conn);
 											   SendClientMsg(conn, g_pMessageStringTable[_NN_NoEmptySlot]);
 											   break;
 		} break;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region _MSG_DBCNFCapsuleCharacterFail2
+#endif
 		case _MSG_DBCNFCapsuleCharacterFail2:
 		{
 												SendCarry(conn);
 												SendClientMsg(conn, g_pMessageStringTable[_NN_CANT_USE_ID]);
 												break;
 		} break;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region _MSG_DBCNFCapsuleSucess
+#endif
 		case _MSG_DBCNFCapsuleSucess:
 		{
 										memset(&pMob[conn].MOB, 0, sizeof(STRUCT_MOB));
@@ -1408,8 +1532,12 @@ void ProcessDBMessage(char *Msg)
 										SaveUser(conn, 1);
 										break;
 		} break;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region _MSG_GrindRankingData
+#endif
 		case _MSG_GrindRankingData:
 		{
 			/*
@@ -1422,16 +1550,24 @@ void ProcessDBMessage(char *Msg)
 				pUser[conn].cSock.SendOneMessage((char*)m, sizeof(MSG_SendExpRanking));
 
 		} break;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region _MSG_DBClientMessage
+#endif
 		case _MSG_DBClientMessage:
 		{
 			MSG_DBClientMessage *m = (MSG_DBClientMessage*)Msg;
 
 			SendClientMsg(conn, m->String);
 		} break;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region _MSG_DBServerSend1
+#endif
 		case _MSG_DBServerSend1:
 		{
 			MSG_STANDARDPARM *m = (MSG_STANDARDPARM*)Msg;
@@ -1441,8 +1577,12 @@ void ProcessDBMessage(char *Msg)
 			pUser[conn].cSock.AddMessage((char*)m, sizeof(MSG_STANDARDPARM));
 			pUser[conn].cSock.SendMessageA();
 		} break;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region _MSG_DBCNFServerChange
+#endif
 		case _MSG_DBCNFServerChange:
 		{
 			MSG_DBCNFServerChange *m = (MSG_DBCNFServerChange*)Msg;
@@ -1450,11 +1590,15 @@ void ProcessDBMessage(char *Msg)
 			pUser[conn].cSock.SendOneMessage((char*)m, sizeof(MSG_DBCNFServerChange));
 			CloseUser(conn);
 		} break;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 		}
 
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 }

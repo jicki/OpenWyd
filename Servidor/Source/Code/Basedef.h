@@ -65,7 +65,9 @@ enum { _Max_Recycle_Bin_ = 10 };
 
 enum { eSpeel_FM_Veneno = 20, eSpeel_TK_Perseguicao = 3, eSpeel_FM_Cancelamento = 32 };
 
+#ifdef _MSC_VER
 #pragma region Defines
+#endif
 
 #define MECANICA_OFFLINE_TEMPO		1200 //3600	= 30min					
 #define SORTEIO_TEMPO				600 // 600 = 5 minutos
@@ -192,7 +194,9 @@ enum { eSpeel_FM_Veneno = 20, eSpeel_TK_Perseguicao = 3, eSpeel_FM_Cancelamento 
 #define		MAX_DBACCOUNT			(MAX_USER * MAX_SERVER) // Max players connected to a single DBSrv at the same time
 #define		MAX_RANK_INDEX			500
 
+#ifdef _MSC_VER
 #pragma region Account related defines
+#endif
 
 #define		ACCOUNTNAME_LENGTH		16		// Max length of the account login
 #define		ACCOUNTPASS_LENGTH		12      // Max length of the account password
@@ -202,7 +206,9 @@ enum { eSpeel_FM_Veneno = 20, eSpeel_TK_Perseguicao = 3, eSpeel_FM_Cancelamento 
 #define		TELEPHONE_LENGTH		16      // Max length of the telephone number of the account owner
 #define		MOB_PER_ACCOUNT			4       // Max number of mobs an account can have
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 #define		MAX_EQUIP				18
 #define		MAX_CARRY				64
@@ -537,8 +543,12 @@ enum { TNQuest_PistRune_Tower_0_ = 4215, TNQuest_PistRune_Tower_1_ = 4216, TNQue
 
 ////////////////////////////////////////////////////////////
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Structures
+#endif
 
 typedef struct
 {
@@ -1219,9 +1229,13 @@ struct STRUCT_RANKING
 	int Clan;
 };
 #pragma pack(pop)
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
+#ifdef _MSC_VER
 #pragma region File Structures
+#endif
 
 struct STRUCT_ACCOUNTFILE
 {
@@ -1340,9 +1354,13 @@ struct STRUCT_BLOCKMAC
 	int Mac[4];
 };
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
+#ifdef _MSC_VER
 #pragma region Messages defines and structures
+#endif
 
 #define _MSG      	short		  Size;			\
 					char		  KeyWord;		\
@@ -2885,9 +2903,13 @@ struct STRUCT_CLIENTPAC
 
 	INT32 Points[2];
 };
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
+#ifdef _MSC_VER
 #pragma region Basedef functions prototypes
+#endif
 
 int  BASE_NeedLog(STRUCT_ITEM *item, int money);
 int  BASE_GetBonusSkillPoint(STRUCT_MOB *mob, STRUCT_MOBExtra *Extra);
@@ -2997,9 +3019,13 @@ void BASE_SetItemDate(STRUCT_ITEM *Item, int day);
 int  BASE_CheckItemDate(STRUCT_ITEM *Item);
 void BASE_CheckFairyDate(STRUCT_ITEM *Item);
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
+#ifdef _MSC_VER
 #pragma region Basedef Externs
+#endif
 
 extern STRUCT_GUILDZONE g_pGuildZone[MAX_GUILDZONE];
 extern STRUCT_RVRWAR g_pRvrWar;
@@ -3569,6 +3595,8 @@ extern unsigned int AccountSaveBuff[MAX_SAVE_BUFF];
 extern unsigned int GuildLevel[MAX_GUILD_LEVEL];
 extern STRUCT_GUILD_HALL GuildHall[MAX_GUILD];
 extern BOOL StartImpost;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 #endif

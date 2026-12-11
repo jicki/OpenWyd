@@ -28,7 +28,9 @@ const char* const CCastleZakum::CASTLE_QUEST_PATH = "../../Common/Settings/Castl
 
 int CastleQuestPosition[MAX_CASTLE_POS][4] =
 {
+#ifdef _MSC_VER
 #pragma region Hidden
+#endif
 	{ 2221, 1270, 2259, 1246 }, //Primeiro bloco
 
 	//Lado Esquerdo da quest
@@ -42,7 +44,9 @@ int CastleQuestPosition[MAX_CASTLE_POS][4] =
 	{ 2273, 1210, 2291, 1232 },
 	{ 2268, 1171, 2287, 1193 },
 	{ 2240, 1171, 2258, 1198 },
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 };
 
 int CastleQuestClear = 0;
@@ -85,7 +89,9 @@ BOOL CCastleZakum::OpenCastleGate(int conn, int gateid, MSG_UpdateItem *m)
 		return TRUE;
 	} 
 
+#ifdef _MSC_VER
 #pragma region Portão de entrada
+#endif
 	if (gatekey == 10)
 	{//Portão principal do castelo zakum onde define qual level será a quest.
 		if (Quest < 0 || Quest >= MAX_CASTLE_QUEST)
@@ -167,14 +173,20 @@ BOOL CCastleZakum::OpenCastleGate(int conn, int gateid, MSG_UpdateItem *m)
 			CastleQuestParty[x] = pMob[Leader].PartyList[x];
 		}
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Portões de dentro
+#endif
 	else if (gatekey >= 11 && gatekey <= 14)
 	{
 		if (Quest != CastleQuestLevel)
 			return TRUE;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	memset(&pMob[conn].MOB.Carry[i], 0, sizeof(STRUCT_ITEM));
 	SendItem(conn, ITEM_PLACE_CARRY, i, &pMob[conn].MOB.Carry[i]);

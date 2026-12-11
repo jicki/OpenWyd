@@ -126,7 +126,9 @@ void Exec_MSG_Buy(int conn, char *pMsg)
 			}
 		}
 	}
+#ifdef _MSC_VER
 #pragma region NPC Bragi
+#endif
 	int Donate = BASE_GetItemAbility(ItemMob, EF_DONATE);
 	int FamePoint = 0;
 	int GuildLevel = 0;
@@ -168,9 +170,13 @@ void Exec_MSG_Buy(int conn, char *pMsg)
 
 		goto DonateBuy;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
+#ifdef _MSC_VER
 #pragma region NPC Territory
+#endif
 	FamePoint = BASE_GetItemAbility(ItemMob, EF_FAME_POINT);
 	GuildLevel = BASE_GetItemAbility(ItemMob, EF_GUILD_LEVEL);
 	GuildIndex = pMob[conn].MOB.Guild;
@@ -224,7 +230,9 @@ void Exec_MSG_Buy(int conn, char *pMsg)
 
 		goto DonateBuy;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 	Price = g_pItemList[itemIndex].Price;
 	Price2 = Price;
 	Village = BASE_GetVillage(pMob[TargetID].TargetX, pMob[TargetID].TargetY);

@@ -46,7 +46,9 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 			return;
 		}
 
+#ifdef _MSC_VER
 #pragma region Nyerds
+#endif
 		if (pMob[target].MOB.Equip[13].sIndex == 769 && g_pRvrWar.Status == 0 && GTorreState == 0 && CastleState == 0)
 		{
 			int sanc = BASE_GetItemSanc(FairySlot);
@@ -85,8 +87,12 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 			SendScore(a_iConn);
 			return;
 		}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Morte nas quests
+#endif
 		//Coveiro
 		if (pMob[a_iConn].TargetX > 2379 && pMob[a_iConn].TargetY > 2076 && pMob[a_iConn].TargetX < 2426 && pMob[a_iConn].TargetY < 2133)
 			pMob[a_iConn].Extra.CheckTimeKersef = 0;
@@ -106,8 +112,12 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 		//Elfos
 		if (pMob[a_iConn].TargetX > 1312 && pMob[a_iConn].TargetY > 4027 && pMob[a_iConn].TargetX < 1348 && pMob[a_iConn].TargetY < 4055)
 			pMob[a_iConn].Extra.CheckTimeKersef = 0;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Pergaminho da Ressurreição
+#endif
 		for (int i = 0; i < pMob[target].MaxCarry; i++)
 		{
 			if (pMob[target].MOB.Carry[i].sIndex == 3463)
@@ -131,15 +141,23 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 				return;
 			}
 		}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Morte na Guerra de Noatum
+#endif
 		if (CastleState > 1 && pMob[target].TargetX == 1046 && pMob[target].TargetY == 1690 && target > 0 && target < MAX_USER)
 		{
 			DoTeleport(target, 1066, 1717);
 			return;
 		}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Morte na Guerra RvR
+#endif
 		if (pMob[target].GenerateIndex == TORRE_RVR_BLUE || pMob[target].GenerateIndex == TORRE_RVR_RED)
 		{
 			if (a_iConn == 29999)
@@ -235,8 +253,12 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 			return;
 		}
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Crias EXP
+#endif
 		if (a_iConn >= MAX_USER && pMob[a_iConn].MOB.Clan == 4 && pMob[a_iConn].MOB.Equip[0].sIndex >= 315 && pMob[a_iConn].MOB.Equip[0].sIndex <= 345 && target > MAX_USER && pMob[target].MOB.Clan != 4)
 		{
 			int summoner = pMob[a_iConn].Summoner;
@@ -293,8 +315,12 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 				}
 			}
 		}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Invocações
+#endif
 
 		MSG_CNFMobKill sm;
 		memset(&sm, 0, sizeof(MSG_CNFMobKill));
@@ -329,8 +355,12 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 
 			a_iConn = Summoner;
 		}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region PLACAR RVR
+#endif
 		if (target < MAX_USER && a_iConn < MAX_USER)
 		{
 			if (pMob[target].TargetX >= AREA_RVR_MINX && pMob[target].TargetX <= AREA_RVR_MAXX &&
@@ -369,15 +399,21 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 				}
 			}
 		}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region PvE
+#endif
 		if (target >= MAX_USER || pMob[target].MOB.BaseScore.Level > MAX_LEVEL + 5)
 		{
 			if (target >= MAX_USER || pMob[target].MOB.BaseScore.Level <= MAX_LEVEL)
 			{
 				if (a_iConn < MAX_USER && pMob[target].MOB.Clan != 4)
 				{
+#ifdef _MSC_VER
 #pragma region Distribuição da EXP
+#endif
 					int MobExp = GetExpApply(pMob[a_iConn].Extra, (int)pMob[target].MOB.Exp, pMob[a_iConn].MOB.CurrentScore.Level, pMob[target].MOB.CurrentScore.Level);
 					int FinalExp = 0;
 
@@ -414,7 +450,9 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 							else
 								party = Leader;
 
+#ifdef _MSC_VER
 #pragma region Pesadelo Arcano
+#endif
 							if (party > 0 && party < MAX_USER && pMob[party].MOB.CurrentScore.Hp > 0 && (tx / 128) == 9 && (pMob[party].TargetX / 128) == 9
 								&& (ty / 128) == 1 && (pMob[party].TargetY / 128) == 1)
 							{
@@ -565,8 +603,12 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 									DBServerSocket.SendOneMessage((char*)&expRankingPacket, sizeof(expRankingPacket));
 								}
 							}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Pesadelo Mistico
+#endif
 							else if (party > 0 && party < MAX_USER && pMob[party].MOB.CurrentScore.Hp > 0 && (tx / 128) == 8 && (pMob[party].TargetX / 128) == 8
 								&& (ty / 128) == 2 && (pMob[party].TargetY / 128) == 2)
 							{
@@ -715,8 +757,12 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 									DBServerSocket.SendOneMessage((char*)&expRankingPacket, sizeof(expRankingPacket));
 								}
 							}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Pesadelo Normal
+#endif
 							else if (party > 0 && party < MAX_USER && pMob[party].MOB.CurrentScore.Hp > 0 && (tx / 128) == 10 && (pMob[party].TargetX / 128) == 10
 								&& (ty / 128) == 2 && (pMob[party].TargetY / 128) == 2)
 							{
@@ -833,8 +879,12 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 									DBServerSocket.SendOneMessage((char*)&expRankingPacket, sizeof(expRankingPacket));
 								}
 							}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Pergaminho da Água Arcano
+#endif
 							else if (party > 0 && party < MAX_USER && pMob[party].MOB.CurrentScore.Hp > 0 && (tx / 128) == 10 && (pMob[party].TargetX / 128) == 10
 								&& (ty / 128) == 27 && (pMob[party].TargetY / 128) == 27)
 							{
@@ -990,8 +1040,12 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 									DBServerSocket.SendOneMessage((char*)&expRankingPacket, sizeof(expRankingPacket));
 								}
 							}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Pergaminho da Água Mistico
+#endif
 							else if (party > 0 && party < MAX_USER && pMob[party].MOB.CurrentScore.Hp > 0 && (tx / 128) == 9 && (pMob[party].TargetX / 128) == 9
 								&& (ty / 128) == 28 && (pMob[party].TargetY / 128) == 28)
 							{
@@ -1144,8 +1198,12 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 									DBServerSocket.SendOneMessage((char*)&expRankingPacket, sizeof(expRankingPacket));
 								}
 							}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Pergaminho da Água Normal
+#endif
 							else if (party > 0 && party < MAX_USER && pMob[party].MOB.CurrentScore.Hp > 0 && (tx / 128) == 8 && (pMob[party].TargetX / 128) == 8
 								&& (ty / 128) == 27 && (pMob[party].TargetY / 128) == 27)
 							{
@@ -1297,7 +1355,9 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 									DBServerSocket.SendOneMessage((char*)&expRankingPacket, sizeof(expRankingPacket));
 								}
 							}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 							else if (party > 0 && party < MAX_USER && pMob[party].MOB.CurrentScore.Hp > 0 && tx >= pMob[party].TargetX - HALFGRIDX
 								&& tx <= pMob[party].TargetX + HALFGRIDX && ty >= pMob[party].TargetY - HALFGRIDY && ty <= pMob[party].TargetY + HALFGRIDY)
@@ -1460,8 +1520,12 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 								}
 							}
 						}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Targets Monstros
+#endif
 						int GenerateIndex = pMob[target].GenerateIndex;
 						//srand(time(NULL));
 						int DieSay = rand() % 4;
@@ -1484,7 +1548,9 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 							if (!PosY)
 								AlvoY = pMob[target].TargetY;
 
+#ifdef _MSC_VER
 #pragma region Kefra
+#endif
 							if (pMob[target].GenerateIndex == KEFRA_BOSS)
 							{
 								if (pMob[a_iConn].MOB.Guild)
@@ -1538,8 +1604,12 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 								sprintf(temp, "etc,kefra killed");
 								Log(temp, pMob[a_iConn].MOB.MobName, 0);
 							}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Portões de Noatum
+#endif
 							if (1 > 0)
 							{
 								int GenerateID = pMob[target].GenerateIndex;
@@ -1582,8 +1652,12 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 								}
 								else
 								{
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Pergaminho da Água (M)
+#endif
 									if (GenerateID >= WATER_M_INITIAL && GenerateID <= WATER_M_INITIAL + 7)
 									{
 										int CurrentNumMob = mNPCGen.pList[GenerateID].CurrentNumMob;
@@ -1668,8 +1742,12 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 											pMob[partyleader].MOB.macroOn = FALSE;*/
 										}
 									}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Pergaminho da Água (N)
+#endif
 									else if (GenerateID >= WATER_N_INITIAL && GenerateID <= WATER_N_INITIAL + 7)
 									{
 										int CurrentNumMob = mNPCGen.pList[GenerateID].CurrentNumMob;
@@ -1749,8 +1827,12 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 											//pMob[partyleader].MOB.macroOn = FALSE;
 										}
 									}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Pergaminho da Água (A)
+#endif
 									else if (GenerateID >= WATER_A_INITIAL && GenerateID <= WATER_A_INITIAL + 7)
 									{
 										int CurrentNumMob = mNPCGen.pList[GenerateID].CurrentNumMob;
@@ -1830,8 +1912,12 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 											pMob[partyleader].MOB.macroOn = FALSE;*/
 										}
 									}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Pesadelos
+#endif
 									else if (GenerateIndex >= NIGHTMARE_M_INITIAL && GenerateIndex <= NIGHTMARE_M_END)
 										GenerateMob(GenerateIndex, 0, 0);//Pesa M
 
@@ -1840,9 +1926,13 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 
 									else if (GenerateIndex >= NIGHTMARE_A_INITIAL && GenerateIndex <= NIGHTMARE_A_END)
 										GenerateMob(GenerateIndex, 0, 0);//Pesa A
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
+#ifdef _MSC_VER
 #pragma region Sombra Negra
+#endif
 									//Boss
 									else if (GenerateID == bSombraNegra.Boss.ID)
 									{
@@ -1853,9 +1943,13 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 									{
 										guardianKilled();
 									}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
+#ifdef _MSC_VER
 #pragma region Boss Camp
+#endif
 									for (size_t i = 0; i < MAX_BOSS_CAMP; i++)
 									{
 										//Boss
@@ -1871,9 +1965,13 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 
 									}
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
+#ifdef _MSC_VER
 #pragma region Carta de Duelo (M)							
+#endif
 									if (GenerateID >= SECRET_ROOM_M_SALA1_MOB_1 && GenerateID <= SECRET_ROOM_M_SALA1_MOB_2)
 									{
 										int CurrentNumMob = mNPCGen.pList[SECRET_ROOM_M_SALA1_MOB_1].CurrentNumMob;
@@ -1960,8 +2058,12 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 											CartaSala = 4;
 										}
 									}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Carta de Duelo (N)
+#endif
 									else if (GenerateID >= SECRET_ROOM_N_SALA1_MOB_1 && GenerateID <= SECRET_ROOM_N_SALA1_MOB_2)
 									{
 										int CurrentNumMob = mNPCGen.pList[SECRET_ROOM_N_SALA1_MOB_1].CurrentNumMob;
@@ -2048,8 +2150,12 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 											CartaSala = 4;
 										}
 									}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Carta de Duelo (A)
+#endif
 									else if (GenerateID >= SECRET_ROOM_A_SALA1_MOB_1 && GenerateID <= SECRET_ROOM_A_SALA1_MOB_2)
 									{
 										int CurrentNumMob = mNPCGen.pList[SECRET_ROOM_A_SALA1_MOB_1].CurrentNumMob;
@@ -2136,9 +2242,15 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 											CartaSala = 4;
 										}
 									}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Pista de Runas
+#endif
+#ifdef _MSC_VER
 #pragma region Pista +0 Lich_Crunt
+#endif
 									else if (GenerateID == RUNEQUEST_LV0_LICH1 || GenerateID == RUNEQUEST_LV0_LICH2)
 									{
 										//srand(time(NULL));
@@ -2217,8 +2329,12 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 											GenerateMob(RUNEQUEST_LV0_LICH2, 0, 0);
 										}
 									}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Pista +1 Torre
+#endif
 									else if (GenerateID == RUNEQUEST_LV1_TORRE1 || GenerateID == RUNEQUEST_LV1_TORRE2 || GenerateID == RUNEQUEST_LV1_TORRE3)
 									{
 										int party = GenerateID - RUNEQUEST_LV1_TORRE1;
@@ -2244,8 +2360,12 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 
 										//if ((Pista[1].Party[0].MobCount || Pista[1].Party[1].MobCount || Pista[1].Party[2].MobCount) <= 0)
 									}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Pista +2 Amon
+#endif
 									else if (GenerateID == RUNEQUEST_LV2_MOB_BOSS)
 									{
 										int partyleader = pMob[a_iConn].Leader;
@@ -2289,16 +2409,24 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 										sprintf(temp, "etc,questRune +2 complete leader:%s", pMob[partyleader].MOB.MobName);
 										Log(temp, "-system", 0);
 									}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Pista +3 Sulrang
+#endif
 									else if (GenerateID >= RUNEQUEST_LV3_MOB_SULRANG_INITIAL && GenerateID <= RUNEQUEST_LV3_MOB_SULRANG_END && Pista[3].Party[0].LeaderID != 0 && Pista[3].Party[0].MobCount == 0)
 									{
 										Pista[3].Party[0].MobCount = 1;
 										//srand(time(NULL));
 										GenerateMob(RUNEQUEST_LV3_MOB_BOSS_INITIAL + rand() % 7, 0, 0);
 									}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Pista +4 Labirinto
+#endif
 									else if (GenerateID >= RUNEQUEST_LV4_MOB_INITIAL && GenerateID <= RUNEQUEST_LV4_MOB_END && mNPCGen.pList[GenerateID].CurrentNumMob == 1)
 									{
 										int leader = pMob[a_iConn].Leader;
@@ -2410,8 +2538,12 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 										sprintf(temp, "etc,questRune +4 complete leader:%s", pMob[partyleader].MOB.MobName);
 										Log(temp, "-system", 0);
 									}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Pista +5 Balrog
+#endif
 									else if (GenerateID == RUNEQUEST_LV5_MOB_BOSS)
 									{
 										Pista[5].Party[0].MobCount = 1;
@@ -2456,8 +2588,12 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 										sprintf(temp, "etc,questRune +5 complete leader:%s", pMob[partyleader].MOB.MobName);
 										Log(temp, "-system", 0);
 									}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Pista +6 Coelho
+#endif
 									else if (GenerateID >= RUNEQUEST_LV6_MOB_INITIAL && GenerateID <= RUNEQUEST_LV6_MOB_END)
 									{
 										if (Pista[6].MobsLeft >= 100) return;
@@ -2502,17 +2638,29 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 										sprintf(temp, "etc,questRune +6 complete leader:%s", pMob[partyleader].MOB.MobName);
 										Log(temp, "-system", 0);
 									}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
+#ifdef _MSC_VER
 #pragma region Pista +1 - Lugefer_Inf
+#endif
 									else if (GenerateID >= RUNEQUEST_LV1_MOB_INITIAL && GenerateID <= RUNEQUEST_LV1_MOB_END)
 										GenerateMob(GenerateID, 0, 0);
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Pista +2 - Amon_Inf
+#endif
 									else if (GenerateID >= RUNEQUEST_LV2_MOB_INITIAL && GenerateID <= RUNEQUEST_LV2_MOB_END)
 										GenerateMob(GenerateID, 0, 0);
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Pista +3 - Kalintz_Mago
+#endif
 									else if (GenerateID >= RUNEQUEST_LV3_MOB_BOSS_INITIAL && GenerateID <= RUNEQUEST_LV3_MOB_BOSS_END && Pista[3].Party[0].LeaderID != 0 && Pista[3].Party[0].MobCount != 0)
 									{
 										//srand(time(NULL));
@@ -2534,13 +2682,21 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 										else if (partyleader == Pista[3].Party[2].LeaderID)
 											Pista[3].Party[2].MobCount++;
 									}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Kefra - Mago_Negro
+#endif
 									else if (GenerateIndex >= KEFRA_MOB_INITIAL && GenerateIndex <= KEFRA_MOB_END && KefraLive == 0)
 										GenerateMob(GenerateIndex, 0, 0);
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
+#ifdef _MSC_VER
 #pragma region Invasão Armia
+#endif
 										for (size_t i = 0; i < INVADE_ARMIA.ID.size(); i++)
 										{
 											if (GenerateIndex == INVADE_ARMIA.ID[i])
@@ -2562,15 +2718,25 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 
 										if (GenerateIndex == INVADE_ARMIA.IDBoss)
 											InvadeArmiaBossKilled(GenerateIndex);
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
+#ifdef _MSC_VER
 #pragma region FamPoint Count
+#endif
 										FamePointBoss(a_iConn, GenerateIndex);
 										FamePointMob(a_iConn, GenerateIndex);
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Coliseu (N)
+#endif
 									if (GenerateID >= 4623 && GenerateID <= 4634)
 									{
 										STRUCT_ITEM item;
@@ -2595,7 +2761,9 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 											PutItem(a_iConn, &item);
 										}
 									}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 									else if (GenerateID == 5 || GenerateID == 6 || GenerateID == 7)
 									{
@@ -2619,7 +2787,9 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 											//CreateItem(AlvoX, AlvoY, &item, rand() % 4, 1);
 										}
 									}
+#ifdef _MSC_VER
 #pragma region Calabouço Zumbi
+#endif
 									else if (GenerateID >= 4566 && GenerateID <= 4618)
 									{
 										g_calabouco.Left--;
@@ -2660,8 +2830,12 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 											}
 										}
 									}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Lan House N - Boss
+#endif
 
 									if ((!strcmp(pMob[target].MOB.MobName, "AranhaAmald")) || (!strcmp(pMob[target].MOB.MobName, "GargulaAmald"))
 										|| (!strcmp(pMob[target].MOB.MobName, "HorizonAmald")) || (!strcmp(pMob[target].MOB.MobName, "MorlockAmald")))
@@ -2720,7 +2894,9 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 
 										PutItem(a_iConn, &Item);
 									}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 									CCastleZakum::MobKilled(target, a_iConn, PosX, PosY);
 									// CEncampment::MobKilled(target, a_iConn, PosX, PosY);
@@ -2742,7 +2918,9 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 										SendNoticeArea(g_pMessageStringTable[_NN_King2_Killed], 1676, 1816, 1776, 1892);
 									}
 
+#ifdef _MSC_VER
 #pragma region Quest Diaria 
+#endif
 									if (pUser[a_iConn].QuestAtiva != 0)
 									{
 										char msg[126];
@@ -2858,12 +3036,18 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 											}
 										}
 									}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 								}
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Drop Gold
+#endif
 								int MobCoin = pMob[target].MOB.Coin;
 								int UNKGOLD = 18;
 
@@ -2897,8 +3081,12 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 										SendMsgExp(a_iConn, temp, TNColor::Yellow, false);
 									}
 								}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Drop Evento em todos os mobs
+#endif
 								//srand(time(NULL));
 								if (evOn && evStartIndex && evEndIndex && evItem && evRate && evCurrentIndex < evEndIndex && rand() % evRate == 0)
 								{
@@ -2931,8 +3119,12 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 									DrawConfig(1);
 								}
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Drop comum
+#endif
 								int target_level = pMob[target].MOB.CurrentScore.Level;
 
 								for (int i = 0; i < MAX_CARRY; i++)
@@ -3196,8 +3388,12 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 										}
 									}
 								}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Quest Amuleto mistico
+#endif
 								//srand(time(NULL));
 								if (a_iConn < MAX_USER && (pMob[target].MOB.Equip[0].sIndex == 239 || pMob[target].MOB.Equip[0].sIndex == 241) && !(rand() % 20))
 								{
@@ -3207,7 +3403,9 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 										pMob[a_iConn].Extra.QuestInfo.Mortal.TerraMistica = 2;
 									}
 								}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 								DeleteMob(target, 1);
 
 								WarOfTower::KilledTower(target, a_iConn, 0, 0);
@@ -3239,8 +3437,12 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 				SendScore(target);
 			}
 		}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region PvP
+#endif
 		else
 		{
 			int tlevel = pMob[target].MOB.BaseScore.Level;
@@ -3248,7 +3450,9 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 			if (tlevel < 0 || tlevel > MAX_LEVEL)
 				return;
 
+#ifdef _MSC_VER
 #pragma region Lose EXP
+#endif
 			unsigned int curexp = (unsigned int)(pMob[target].Extra.ClassMaster == MORTAL || pMob[target].Extra.ClassMaster == ARCH ? g_pNextLevel[tlevel] : g_pNextLevel_2[tlevel]);
 			unsigned int nextexp = (unsigned int)(pMob[target].Extra.ClassMaster == MORTAL || pMob[target].Extra.ClassMaster == ARCH ? g_pNextLevel[tlevel + 1] : g_pNextLevel_2[tlevel + 1]);
 			unsigned int alphaexp = (nextexp - curexp);
@@ -3291,7 +3495,9 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 				deltaexp = 0;
 			if (deltaexp > 150000)
 				deltaexp = 150000;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 			WarOfTower::KilledTower(target, a_iConn, 0, 0);
 
@@ -3314,7 +3520,9 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 			int killed_x = pMob[target].TargetX / 128;
 			int killed_y = pMob[target].TargetY / 128;
 
+#ifdef _MSC_VER
 #pragma region Perca de CP em War
+#endif
 			if (a_iConn < MAX_USER)
 			{
 				if (TESTSERVER)
@@ -3347,7 +3555,9 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 				if (StartAltarKing)
 					AtWar = 1;
 			}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 			GridMulticast(pMob[target].TargetX, pMob[target].TargetY, (MSG_STANDARD*)&sm, 0);
 
@@ -3438,7 +3648,9 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 					}
 
 				}
+#ifdef _MSC_VER
 #pragma region Perca de CP
+#endif
 				else
 				{
 					int ZoneUnk = 0;
@@ -3472,7 +3684,9 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 							SendClientMsg(a_iConn, temp);
 						}
 
+#ifdef _MSC_VER
 #pragma region  Perca de itens, cp negativo
+#endif
 						if (killed_pkpoint <= 60)
 						{
 							int killed_loseitem = (75 - killed_pkpoint) / 10;
@@ -3588,10 +3802,14 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 								}
 							}
 						}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 					}
 				}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 				GetCreateMob(a_iConn, &sCreateMob);
 				GridMulticast(pMob[a_iConn].TargetX, pMob[a_iConn].TargetY, (MSG_STANDARD*)&sCreateMob, 0);
 
@@ -3615,7 +3833,9 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 				Log(temp, "-system", 0);
 			}
 
+#ifdef _MSC_VER
 #pragma region  HP Monstros
+#endif
 			if (pMob[target].MOB.Equip[13].sIndex == 753 || pMob[target].MOB.Equip[13].sIndex == 1726)//10X HP MOB  - 20X HP MOB
 			{
 				int sanc = BASE_GetItemSanc(&pMob[target].MOB.Equip[13]);
@@ -3637,8 +3857,12 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 
 				SendItem(target, ITEM_PLACE_EQUIP, 13, &pMob[target].MOB.Equip[13]);
 			}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region  Limpar invocações
+#endif
 			if (pMob[target].MOB.Class == 2)
 			{
 				int IsLeader = pMob[target].Leader;
@@ -3665,9 +3889,13 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 					}
 				}
 			}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 		}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 	}
 	catch (const std::exception& e)
 	{

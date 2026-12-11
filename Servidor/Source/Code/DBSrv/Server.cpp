@@ -472,7 +472,9 @@ void ReadFilterName()
 }
 
 int ReadBaseMob() {
+#ifdef _MSC_VER
 #pragma region Load Base Characters
+#endif
 
 	int handle = -1;
 	memset(g_MobBase, 0, sizeof(STRUCT_MOB));
@@ -577,7 +579,9 @@ int ReadBaseMob() {
 	g_pBaseSet[2].BaseScore = g_pBaseSet[2].CurrentScore;
 	g_pBaseSet[3].BaseScore = g_pBaseSet[3].CurrentScore;*/
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 	return TRUE;
 };
@@ -2133,9 +2137,13 @@ void ProcessSecTimer()
 
 	if (SecCounter % 300 == 0)
 	{
+#ifdef _MSC_VER
 #pragma region Gerador de Ranking
+#endif
 		rankingSystem.loadRanking();
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 	}
 	struct tm when;
 	time_t now;

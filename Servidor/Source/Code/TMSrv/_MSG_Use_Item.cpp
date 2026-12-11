@@ -78,7 +78,9 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 	int Vol = BASE_GetItemAbility(item, EF_VOLATILE);
 	int amount = BASE_GetItemAmount(item);
 
+#ifdef _MSC_VER
 #pragma region >> Pot HP / MP
+#endif
 	if (Vol == 1)
 	{
 
@@ -138,8 +140,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		return;
 	}
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Poeira de Lactolerium / Oriharucon
+#endif
 	if (Vol == 4 || Vol == 5)
 	{
 		STRUCT_ITEM *dest = GetItemPointer(&pMob[a_iConn].MOB, pUser[a_iConn].Cargo, m->DestType, m->DestPos);
@@ -220,7 +226,9 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 			pUser[a_iConn].UseItemTime = GetTickCount();
 			*/
 
+#ifdef _MSC_VER
 #pragma region >> Refinar item Selado no inventário
+#endif
 			if (itemtype == 5)
 			{
 				if (sanc >= 9)
@@ -331,7 +339,9 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 			SendClientMsg(a_iConn, g_pMessageStringTable[_NN_Only_To_Equips]);
 			SendItem(a_iConn, m->SourType, m->SourPos, item);
 			return;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 		}
 
 		if (m->DestType == ITEM_PLACE_EQUIP && m->DestPos == 0 || m->DestType || m->DestPos > 11 && m->DestPos < 15 && dest->sIndex != 753 && dest->sIndex != 769 && dest->sIndex != 1726 && dest->sIndex != 3397 && dest->sIndex != 3398 && dest->sIndex != 3399
@@ -379,7 +389,9 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 			SendItem(a_iConn, m->SourType, m->SourPos, item);
 			return;
 		}
+#ifdef _MSC_VER
 #pragma region >> Block PL Tinturas
+#endif
 		if (dest->sIndex >= 3397 && dest->sIndex <= 3406 && Vol == 5)
 		{
 			if (sanc >= 0)
@@ -389,8 +401,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 				return;
 			}
 		}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Refinar item celestial / HC
+#endif
 		if (itemtype == 3)
 		{
 			if (sanc >= REF_15)
@@ -519,8 +535,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 			return;
 		}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Pedras Arch
+#endif
 		if (dest->sIndex >= 1752 && dest->sIndex <= 1759)
 		{
 			int _rd = rand() % 115;
@@ -721,8 +741,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 			return;
 		}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Tinturas
+#endif
 		if (dest->sIndex >= 3397 && dest->sIndex <= 3406 && Vol == 4)
 		{
 			int _rd = rand() % 115;
@@ -839,8 +863,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 			return;
 		}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Refinar brincos +10+
+#endif
 		if (sanc >= 9 && sanc <= REF_14 && Vol == 5 && m->DestPos == 8 && g_pItemList[dest->sIndex].nPos == 256)
 		{
 			int RateSucess = 15;
@@ -949,7 +977,9 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 			}
 			return;
 		}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 		if (sanc == 9 || sanc >= REF_11 || sanc < 0 || sanc >= 9 && dest->sIndex == 769)
 		{
@@ -1206,8 +1236,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		return;
 	}
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Pilula do Poder Mágico
+#endif
 	if (Vol == 6)
 	{
 		if (pMob[a_iConn].Extra.QuestInfo.Mortal.PilulaOrc)
@@ -1230,8 +1264,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		MyLog(LogType::Itens, pMob[a_iConn].MOB.MobName, temp, 0, pUser[a_iConn].IP);
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Olho Crescente
+#endif
 	if (Vol == 8)
 	{
 		if (pMob[a_iConn].Extra.ClassMaster != MORTAL)
@@ -1267,8 +1305,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		MyLog(LogType::Itens, pMob[a_iConn].MOB.MobName, temp, 0, pUser[a_iConn].IP);
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Spinner/Beril/Tectita/Adamantita
+#endif
 	if (Vol == 9)
 	{
 		STRUCT_ITEM *dest = GetItemPointer(&pMob[a_iConn].MOB, pUser[a_iConn].Cargo, m->DestType, m->DestPos);
@@ -1385,8 +1427,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 			SendItem(a_iConn, m->SourType, m->SourPos, item);
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Pergaminho do Retorno
+#endif
 	if (Vol == 11)
 	{
 		DoRecall(a_iConn);
@@ -1400,8 +1446,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		MyLog(LogType::Itens, "%s useitem,recall", pMob[a_iConn].MOB.MobName, 0, pUser[a_iConn].IP);
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Pergaminho do Portal
+#endif
 	if (Vol == 13)
 	{
 		if ((pMob[a_iConn].MOB.SPX / 128) == 9 && (pMob[a_iConn].MOB.SPY / 128) == 1 || (pMob[a_iConn].MOB.SPX / 128) == 8 && (pMob[a_iConn].MOB.SPY / 128) == 2)
@@ -1433,8 +1483,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Pedidos de caça
+#endif
 	if (Vol == 195)
 	{
 		std::vector<short> nItens = {3432,3433,3434,3435,3436,3437};
@@ -1469,9 +1523,13 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		MyLog(LogType::Itens, pMob[a_iConn].MOB.MobName, temp, 0, pUser[a_iConn].IP);
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
+#ifdef _MSC_VER
 #pragma region >> Entrada do Território
+#endif
 	if (Vol == 188)
 	{
 		if (pMob[a_iConn].QuizError >= MAX_QUIZ_ERROR)
@@ -1523,7 +1581,9 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 #pragma >> Moedas Eternal Points
 	if (Vol == 189)
@@ -1569,8 +1629,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 			
 		}
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Pergaminho da Água N
+#endif
 	if (Vol >= 131 && Vol <= 140)
 	{
 		int TargetX = pMob[a_iConn].TargetX;
@@ -1674,8 +1738,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Pergaminho da Água M
+#endif
 	if (Vol >= 21 && Vol <= 30)
 	{
 		int TargetX = pMob[a_iConn].TargetX;
@@ -1776,8 +1844,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Pergaminho da Água A
+#endif
 	if (Vol >= 161 && Vol <= 170)
 	{
 		int TargetX = pMob[a_iConn].TargetX;
@@ -1878,8 +1950,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Pesadelo N
+#endif
 	if (Vol == 173)
 	{
 		int TargetX = pMob[a_iConn].TargetX;
@@ -1970,8 +2046,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Pesadelo M
+#endif
 	if (Vol == 174)
 	{
 		int TargetX = pMob[a_iConn].TargetX;
@@ -2068,8 +2148,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Pesadelo A
+#endif
 	if (Vol == 175)
 	{
 		int TargetX = pMob[a_iConn].TargetX;
@@ -2200,8 +2284,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Gema Estelar
+#endif
 	if (Vol == 12)
 	{
 		unsigned char map_att = GetAttribute(pMob[a_iConn].TargetX, pMob[a_iConn].TargetY);
@@ -2315,8 +2403,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		SendClientMsg(a_iConn, g_pMessageStringTable[_NN_Set_Warp]);
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Gema de Diamante
+#endif
 	if (Vol == 180)
 	{
 		STRUCT_ITEM *dest = GetItemPointer(&pMob[a_iConn].MOB, pUser[a_iConn].Cargo, m->DestType, m->DestPos);
@@ -2392,8 +2484,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Gema de Esmeralda
+#endif
 	if (Vol == 181)
 	{
 		STRUCT_ITEM *dest = GetItemPointer(&pMob[a_iConn].MOB, pUser[a_iConn].Cargo, m->DestType, m->DestPos);
@@ -2468,8 +2564,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Gema de Coral
+#endif
 	if (Vol == 182)
 	{
 		STRUCT_ITEM *dest = GetItemPointer(&pMob[a_iConn].MOB, pUser[a_iConn].Cargo, m->DestType, m->DestPos);
@@ -2544,8 +2644,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Gema de Garnet
+#endif
 	if (Vol == 183)
 	{
 		STRUCT_ITEM *dest = GetItemPointer(&pMob[a_iConn].MOB, pUser[a_iConn].Cargo, m->DestType, m->DestPos);
@@ -2620,8 +2724,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Selo das Almas
+#endif
 	if (Vol == 206)
 	{
 		if (item->stEffect[0].cEffect == 0)
@@ -2655,8 +2763,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Rações
+#endif
 	if (Vol == 15)
 	{
 		if (m->DestType || m->DestPos != 14)
@@ -2753,8 +2865,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		MyLog(LogType::Itens, pMob[a_iConn].MOB.MobName, temp, 0, pUser[a_iConn].IP);
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Âmagos
+#endif
 	if (Vol == 16)
 	{
 		char temp2[4096];
@@ -2900,8 +3016,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Acelerador de Nascimento
+#endif
 	if (item->sIndex == 3438)
 	{
 		STRUCT_ITEM *dest = GetItemPointer(&pMob[a_iConn].MOB, pUser[a_iConn].Cargo, m->DestType, m->DestPos);
@@ -2945,8 +3065,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		SendClientMsg(a_iConn, "Processo concluido com sucesso.");
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Retornar Cavalo
+#endif
 	if (item->sIndex == 3453)
 	{
 		int mountIndex = pMob[a_iConn].MOB.Equip[14].sIndex;
@@ -3011,8 +3135,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		MyLog(LogType::Itens, pMob[a_iConn].MOB.MobName, temp, 0, pUser[a_iConn].IP);
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Catalizadores
+#endif
 	if (Vol == 94)
 	{
 		STRUCT_ITEM *dest = GetItemPointer(&pMob[a_iConn].MOB, pUser[a_iConn].Cargo, m->DestType, m->DestPos);
@@ -3107,8 +3235,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion	
+#endif
+#ifdef _MSC_VER
 #pragma region >> Restauradores
+#endif
 	if (Vol == 93)
 	{
 		STRUCT_ITEM *dest = GetItemPointer(&pMob[a_iConn].MOB, pUser[a_iConn].Cargo, m->DestType, m->DestPos);
@@ -3194,8 +3326,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Divina 7 15 30 Dias
+#endif
 	if (item->sIndex >= 3379 && item->sIndex <= 3381)
 	{
 		time(&pMob[a_iConn].Extra.DivineEnd);
@@ -3265,8 +3401,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		MyLog(LogType::Itens, pMob[a_iConn].MOB.MobName, temp, 0, pUser[a_iConn].IP);
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Poção Vigor & Saúde
+#endif
 	if (Vol == 58)
 	{
 		int sAffect = GetEmptyAffect(a_iConn, 35);
@@ -3360,9 +3500,13 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		sprintf(temp, "useitem,item vigor type: %d", item->sIndex);
 		MyLog(LogType::Itens, pMob[a_iConn].MOB.MobName, temp, 0, pUser[a_iConn].IP);
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
+#ifdef _MSC_VER
 #pragma region >> Marmita 24h 3d 7d
+#endif
 	if (Vol == 60)
 	{
 		int sAffect = GetEmptyAffect(a_iConn, MOUNT_PROTECT_TYPE);
@@ -3422,9 +3566,13 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		sprintf(temp, "useitem,item marmita type: %d", item->sIndex);
 		MyLog(LogType::Itens, pMob[a_iConn].MOB.MobName, temp, 0, pUser[a_iConn].IP);
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
+#ifdef _MSC_VER
 #pragma region >> Poção Kappa
+#endif
 	if (Vol == 10 || Vol == 55 || Vol == 200 || Vol == 201 || Vol == 56 || Vol == 52 || Vol == 53 || Vol == 57 || Vol == 202)
 	{
 		int value = 0;
@@ -3553,8 +3701,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		MyLog(LogType::Itens, pMob[a_iConn].MOB.MobName, temp, 0, pUser[a_iConn].IP);
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Elixir Qetsiyah
+#endif
 	if (item->sIndex == 5548)
 	{
 		int sAffect = GetEmptyAffect(a_iConn, 51);
@@ -3584,8 +3736,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		MyLog(LogType::Itens, pMob[a_iConn].MOB.MobName, temp, 0, pUser[a_iConn].IP);
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Remédio da Coragem
+#endif
 	if (item->sIndex == 4046 || item->sIndex == 646)
 	{
 		int sAffect = GetEmptyAffect(a_iConn, 30);
@@ -3618,8 +3774,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		MyLog(LogType::Itens, pMob[a_iConn].MOB.MobName, temp, 0, pUser[a_iConn].IP);
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Elixir da Coragem
+#endif
 	if (Vol == 230 && (item->sIndex == 647 || item->sIndex == 3378))
 	{
 		int sAffect = GetEmptyAffect(a_iConn, 30);
@@ -3652,8 +3812,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		MyLog(LogType::Itens, pMob[a_iConn].MOB.MobName, temp, 0, pUser[a_iConn].IP);
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Frango Assado
+#endif
 	if (Vol == 63 || Vol == 64)
 	{
 		int sAffect = GetEmptyAffect(a_iConn, 30);
@@ -3687,8 +3851,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Baú Exp
+#endif
 	if (item->sIndex == 4140 || item->sIndex == 4144)
 	{
 		int sAffect = GetEmptyAffect(a_iConn, 39);
@@ -3729,8 +3897,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Jóias PvP
+#endif
 	if (Vol == 242)
 	{
 		int sAffect = GetEmptyAffect(a_iConn, 8);
@@ -3792,7 +3964,9 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		MyLog(LogType::Itens, pMob[a_iConn].MOB.MobName, temp, 0, pUser[a_iConn].IP);
 		return;
 	}
+#ifdef _MSC_VER
 #pragma region >> Armazenagem - Recuperação
+#endif
 	if (Vol == 243)
 	{
 		if (item->sIndex == 3203)
@@ -3847,10 +4021,16 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		MyLog(LogType::Itens, pMob[a_iConn].MOB.MobName, temp, 0, pUser[a_iConn].IP);
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
+#ifdef _MSC_VER
 #pragma region >> Itens Click Direito
+#endif
 	if (Vol == 210)
 	{
 		switch (item->sIndex)
@@ -3885,8 +4065,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		}
 		
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Contratos do reino
+#endif
 	if (Vol >= 41 && Vol < 50)
 	{
 		int Evock = Vol - 41;
@@ -3925,17 +4109,25 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		return;
 	}
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
+#ifdef _MSC_VER
 #pragma region >> Itens Entrada Quests
+#endif
 	if (Vol == 184)
 	{
 		if (item->sIndex >= VELA && item->sIndex <= EMBLEMA_GUARDA)
 			itemEnterQuest(m, item, a_iConn);
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
+#ifdef _MSC_VER
 #pragma region >> Itens de quests
+#endif
 	if (Vol == 191)
 	{
 		if (pMob[a_iConn].Extra.ClassMaster != MORTAL)
@@ -3967,13 +4159,17 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		pMob[a_iConn].MOB.Coin += CReadFiles::QuestCoin[thisQuest];
 		pMob[a_iConn].MOB.Exp += QuestExp;
 
+#ifdef _MSC_VER
 #pragma region Log de Experiência diário
+#endif
 		if (when.tm_yday != pMob[a_iConn].Extra.DayLog.YearDay)
 			pMob[a_iConn].Extra.DayLog.Exp = 0;
 
 		pMob[a_iConn].Extra.DayLog.YearDay = when.tm_yday;
 		pMob[a_iConn].Extra.DayLog.Exp += QuestExp;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 		if (pMob[a_iConn].MOB.Coin > 2000000000)
 			pMob[a_iConn].MOB.Coin = 2000000000;
@@ -4017,13 +4213,17 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 			SendMsgExp(partyleader, temp, TNColor::Default, false);
 
 
+#ifdef _MSC_VER
 #pragma region Log de Experiência diário
+#endif
 			if (when.tm_yday != pMob[partyleader].Extra.DayLog.YearDay)
 				pMob[partyleader].Extra.DayLog.Exp = 0;
 
 			pMob[partyleader].Extra.DayLog.YearDay = when.tm_yday;
 			pMob[partyleader].Extra.DayLog.Exp += QuestExpParty;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 			SendEmotion(partyleader, 14, 3);
 
@@ -4060,13 +4260,17 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 			{
 				pMob[partymember].MOB.Exp += QuestExpParty;
 
+#ifdef _MSC_VER
 #pragma region Log de Experiência diário
+#endif
 				if (when.tm_yday != pMob[partymember].Extra.DayLog.YearDay)
 					pMob[partymember].Extra.DayLog.Exp = 0;
 
 				pMob[partymember].Extra.DayLog.YearDay = when.tm_yday;
 				pMob[partymember].Extra.DayLog.Exp += QuestExpParty;
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 				sprintf(temp, g_pMessageStringTable[_NS_GETEXP], QuestExpParty);
 				SendMsgExp(partymember, temp, TNColor::Default, false);
@@ -4104,8 +4308,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		SendItem(a_iConn, m->SourType, m->SourPos, item);
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Molar do Gargula
+#endif
 	if (Vol == 194)
 	{
 		if (pMob[a_iConn].Extra.ClassMaster != MORTAL)
@@ -4159,8 +4367,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Cristal - Elime / Sylphed / Thelion / Noas
+#endif
 	if (Vol == 187)
 	{
 		if (pMob[a_iConn].Extra.ClassMaster != ARCH)
@@ -4255,8 +4467,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Barra de Prata
+#endif
 	if (Vol == 185)
 	{
 		int gold = 0;
@@ -4303,8 +4519,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Bolsa do Andarilho
+#endif
 	if (item->sIndex == 3467)
 	{
 		if (pMob[a_iConn].MOB.Carry[60].sIndex == 3467 && pMob[a_iConn].MOB.Carry[61].sIndex == 3467)
@@ -4347,8 +4567,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Extração Elmo
+#endif
 	if (item->sIndex == 3021)
 	{
 		int Extra = BASE_GetItemAbility(item, EF_ITEMLEVEL);
@@ -4418,8 +4642,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		}
 	}
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Extração Peito
+#endif
 	if (item->sIndex == 3022)
 	{
 		int Extra = BASE_GetItemAbility(item, EF_ITEMLEVEL);
@@ -4482,8 +4710,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 			return;
 		}
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Extração Calça
+#endif
 	if (item->sIndex == 3023)
 	{
 		int Extra = BASE_GetItemAbility(item, EF_ITEMLEVEL);
@@ -4545,8 +4777,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 			return;
 		}
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Extração Luva
+#endif
 	if (item->sIndex == 3024)
 	{
 		int Extra = BASE_GetItemAbility(item, EF_ITEMLEVEL);
@@ -4609,8 +4845,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 			return;
 		}
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Extração Bota
+#endif
 	if (item->sIndex == 3025)
 	{
 		int Extra = BASE_GetItemAbility(item, EF_ITEMLEVEL);
@@ -4679,9 +4919,13 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 			return;
 		}
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
+#ifdef _MSC_VER
 #pragma region Extração Arma
+#endif
 	if (item->sIndex == 3026)
 	{
 		int Extra = BASE_GetItemAbility(item, EF_ITEMLEVEL);
@@ -4746,7 +4990,9 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		
 		return;
 	}
+#ifdef _MSC_VER
 #pragma region >> Barra Mytril (Dano)
+#endif
 	if (Vol == 235)
 	{
 		STRUCT_ITEM *dest = GetItemPointer(&pMob[a_iConn].MOB, pUser[a_iConn].Cargo, m->DestType, m->DestPos);
@@ -4884,8 +5130,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Barra Mytril (Magia)
+#endif
 	if (Vol == 236)
 	{
 		STRUCT_ITEM *dest = GetItemPointer(&pMob[a_iConn].MOB, pUser[a_iConn].Cargo, m->DestType, m->DestPos);
@@ -5024,8 +5274,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Barra Mytril (Defesa)
+#endif
 	if (Vol == 237)
 	{
 		STRUCT_ITEM *dest = GetItemPointer(&pMob[a_iConn].MOB, pUser[a_iConn].Cargo, m->DestType, m->DestPos);
@@ -5167,8 +5421,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Barra Mytril (Crítico)
+#endif
 	if (Vol == 238)
 	{
 		STRUCT_ITEM *dest = GetItemPointer(&pMob[a_iConn].MOB, pUser[a_iConn].Cargo, m->DestType, m->DestPos);
@@ -5332,8 +5590,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Replation Normal
+#endif
 	if (item->sIndex >= 4016 && item->sIndex <= 4020)
 	{
 		STRUCT_ITEM *dest = GetItemPointer(&pMob[a_iConn].MOB, pUser[a_iConn].Cargo, m->DestType, m->DestPos);
@@ -5395,8 +5657,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Replation Premium
+#endif
 	if (item->sIndex >= 4021 && item->sIndex <= 4025)
 	{
 		STRUCT_ITEM *dest = GetItemPointer(&pMob[a_iConn].MOB, pUser[a_iConn].Cargo, m->DestType, m->DestPos);
@@ -5458,8 +5724,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Flash Prateado
+#endif
 	if (item->sIndex == 3451)
 	{
 		if (pMob[a_iConn].MOB.Equip[13].sIndex == NULL)
@@ -5489,8 +5759,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 			memset(item, 0, sizeof(STRUCT_ITEM));
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Flash Dourado
+#endif
 	if (item->sIndex == 3452)
 	{
 		if (pMob[a_iConn].MOB.Equip[13].sIndex == NULL)
@@ -5519,8 +5793,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 			memset(item, 0, sizeof(STRUCT_ITEM));
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Pedra Ideal
+#endif
 	if (Vol == 211)
 	{
 		if (pMob[a_iConn].Extra.ClassMaster != ARCH && pMob[a_iConn].Extra.ClassMaster != CELESTIAL)
@@ -5613,7 +5891,9 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 			return;
 		}
 
+#ifdef _MSC_VER
 #pragma region Celestial
+#endif
 		
 		if (pMob[a_iConn].Extra.ClassMaster == ARCH)
 		{
@@ -5699,7 +5979,9 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 			if (retconfig)
 				retconfig = nConfig::WriteExtra(PATH_SETTINGS, "extra.json", CELESTIAL);
 		}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
 		if (amount > 1)
 			BASE_SetItemAmount(item, amount - 1);
@@ -5717,8 +5999,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 	}
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Pedra Misteriosa
+#endif
 	if (item->sIndex == 4148)
 	{
 		if (pMob[a_iConn].Extra.ClassMaster != CELESTIALCS && pMob[a_iConn].Extra.ClassMaster != SCELESTIAL)
@@ -5827,8 +6113,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Escritura do Pesadelo
+#endif
 	if (Vol == 212)
 	{
 		time_t mtime;
@@ -5861,9 +6151,15 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Livros Nonas/Decimas
+#endif
+#ifdef _MSC_VER
 #pragma region >> Linhagem Transknight
+#endif
 
 	/* Proteção Divina */
 	if (item->sIndex == 5500)
@@ -6090,9 +6386,15 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 			return;
 		}
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Livros Sephira
+#endif
 	if (Vol >= 31 && Vol <= 38)
 	{
 		int ItemID = item->sIndex;
@@ -6132,8 +6434,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		MyLog(LogType::Itens, pMob[a_iConn].MOB.MobName, temp, 0, pUser[a_iConn].IP);
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Selo do Guerreiro
+#endif
 	if (item->sIndex == 4146)
 	{
 		pUser[a_iConn].UseItemTime = GetTickCount();
@@ -6172,8 +6478,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Pedra da Furia
+#endif
 	if (item->sIndex == 3020)
 	{
 		if ((pMob[a_iConn].Extra.ClassMaster == CELESTIAL || pMob[a_iConn].Extra.ClassMaster == CELESTIALCS || pMob[a_iConn].Extra.ClassMaster == SCELESTIAL) && pMob[a_iConn].MOB.CurrentScore.Level >= 199)
@@ -6403,8 +6713,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Feijões mágicos - Removedor
+#endif
 	if (Vol == 186)
 	{
 		STRUCT_ITEM *dest = GetItemPointer(&pMob[a_iConn].MOB, pUser[a_iConn].Cargo, m->DestType, m->DestPos);
@@ -6492,8 +6806,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> DBRecord
+#endif
 	if (Vol == 14)
 	{
 		MSG_MessageDBRecord sm_dbrec;
@@ -6515,8 +6833,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> GUILDBOARD
+#endif
 	if (Vol == 17)
 	{
 		int Guild = BASE_GetGuild(item);
@@ -6537,8 +6859,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Pergaminho do Perdão
+#endif
 	if (Vol == 203)
 	{
 		SetPKPoint(a_iConn, 150);
@@ -6561,8 +6887,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 			memset(item, 0, sizeof(STRUCT_ITEM));
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Fogos de Artificio
+#endif
 	if (Vol == 19)
 	{
 		SendEmotion(a_iConn, 100, rand() % 5);
@@ -6574,8 +6904,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 			memset(item, 0, sizeof(STRUCT_ITEM));
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region Evoluir
+#endif
 	if (item->sIndex == 3222)
 	{
 		if (pMob[a_iConn].Extra.ClassMaster == MORTAL)
@@ -6658,8 +6992,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Composto de Chance
+#endif
 	if (item->sIndex == 4124)
 	{
 		if (pMob[a_iConn].MOB.CurrentScore.Level < 69 || pMob[a_iConn].MOB.CurrentScore.Level >= 74)
@@ -6709,8 +7047,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		return;
 	}
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Composto de Equilíbrio
+#endif
 	if (item->sIndex == 4126)
 	{
 		if (pMob[a_iConn].MOB.CurrentScore.Level < 119 || pMob[a_iConn].MOB.CurrentScore.Level >= 124)
@@ -6760,8 +7102,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		return;
 	}
 
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Carta de Duelo N.M.A
+#endif
 	if (Vol == 20)
 	{
 		int TargetX = pMob[a_iConn].TargetX;
@@ -6865,8 +7211,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 			memset(item, 0, sizeof(STRUCT_ITEM));
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Poeira de Fada
+#endif
 	if (Vol == 7)//Poeira de Fada
 	{
 		int Level = pMob[a_iConn].MOB.BaseScore.Level;
@@ -6897,8 +7247,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Escritura de Oriharucon / Lactolerium
+#endif
 	if (item->sIndex >= 3445 && item->sIndex <= 3446)
 	{
 		int Ori = 0;
@@ -6970,8 +7324,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Pacote Oriharucon / Lactolerium
+#endif
 	if (item->sIndex >= 3447 && item->sIndex <= 3448)
 	{
 		if (item->sIndex == 3447)
@@ -7013,8 +7371,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		SendItem(a_iConn, m->SourType, m->SourPos, item);
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Pergaminho de Reforma
+#endif
 	if (item->sIndex == 3335)
 	{
 		int sAffect = GetEmptyAffect(a_iConn, 33);
@@ -7044,8 +7406,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Transformação Javali 
+#endif
 	if (item->sIndex == 3418)
 	{
 		int sAffect = GetEmptyAffect(a_iConn, 33);
@@ -7074,8 +7440,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Transformação Lobo
+#endif
 	if (item->sIndex == 3419)
 	{
 		int sAffect = GetEmptyAffect(a_iConn, 33);
@@ -7104,8 +7474,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Transformação Golem
+#endif
 	if (item->sIndex == 3420)
 	{
 		int sAffect = GetEmptyAffect(a_iConn, 33);
@@ -7134,8 +7508,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Transformação Gremlim
+#endif
 	if (item->sIndex == 3421)
 	{
 		int sAffect = GetEmptyAffect(a_iConn, 33);
@@ -7164,8 +7542,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Transformação Orc
+#endif
 	if (item->sIndex == 3422)
 	{
 		int sAffect = GetEmptyAffect(a_iConn, 33);
@@ -7194,8 +7576,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Transformação Troll
+#endif
 	if (item->sIndex == 3423)
 	{
 		int sAffect = GetEmptyAffect(a_iConn, 33);
@@ -7224,8 +7610,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Transformação Carbunbkle
+#endif
 	if (item->sIndex == 3424)
 	{
 		int sAffect = GetEmptyAffect(a_iConn, 33);
@@ -7254,8 +7644,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Transformação Zumbi
+#endif
 	if (item->sIndex == 3425)
 	{
 		int sAffect = GetEmptyAffect(a_iConn, 33);
@@ -7284,8 +7678,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Baú do Calabouço
+#endif
 	if (item->sIndex == 5550)
 	{
 		int rand_ = rand() % 100;
@@ -7328,8 +7726,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 			memset(item, 0, sizeof(STRUCT_ITEM));
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Purificador Arcano Nv0
+#endif
 	if (item->sIndex == 5565)
 	{
 		if (pMob[a_iConn].MOB.Equip[9].sIndex == 0)
@@ -7418,8 +7820,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 			SendEmotion(a_iConn, 14, 3);
 			return;
 		}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Purificador Arcano Nv1
+#endif
 	if (item->sIndex == 5566)
 	{
 		if (pMob[a_iConn].MOB.Equip[9].sIndex == 0)
@@ -7509,8 +7915,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		SendEmotion(a_iConn, 14, 3);
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Purificador Arcano Nv2
+#endif
 	if (item->sIndex == 5567)
 	{
 		if (pMob[a_iConn].MOB.Equip[9].sIndex == 0)
@@ -7601,8 +8011,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		SendEmotion(a_iConn, 14, 3);
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Purificador Arcano Nv3
+#endif
 	if (item->sIndex == 5568)
 	{
 		if (pMob[a_iConn].MOB.Equip[9].sIndex == 0)
@@ -7693,8 +8107,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		SendEmotion(a_iConn, 14, 3);
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Purificador Arcano Nv4
+#endif
 	if (item->sIndex == 5569)
 	{
 		if (pMob[a_iConn].MOB.Equip[9].sIndex == 0)
@@ -7785,8 +8203,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		SendEmotion(a_iConn, 14, 3);
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Purificador Arcano Nv5
+#endif
 	if (item->sIndex == 5570)
 	{
 		if (pMob[a_iConn].MOB.Equip[9].sIndex == 0)
@@ -7866,8 +8288,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		SendEmotion(a_iConn, 14, 3);
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Extração Arcana
+#endif
 	if (item->sIndex == 5571)
 	{
 		if (pMob[a_iConn].MOB.Equip[9].sIndex == 0)
@@ -7921,8 +8347,12 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		SendEmotion(a_iConn, 14, 3);
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
+#ifdef _MSC_VER
 #pragma region >> Elixir de Kersef
+#endif
 	if (item->sIndex == 5573)
 	{	
 		//Coveiro
@@ -7991,5 +8421,7 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		return;
 	}
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 }

@@ -9,7 +9,9 @@ extern CUser pAdmin[MAX_ADMIN]; // Server.cpp
 //Initialize ranking system
 RankingSystem rankingSystem;
 
+#ifdef _MSC_VER
 #pragma region GrindRanking class
+#endif
 GrindRanking::GrindRanking()
 {
 	for (int i = 0; i < MAX_RANK_INDEX; i++)
@@ -69,9 +71,13 @@ GrindRankingConnId GrindRanking::getElementConnId(int rankId)
 	else
 		return GrindRankingConnId();
 }
+#ifdef _MSC_VER
 #pragma endregion
+#endif
 
+#ifdef _MSC_VER
 #pragma region RankingSystem class
+#endif
 RankingSystem::RankingSystem()
 {
 	loadRanking();
@@ -380,4 +386,6 @@ int RankingSystem::increaseRankingElementValue(int rankId, int newValue, int cla
 
 	return newRankId;
 }
+#ifdef _MSC_VER
 #pragma endregion
+#endif
