@@ -9,7 +9,7 @@ import {
   createAssetCacheBridge,
   validateAssetHash,
 } from "../cache_bridge.mjs";
-import { buildMainWindowOptions } from "../main.mjs";
+import { buildMainWindowOptions, validateClientUrl } from "../main.mjs";
 
 test("cache_bridge writes and reads 64KB chunks with matching SHA-256", async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "openwyd-desktop-cache-"));
@@ -65,9 +65,8 @@ test("cache_bridge rejects path traversal and malformed asset hashes with RangeE
   }
 });
 
-test("BrowserWindow options enforce strict Electron sandbox isolation", () => {
+test("BrowserWindow options enforce strict Electron sandbox isolation and CommonJS preload", () => {
   const opts = buildMainWindowOptions({
-    preloadPath: "/opt/openwyd/preload.mjs",
     width: 1280,
     height: 720,
   });
@@ -75,5 +74,39 @@ test("BrowserWindow options enforce strict Electron sandbox isolation", () => {
   assert.equal(opts.webPreferences.nodeIntegration, false);
   assert.equal(opts.webPreferences.sandbox, true);
   assert.equal(opts.webPreferences.webSecurity, true);
-  assert.equal(opts.webPreferences.preload, "/opt/openwyd/preload.mjs");
+  assert.ok(opts.webPreferences.preload.endsWith("preload.cjs"));
+  const preloadSrc = fs.readFileSync(opts.webPreferences.preload, "utf-8");
+  assert.ok(preloadSrc.includes('require("electron")') || preloadSrc.includes("require('electron')"));
+  assert.ok(!/^\s*import\s+/m.test(preloadSrc));
+
+  assert.equal(validateClientUrl("http://127.0.0.1:8080/").protocol, "http:");
+  assert.equal(validateClientUrl("https://play.openwyd.org/").protocol, "https:");
+  assert.throws(() => validateClientUrl("file:///etc/passwd"), RangeError);
+  assert.throws(() => validateClientUrl("javascript:alert(1)"), RangeError);
+});
+
+test("cache_bridge handles concurrent writes without truncation and rejects huge sparse offsets", async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "openwyd-desktop-conc-"));
+  try {
+    const bridge = createAssetCacheBridge({ cacheDir: tmpDir });
+    const a = Buffer.alloc(16 * 1024, 0xaa);
+    const b = Buffer.alloc(16 * 1024, 0xbb);
+    const hash = "0123456789abcdef0123456789abcdef";
+
+    await Promise.all([
+      bridge.writeAssetChunk(hash, 0, a),
+      bridge.writeAssetChunk(hash, 16 * 1024, b),
+    ]);
+    const readA = await bridge.readAssetChunk(hash, 0, 16 * 1024);
+    const readB = await bridge.readAssetChunk(hash, 16 * 1024, 16 * 1024);
+    assert.deepEqual(readA, a);
+    assert.deepEqual(readB, b);
+
+    await assert.rejects(
+      () => bridge.writeAssetChunk(hash, 2 * 1024 * 1024 * 1024, Buffer.from("x")),
+      RangeError,
+    );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });

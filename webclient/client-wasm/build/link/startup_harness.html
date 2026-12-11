@@ -1123,11 +1123,14 @@
     canvasEl.addEventListener('mousemove', (event) => {
       sendMouseEvent(WM_MOUSEMOVE, event);
     });
+    const isInsideMobileHud = (target) =>
+      Boolean(target && typeof target.closest === 'function' && target.closest('#openwyd-mobile-hud'));
     window.addEventListener('mousemove', (event) => {
-      if (event.target === canvasEl || !event.buttons) return;
+      if (event.target === canvasEl || !event.buttons || isInsideMobileHud(event.target)) return;
       sendMouseEvent(WM_MOUSEMOVE, event);
     });
     canvasEl.addEventListener('mousedown', (event) => {
+      if (isInsideMobileHud(event.target)) return;
       event.preventDefault();
       resumeClientAudio();
       canvasEl.focus({ preventScroll: true });
@@ -1135,6 +1138,7 @@
       queueMicrotask(syncTextInputFocus);
     });
     window.addEventListener('mouseup', (event) => {
+      if (isInsideMobileHud(event.target)) return;
       sendMouseEvent(mouseMsgForButton(event.button, false), event);
     });
     canvasEl.addEventListener('wheel', (event) => {
@@ -1915,13 +1919,35 @@
       mountMobileHud({ rootDocument: document, getModule: () => window.Module });
     }
     const bannerEl = document.getElementById('openwyd-network-banner');
+    let reconnectTimer = null;
+    const cancelReconnectTimer = () => {
+      if (reconnectTimer !== null) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+    };
     const updateNetworkBanner = (detail) => {
       if (!bannerEl) return;
       if (detail && detail.connected === false) {
-        const secs = Math.max(0.5, (detail.backoffMs || 500) / 1000).toFixed(1);
+        const delayMs = Math.max(500, Number(detail.backoffMs) || 500);
+        const secs = (delayMs / 1000).toFixed(1);
         bannerEl.textContent = `Connection lost — reconnecting (attempt #${detail.attempt || 1} in ${secs}s)...`;
         bannerEl.classList.add('is-visible');
+        cancelReconnectTimer();
+        reconnectTimer = setTimeout(() => {
+          reconnectTimer = null;
+          if (navigator.onLine === false) return;
+          if (typeof window.openwydReconnectClient === 'function') {
+            window.openwydReconnectClient();
+          } else if (typeof window.setGameState === 'function' && window.Module && typeof window.Module._wyd_get_game_state === 'function') {
+            // Return cleanly to select-server scene (state 7) to re-establish fresh login socket on disconnect.
+            if (window.Module._wyd_get_game_state() !== 7) {
+              window.setGameState(7);
+            }
+          }
+        }, delayMs);
       } else {
+        cancelReconnectTimer();
         bannerEl.textContent = '';
         bannerEl.classList.remove('is-visible');
       }

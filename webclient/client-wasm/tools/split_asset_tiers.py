@@ -25,6 +25,10 @@ REQUIRED_TIER0_PATHS = {
     "/object.bin",
     "/serverlist.bin",
     "/ui/selserverscene2.bin",
+    "/env/envtexturelist3.bin",
+    "/effect/effecttexturelist.bin",
+    "/env/attributemap.dat",
+    "/sound/soundlist.txt",
 }
 
 TIER0_ROOT_EXACT = {
@@ -38,17 +42,20 @@ TIER0_ROOT_EXACT = {
 }
 
 
-def classify_wasm_path(wasm_path: str) -> str:
-    norm = wasm_path.replace("\\", "/")
+def normalize_wasm_path(wasm_path: str) -> str:
+    norm = wasm_path.replace("\\", "/").strip()
     if not norm.startswith("/"):
         norm = "/" + norm
-    low = norm.lower()
+    return norm
 
-    # Tier 0: mandatory boot tables, root config/shaders/fonts, UI/NUI/Lang, and select-char env.
+
+def classify_wasm_path(wasm_path: str) -> str:
+    low = normalize_wasm_path(wasm_path).lower()
+
+    # Tier 0: mandatory boot tables, texture catalogs, root config/shaders/fonts, UI/NUI/Lang, and select-char env.
     if low in REQUIRED_TIER0_PATHS or low in TIER0_ROOT_EXACT:
         return "tier0_boot"
     if low.count("/") == 1:
-        # All top-level root config/bin/txt/shader files are required for client initialization.
         return "tier0_boot"
     if (
         low.startswith("/ui/")
@@ -67,12 +74,23 @@ def classify_wasm_path(wasm_path: str) -> str:
     ):
         return "tier0_boot"
 
-    # Tier 1: Armia / Field starter environment, core player character meshes/animations, base effects.
-    if low.startswith("/env/field") or low.startswith("/env/armia") or low.endswith(".trn") or low.endswith(".map"):
+    # Tier 1: Armia/Field terrain maps & tile textures, core player character meshes, and combat effect textures.
+    if (
+        low.startswith("/env/field")
+        or low.startswith("/env/armia")
+        or low.startswith("/env/tile")
+        or low.startswith("/env/mtile")
+        or low.endswith(".trn")
+        or low.endswith(".map")
+    ):
         return "tier1_armia"
-    if low.startswith("/mesh/ch") or low.startswith("/mesh/hs") or low.startswith("/mesh/wp"):
+    if (
+        low.startswith("/mesh/ch01")
+        or low.startswith("/mesh/hs01")
+        or low.startswith("/mesh/wp01")
+    ):
         return "tier1_armia"
-    if low.startswith("/effect/") and (low.endswith(".bin") or low.endswith(".msa")):
+    if low.startswith("/effect/"):
         return "tier1_armia"
 
     # Tier 2: On-demand zones, remaining meshes/textures, offline HD packs, and non-boot sounds.
@@ -94,7 +112,7 @@ def split_manifest_into_tiers(
     seen_paths: set[str] = set()
 
     for entry in entries:
-        wpath = str(entry["wasm_path"])
+        wpath = normalize_wasm_path(str(entry["wasm_path"]))
         key = wpath.lower()
         if key in seen_paths:
             continue
@@ -102,12 +120,12 @@ def split_manifest_into_tiers(
         tier_name = classify_wasm_path(wpath)
         buckets[tier_name].append(entry)
 
-    # Guard: verify no required boot asset landed outside tier0_boot.
-    tier0_low = {str(e["wasm_path"]).lower() for e in buckets["tier0_boot"]}
-    missing_required: list[str] = []
-    for req in sorted(REQUIRED_TIER0_PATHS):
-        if req in seen_paths and req not in tier0_low:
-            missing_required.append(req)
+    # Strict guard: EVERY required boot asset must be present in tier0_boot (catches both misclassification & missing files).
+    tier0_low = {normalize_wasm_path(str(e["wasm_path"])).lower() for e in buckets["tier0_boot"]}
+    missing_required = [
+        req for req in sorted(REQUIRED_TIER0_PATHS)
+        if req not in tier0_low
+    ]
 
     tier_summaries: dict[str, Any] = {}
     budget_exceeded: list[str] = []

@@ -205,28 +205,61 @@ class IncrementalWasmBuildTests(unittest.TestCase):
             expected_subsystems,
         )
 
-        # Verify each subsystem file exists and no extern "C" function is defined twice.
+        # Verify each subsystem file exists, defines >=1 C export, and has zero duplicates
+        # across both single-line extern "C" and extern "C" { ... } blocks.
         all_compat_files = [
             compat_dir / "win32_emscripten_stubs.cpp",
             *(repo_root / rel for rel in expected_subsystems),
         ]
         seen_exports: dict[str, str] = {}
-        export_rx = re.compile(
+        single_line_rx = re.compile(
             r'^extern\s+"C"\s+[A-Za-z_][\w\s\*&:<>]*?\s+([A-Za-z_]\w*)\s*\([^;]*\)\s*\{',
             re.MULTILINE,
+        )
+        block_fn_rx = re.compile(
+            r'^(?:extern\s+"C"\s+)?[A-Za-z_][\w\s\*&:<>]*?\s+([A-Za-z_]\w*)\s*\([^;{}]*\)\s*\{'
         )
         for src in all_compat_files:
             self.assertTrue(src.is_file(), f"missing compat unit: {src}")
             text = src.read_text(encoding="utf-8")
             self.assertGreater(len(text.splitlines()), 15, f"empty compat unit: {src}")
-            for match in export_rx.finditer(text):
-                sym = match.group(1)
+            file_exports: set[str] = set()
+            for match in single_line_rx.finditer(text):
+                file_exports.add(match.group(1))
+            in_extern_c = False
+            brace_depth = 0
+            for line in text.splitlines():
+                stripped = line.strip()
+                if not in_extern_c:
+                    if re.match(r'^extern\s+"C"\s*\{', stripped):
+                        in_extern_c = True
+                        brace_depth = stripped.count("{") - stripped.count("}")
+                    continue
+                if brace_depth == 1:
+                    m = block_fn_rx.match(stripped)
+                    if m and m.group(1) not in {"if", "for", "while", "switch"}:
+                        file_exports.add(m.group(1))
+                brace_depth += stripped.count("{") - stripped.count("}")
+                if brace_depth <= 0:
+                    in_extern_c = False
+                    brace_depth = 0
+            self.assertGreater(
+                len(file_exports),
+                0,
+                f"expected >= 1 C export in modular compat unit {src.name}",
+            )
+            for sym in sorted(file_exports):
                 self.assertNotIn(
                     sym,
                     seen_exports,
                     f"duplicate extern \"C\" symbol {sym} in {src.name} and {seen_exports.get(sym)}",
                 )
                 seen_exports[sym] = src.name
+
+        # Verify compat_audio.cpp guards AudioContext calls and respects state.muted.
+        audio_src = (compat_dir / "compat_audio.cpp").read_text(encoding="utf-8")
+        self.assertIn("try {", audio_src)
+        self.assertGreaterEqual(audio_src.count("state.muted"), 3)
 
 
 if __name__ == "__main__":

@@ -5,8 +5,21 @@ import { createAssetCacheBridge } from "./cache_bridge.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+export function validateClientUrl(rawUrl) {
+  let parsed;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    throw new RangeError(`Invalid client URL: ${rawUrl}`);
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new RangeError(`Disallowed client URL scheme: ${parsed.protocol}`);
+  }
+  return parsed;
+}
+
 export function buildMainWindowOptions({
-  preloadPath = path.join(__dirname, "preload.mjs"),
+  preloadPath = path.join(__dirname, "preload.cjs"),
   width = 1280,
   height = 720,
 } = {}) {
@@ -28,24 +41,51 @@ export function buildMainWindowOptions({
   };
 }
 
+function assertAllowedSender(event, allowedOrigin) {
+  const senderUrl = event?.senderFrame?.url || "";
+  let parsed;
+  try {
+    parsed = new URL(senderUrl);
+  } catch {
+    throw new RangeError("Untrusted IPC sender frame");
+  }
+  if (parsed.origin !== allowedOrigin) {
+    throw new RangeError(`IPC sender origin mismatch: ${parsed.origin}`);
+  }
+}
+
 export async function startElectronApp() {
   const { app, BrowserWindow, ipcMain } = await import("electron");
   const cacheDir = path.join(app.getPath("userData"), "asset-cache");
   const bridge = createAssetCacheBridge({ cacheDir });
-  const targetUrl =
+  const targetUrl = validateClientUrl(
     process.env.OPENWYD_CLIENT_URL ||
-    "http://127.0.0.1:8080/startup_harness.html?mode=play&displayMode=optimized&autoboot=1&autostart=1";
+      "http://127.0.0.1:8080/startup_harness.html?mode=play&displayMode=optimized&autoboot=1&autostart=1",
+  );
+  const allowedOrigin = targetUrl.origin;
 
   let mainWindow = null;
 
-  ipcMain.handle("openwyd:cache:stats", () => bridge.getCacheStats());
-  ipcMain.handle("openwyd:cache:read", (_event, { hash, offset, length }) =>
-    bridge.readAssetChunk(hash, offset, length),
-  );
-  ipcMain.handle("openwyd:cache:write", (_event, { hash, offset, bytes }) =>
-    bridge.writeAssetChunk(hash, offset, bytes),
-  );
-  ipcMain.handle("openwyd:window:background-throttle", (_event, enabled) => {
+  ipcMain.handle("openwyd:cache:stats", (event) => {
+    assertAllowedSender(event, allowedOrigin);
+    return bridge.getCacheStats();
+  });
+  ipcMain.handle("openwyd:cache:read", (event, payload) => {
+    assertAllowedSender(event, allowedOrigin);
+    if (!payload || typeof payload !== "object") {
+      throw new TypeError("Invalid cache read payload");
+    }
+    return bridge.readAssetChunk(payload.hash, payload.offset, payload.length);
+  });
+  ipcMain.handle("openwyd:cache:write", (event, payload) => {
+    assertAllowedSender(event, allowedOrigin);
+    if (!payload || typeof payload !== "object") {
+      throw new TypeError("Invalid cache write payload");
+    }
+    return bridge.writeAssetChunk(payload.hash, payload.offset, payload.bytes);
+  });
+  ipcMain.handle("openwyd:window:background-throttle", (event, enabled) => {
+    assertAllowedSender(event, allowedOrigin);
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.setBackgroundThrottling(Boolean(enabled));
     }
@@ -54,7 +94,16 @@ export async function startElectronApp() {
 
   await app.whenReady();
   mainWindow = new BrowserWindow(buildMainWindowOptions());
-  await mainWindow.loadURL(targetUrl);
+  mainWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  mainWindow.webContents.on("will-navigate", (event, nextUrl) => {
+    try {
+      const parsed = validateClientUrl(nextUrl);
+      if (parsed.origin !== allowedOrigin) event.preventDefault();
+    } catch {
+      event.preventDefault();
+    }
+  });
+  await mainWindow.loadURL(targetUrl.toString());
 
   app.on("window-all-closed", () => {
     if (process.platform !== "darwin") app.quit();

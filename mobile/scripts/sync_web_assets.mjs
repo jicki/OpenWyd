@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Sync built OpenWyd WASM web runtime + original mobile touch UI into mobile/www
- * for Capacitor Android/iOS packaging.
+ * Sync prepared OpenWyd WASM web site (with index.html) + original mobile touch UI
+ * into mobile/www for Capacitor Android/iOS packaging.
  */
 
 import fs from "node:fs";
@@ -10,8 +10,8 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, "../..");
-const defaultSrc = path.join(repoRoot, "webclient/client-wasm/build/site");
-const fallbackLink = path.join(repoRoot, "webclient/client-wasm/build/link");
+const defaultSiteDir = path.join(repoRoot, "webclient/client-wasm/build/site");
+const defaultPagesDir = path.join(repoRoot, "webclient/client-wasm/build/pages");
 const mobileUiSrc = path.join(repoRoot, "webclient/mobile-ui");
 const destDir = path.join(repoRoot, "mobile/www");
 
@@ -30,10 +30,25 @@ function copyRecursive(src, dst) {
 }
 
 export function syncMobileWebAssets({ sourceDir = null, targetDir = destDir } = {}) {
-  const chosenSrc = sourceDir || (fs.existsSync(defaultSrc) ? defaultSrc : fallbackLink);
-  if (!fs.existsSync(chosenSrc)) {
-    throw new Error(`No built web runtime found at ${chosenSrc}`);
+  const chosenSrc =
+    sourceDir ||
+    (fs.existsSync(defaultSiteDir)
+      ? defaultSiteDir
+      : fs.existsSync(defaultPagesDir)
+        ? defaultPagesDir
+        : null);
+
+  if (!chosenSrc || !fs.existsSync(chosenSrc)) {
+    throw new Error(
+      `No prepared site found. Run prepare_pages_site.py (expected ${defaultSiteDir} or ${defaultPagesDir}).`,
+    );
   }
+  if (!fs.existsSync(path.join(chosenSrc, "index.html"))) {
+    throw new Error(
+      `Source directory ${chosenSrc} is missing index.html. Run prepare_pages_site.py instead of copying raw build/link.`,
+    );
+  }
+
   fs.rmSync(targetDir, { recursive: true, force: true });
   copyRecursive(chosenSrc, targetDir);
   if (fs.existsSync(mobileUiSrc)) {

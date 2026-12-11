@@ -237,12 +237,9 @@ extern "C" {
 
 int wyd_input_ime_commit(const char* utf8) {
   if (!utf8 || !*utf8) return 0;
-  {
-    std::lock_guard<std::mutex> lock(g_wydImeMutex);
-    g_wydImeLastCommit = utf8;
-    ++g_wydImeCommitCount;
-  }
-  wyd_compat::WydInputKeyEvent(0x0102u, static_cast<unsigned char>(utf8[0]));
+  std::lock_guard<std::mutex> lock(g_wydImeMutex);
+  g_wydImeLastCommit = utf8;
+  ++g_wydImeCommitCount;
   return 1;
 }
 

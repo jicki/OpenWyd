@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { createJoystickController } from "../joystick.mjs";
+import { createWasmInputBridge } from "../wasm_input_bridge.mjs";
 
 test("joystick filters deadzone, clamps to unit circle, and isolates multi-touch pointers", () => {
   const vectors = [];
@@ -44,4 +45,20 @@ test("joystick filters deadzone, clamps to unit circle, and isolates multi-touch
     magnitude: 0,
   });
   assert.ok(vectors.length >= 3);
+});
+
+test("wasm_input_bridge releaseAll clears held WASD direction keys on blur", () => {
+  const events = [];
+  const fakeModule = {
+    _wyd_key_event(msg, vk) {
+      events.push({ msg, vk });
+    },
+  };
+  const bridge = createWasmInputBridge(() => fakeModule);
+  bridge.applyJoystickVector({ dx: 0.9, dy: -0.9, magnitude: 1.0 });
+  assert.equal(events.length, 2); // D down + W down
+  bridge.releaseAll();
+  assert.equal(events.length, 4); // D up + W up
+  assert.equal(events[2].msg, 0x0101);
+  assert.equal(events[3].msg, 0x0101);
 });

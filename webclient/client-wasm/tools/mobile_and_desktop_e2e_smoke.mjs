@@ -100,11 +100,16 @@ try {
   );
   await mobilePage.waitForSelector("#openwyd-mobile-hud", { timeout: 15000 });
 
-  // Switch skill presets P1 -> P2 -> P3 via touch HUD
+  // Switch skill presets P1 -> P2 -> P3 via touch HUD and verify zero mouse event leakage into 3D scene.
+  const mouseBeforeHud = await mobilePage.evaluate(() => window.Module._wyd_input_mouse_event_count());
   await mobilePage.locator('[data-testid="mobile-preset-1"]').dispatchEvent("pointerdown", { pointerId: 11 });
   const presetAfter1 = await mobilePage.evaluate(() => window.openwydMobileHud.wheel.getActivePresetIndex());
   await mobilePage.locator('[data-testid="mobile-preset-2"]').dispatchEvent("pointerdown", { pointerId: 12 });
   const presetAfter2 = await mobilePage.evaluate(() => window.openwydMobileHud.wheel.getActivePresetIndex());
+  await mobilePage.locator('[data-testid="mobile-skill-0"]').dispatchEvent("mousedown", { button: 0 });
+  await mobilePage.locator('[data-testid="mobile-skill-0"]').dispatchEvent("mouseup", { button: 0 });
+  const mouseAfterHud = await mobilePage.evaluate(() => window.Module._wyd_input_mouse_event_count());
+  const hudMouseLeak = mouseAfterHud - mouseBeforeHud;
 
   // Trigger simulated WebSocket disconnect -> verify exponential backoff & visible reconnect banner -> then recover.
   const reconnectFlow = await mobilePage.evaluate(() => {
@@ -140,6 +145,7 @@ try {
       desktopErrors.length === 0 &&
       presetAfter1 === 1 &&
       presetAfter2 === 2 &&
+      hudMouseLeak === 0 &&
       reconnectFlow.b1 >= 500 &&
       reconnectFlow.b2 > reconnectFlow.b1 &&
       reconnectFlow.visibleOnDrop === true &&
@@ -153,6 +159,7 @@ try {
     mobile: {
       presetAfter1,
       presetAfter2,
+      hudMouseLeak,
       reconnectFlow,
       mobileErrors,
       mobileShot,

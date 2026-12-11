@@ -1,8 +1,10 @@
 import fs from "node:fs/promises";
+import { constants as fsConstants } from "node:fs";
 import path from "node:path";
 
 const ASSET_HASH_RE = /^[0-9a-f]{16,64}$/;
 const MAX_CHUNK_BYTES = 16 * 1024 * 1024; // 16 MiB per IPC chunk
+const MAX_FILE_BYTES = 1024 * 1024 * 1024; // 1 GiB max asset size (prevents sparse-file DoS)
 
 export function validateAssetHash(hash) {
   if (typeof hash !== "string" || !ASSET_HASH_RE.test(hash)) {
@@ -14,13 +16,14 @@ export function validateAssetHash(hash) {
 }
 
 function validateOffsetAndLength(offset, length) {
-  if (!Number.isSafeInteger(offset) || offset < 0) {
+  if (!Number.isSafeInteger(offset) || offset < 0 || offset > MAX_FILE_BYTES) {
     throw new RangeError(`Invalid chunk offset: ${offset}`);
   }
   if (
     !Number.isSafeInteger(length) ||
     length < 0 ||
-    length > MAX_CHUNK_BYTES
+    length > MAX_CHUNK_BYTES ||
+    offset + length > MAX_FILE_BYTES
   ) {
     throw new RangeError(`Invalid chunk length: ${length}`);
   }
@@ -72,11 +75,12 @@ export function createAssetCacheBridge({ cacheDir }) {
     validateOffsetAndLength(offset, buffer.length);
     await ensureDir();
 
-    const flag = await fs
-      .access(entryPath)
-      .then(() => "r+")
-      .catch(() => "w+");
-    const handle = await fs.open(entryPath, flag);
+    // Open atomically with O_CREAT | O_RDWR (no O_TRUNC) so concurrent chunk writes never truncate each other.
+    const handle = await fs.open(
+      entryPath,
+      fsConstants.O_CREAT | fsConstants.O_RDWR,
+      0o600,
+    );
     try {
       const { bytesWritten } = await handle.write(
         buffer,
@@ -93,7 +97,7 @@ export function createAssetCacheBridge({ cacheDir }) {
   async function readAssetChunk(hash, offset, length) {
     const entryPath = resolveEntryPath(hash);
     validateOffsetAndLength(offset, length);
-    const handle = await fs.open(entryPath, "r");
+    const handle = await fs.open(entryPath, fsConstants.O_RDONLY);
     try {
       const buf = Buffer.alloc(length);
       const { bytesRead } = await handle.read(buf, 0, length, offset);

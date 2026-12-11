@@ -332,19 +332,22 @@ git commit -m "feat(client): add Capacitor mobile packaging, WS reconnect handli
 
 ## Execution & Verification Record (2026-12-11, Branch `feat/phase06-client`)
 
-- **状态：** Phase 06 全部 6 个 Task 与 Docker / `docker-compose` 全栈服务实机校验已完成，所有 30 个计划步骤均已勾选 `[x]`。
-- **关键实测修复项（启动 Docker 服务校验中发现并即时修复）：**
-  1. `docker/server.Dockerfile` 与 `Servidor/CMakeLists.txt`：生产镜像未复制 `Servidor/Tests/` 时显式传入 `-DOPENWYD_BUILD_TESTS=OFF` 并守卫空测试源列表，确保 `docker compose build tmsrv` 稳定通过。
-  2. `docker/nginx.conf`：`types` 块补充 `mjs`（`application/javascript js mjs;`），修复 Nginx 将 `/mobile-ui/index.mjs` 以 `application/octet-stream` 返回导致浏览器拒绝 ES Module 加载的问题。
-  3. `webclient/mobile-ui/hud_layout.css`：基于 `915x412` 实拍截图复核发现右上角 `HP/MP/LOCK` 快捷条与 `Exibição ⚙` 重叠，调整右偏移至 `max(124px, calc(env(safe-area-inset-right, 16px) + 108px))` 并重拍验证零重叠。
-  4. `compose.postgres.yaml`：为 `tmsrv` 注入 `OPENWYD_SIDECAR_HOST=dbsrv` / `OPENWYD_SIDECAR_PORT=7515`，打通 Phase 04 侧车落盘。
+- **状态：** Phase 06 全部 6 个 Task、全分支独立审查修复（3 Critical + 8 Important）与 Docker / `docker-compose` 全栈服务实机校验已完成，所有 30 个计划步骤均已勾选 `[x]`。
+- **关键实测与审查修复项：**
+  1. `Projects/TMProject/CPSock.cpp` 与 `startup_harness.html`：将真实 Emscripten WebSocket `WydWasmOnOpen`/`WydWasmOnError`/`WydWasmOnClose` 接入 `wyd_network_notify_connected()`/`wyd_network_notify_disconnect()`，并在前端按指数退避 `backoffMs` 调度真实重连/恢复定时器。
+  2. `desktop/preload.cjs`、`desktop/main.mjs`、`desktop/cache_bridge.mjs`：沙箱化 Electron 预加载改为 CommonJS `preload.cjs`，补齐 IPC 来源 origin/URL 协议白名单校验、`will-navigate`/`setWindowOpenHandler` 防护、原子 `O_CREAT|O_RDWR`（无 `O_TRUNC` 竞态）及单文件偏移上限防护。
+  3. `webclient/client-wasm/tools/split_asset_tiers.py`：纳入全部 13 个必需启动目录/配置表（含 `Env/EnvTextureList3.bin`、`Effect/EffectTextureList.bin`、`Env/AttributeMap.dat`、`Sound/soundlist.txt`）及新手地形瓦片/特效纹理（`Env/tile*`、`Env/MTile*`、`Effect/*`），缺失任意必需表即显式返回 `ok: false`。
+  4. `webclient/client-wasm/compat/src/compat_audio.cpp` 与 `compat_input.cpp`：为 WebAudio 上传/播放/音量全面补齐 `try/catch`、所有通道尊重 `state.muted`、清理切换 BGM 时的旧手势监听器；移除 IME 冗余假按键事件。
+  5. `webclient/mobile-ui/{index.mjs,wasm_input_bridge.mjs,hud_layout.css}` 与 `startup_harness.html`：拦截移动 HUD 区域鼠标事件防止穿透至 3D 场景（`hudMouseLeak: 0`）、自动刷新冷却态、失焦释放 WASD 按键、修复右上角 `HP/MP/LOCK` 与 `Exibição ⚙` 重叠并提供 `unmount()`。
+  6. `webclient/client-wasm/tools/link_tmproject_wasm_startup.py`：将 `compat_internal.h` 及 5 个拆分后的兼容层 `.cpp`/`.o` 纳入严格链接新鲜度契约哈希。
+  7. `docker/server.Dockerfile`、`Servidor/CMakeLists.txt`、`docker/nginx.conf`（补齐 `mjs`/`png`/`svg`/`mp3` MIME）、`compose.postgres.yaml`（`tmsrv` 注入 `OPENWYD_SIDECAR_HOST=dbsrv:7515`）及 `mobile/scripts/sync_web_assets.mjs`（校验 `index.html` 拒绝裸 `build/link`）。
 - **最终实测验证证据：**
-  - Node 单元测试：`node --test desktop/test/bridge.test.mjs webclient/mobile-ui/test/*.test.mjs` -> **5/5 PASS**。
-  - Python 工具链与资产分级单测：`python3 -m unittest discover -s webclient/client-wasm/tools -p 'test_*.py' -v` -> **36/36 PASS**；`tools/openwyd_lab/tests` -> **2/2 PASS**。
-  - 真实 8,516 文件资产分级预算：`split_asset_tiers.py --dry-run` -> `ok: true`（`tier0_boot` 583 文件 / 42.76 MiB <= 45 MiB，`tier1_armia` 3,172 文件 / 64.32 MiB <= 65 MiB，`tier2_ondemand` 4,761 文件 / 84.57 MiB，0 漏包 / 0 重复）。
+  - Node 单元测试：`node --test desktop/test/bridge.test.mjs webclient/mobile-ui/test/*.test.mjs mobile/test/*.test.mjs` -> **8/8 PASS**。
+  - Python 工具链与资产分级单测：`python3 -m unittest discover -s webclient/client-wasm/tools -p 'test_*.py' -v` -> **38/38 PASS**；`tools/openwyd_lab/tests` -> **2/2 PASS**。
+  - 真实 8,516 文件资产分级预算：`split_asset_tiers.py --dry-run` -> `ok: true`（`tier0_boot` 587 文件 / 43.36 MiB ≤ 45 MiB，`tier1_armia` 2,856 文件 / 53.63 MiB ≤ 65 MiB，`tier2_ondemand` 5,073 文件 / 94.66 MiB，0 漏包 / 0 重复 / 13 项必需启动表全校验通过）。
   - Docker Compose 全栈运行：`postgres`、`dbsrv`（`dbsrv-go` `:7514/:7515` `{"status":"ok"}`）、`tmsrv`、`wsproxy`、`web` 全部 `healthy`/运行中。
   - Playwright 全量端到端与视觉验证：
     - `optimized_view_smoke.mjs`：`ok: true`, `webgl2: 1`, `glErrors: 0`, `consoleErrors: []`。
-    - `keyboard_audio_parity_smoke.mjs`：`ok: true`, `keyDelta: 25`, `imeDelta: 1`, `audioState: 1`, `glErrors: 0`, `consoleErrors: []`。
-    - `mobile_and_desktop_e2e_smoke.mjs`：`ok: true`（桌面 `1280x720` 无移动端 HUD 串入；移动横屏 `915x412?touch=1` 预设 `P1→P2→P3` 切换正常、断线指数退避 `500ms→1000ms` 与重连横幅显示/恢复正常，`glErrors: 0`, `consoleErrors: []`，实拍截图视觉复核通过）。
+    - `keyboard_audio_parity_smoke.mjs`：`ok: true`, `keyDelta: 24`, `imeDelta: 1`, `audioState: 1`, `glErrors: 0`, `consoleErrors: []`。
+    - `mobile_and_desktop_e2e_smoke.mjs`：`ok: true`（桌面 `1280x720` 无移动端 HUD 串入；移动横屏 `915x412?touch=1` 预设 `P1→P2→P3` 切换正常、`hudMouseLeak: 0`、断线指数退避 `500ms→1000ms` 与重连横幅显示/恢复正常，`glErrors: 0`, `consoleErrors: []`，实拍截图视觉复核零重叠）。
     - `playwright_live_login_smoke.mjs`（`ADMIN`/`admin` 真机登录）：`ok: true`, `gameState: 7 → 5`, `bytesSent: 120`, `bytesReceived: 2132`, `glErrorTotal: 0`, `consoleErrors: []`。

@@ -63,11 +63,19 @@ export function createWasmInputBridge(getModule = () => globalThis.Module) {
     pulseKey(0x09); // Tab
   }
 
+  function releaseAll() {
+    for (const vk of Array.from(heldDirKeys)) {
+      heldDirKeys.delete(vk);
+      sendKey(WM_KEYUP, vk);
+    }
+  }
+
   return {
     applyJoystickVector,
     triggerSkillSlot,
     triggerTranscendenceSkill,
     triggerPotion,
     triggerTargetLock,
+    releaseAll,
   };
 }

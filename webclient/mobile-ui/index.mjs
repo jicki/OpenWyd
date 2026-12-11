@@ -12,6 +12,14 @@ export function shouldMountMobileHud(win = globalThis.window) {
   return coarse || touchPoints > 0;
 }
 
+function isolateControlEvents(el) {
+  for (const type of ["mousedown", "mouseup", "mousemove", "pointerup", "pointermove", "touchstart", "touchend"]) {
+    el.addEventListener(type, (e) => {
+      e.stopPropagation();
+    });
+  }
+}
+
 export function mountMobileHud({
   rootDocument = globalThis.document,
   getModule = () => globalThis.Module,
@@ -38,6 +46,7 @@ export function mountMobileHud({
   const joyZone = rootDocument.createElement("div");
   joyZone.className = "owm-zone owm-joystick-zone";
   joyZone.setAttribute("data-testid", "mobile-joystick");
+  isolateControlEvents(joyZone);
   const knob = rootDocument.createElement("div");
   knob.className = "owm-joystick-knob";
   joyZone.appendChild(knob);
@@ -59,9 +68,11 @@ export function mountMobileHud({
   joyZone.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     e.stopPropagation();
+    if (joystick.getState().activePointerId !== null) return;
     syncCenter();
-    joyZone.setPointerCapture?.(e.pointerId);
-    joystick.handlePointerDown(e.pointerId, e.clientX, e.clientY);
+    if (joystick.handlePointerDown(e.pointerId, e.clientX, e.clientY)) {
+      joyZone.setPointerCapture?.(e.pointerId);
+    }
   });
   joyZone.addEventListener("pointermove", (e) => {
     e.preventDefault();
@@ -75,10 +86,12 @@ export function mountMobileHud({
   };
   joyZone.addEventListener("pointerup", endJoy);
   joyZone.addEventListener("pointercancel", endJoy);
+  joyZone.addEventListener("lostpointercapture", endJoy);
 
   // Right: Skill preset switcher + 6 main skills + 1 Transcendence skill
   const skillCluster = rootDocument.createElement("div");
   skillCluster.className = "owm-zone owm-skill-cluster";
+  isolateControlEvents(skillCluster);
 
   const presetRow = rootDocument.createElement("div");
   presetRow.className = "owm-preset-row";
@@ -88,6 +101,8 @@ export function mountMobileHud({
   skillGrid.className = "owm-skill-grid";
   const skillButtons = [];
 
+  let cooldownTimer = null;
+
   const wheel = createSkillWheelController({
     onCast(evt) {
       if (evt.isTranscendence) {
@@ -96,10 +111,12 @@ export function mountMobileHud({
         bridge.triggerSkillSlot(evt.slotIndex);
       }
       renderSkillButtons();
+      scheduleCooldownRefresh();
     },
     onPresetSwitch() {
       renderPresetButtons();
       renderSkillButtons();
+      scheduleCooldownRefresh();
     },
     onPotion(kind) {
       bridge.triggerPotion(kind);
@@ -108,6 +125,20 @@ export function mountMobileHud({
       bridge.triggerTargetLock();
     },
   });
+
+  function scheduleCooldownRefresh() {
+    if (cooldownTimer !== null) return;
+    const slots = wheel.getActiveSlots();
+    const transId = wheel.getActivePreset().transcendenceSkillId;
+    const anyCooling =
+      slots.some((id) => wheel.isOnCooldown(id)) || wheel.isOnCooldown(transId);
+    if (!anyCooling) return;
+    cooldownTimer = setTimeout(() => {
+      cooldownTimer = null;
+      renderSkillButtons();
+      scheduleCooldownRefresh();
+    }, 250);
+  }
 
   function renderPresetButtons() {
     const activeIdx = wheel.getActivePresetIndex();
@@ -175,6 +206,7 @@ export function mountMobileHud({
   // Top-right quick utility bar (HP / MP / Lock Target)
   const quickBar = rootDocument.createElement("div");
   quickBar.className = "owm-zone owm-quick-bar";
+  isolateControlEvents(quickBar);
   for (const [label, action, testId] of [
     ["HP", () => wheel.triggerPotion("hp"), "mobile-hp"],
     ["MP", () => wheel.triggerPotion("mp"), "mobile-mp"],
@@ -193,6 +225,13 @@ export function mountMobileHud({
     quickBar.appendChild(btn);
   }
 
+  const onWindowBlur = () => {
+    const active = joystick.getState().activePointerId;
+    if (active !== null) joystick.handlePointerUp(active);
+    bridge.releaseAll();
+  };
+  globalThis.window?.addEventListener("blur", onWindowBlur);
+
   hud.appendChild(joyZone);
   hud.appendChild(skillCluster);
   hud.appendChild(quickBar);
@@ -201,7 +240,20 @@ export function mountMobileHud({
   renderPresetButtons();
   renderSkillButtons();
 
-  const api = { hud, joystick, wheel, bridge };
-  globalThis.window && (globalThis.window.openwydMobileHud = api);
+  function unmount() {
+    if (cooldownTimer !== null) {
+      clearTimeout(cooldownTimer);
+      cooldownTimer = null;
+    }
+    globalThis.window?.removeEventListener("blur", onWindowBlur);
+    bridge.releaseAll();
+    hud.remove();
+    if (globalThis.window && globalThis.window.openwydMobileHud === api) {
+      delete globalThis.window.openwydMobileHud;
+    }
+  }
+
+  const api = { hud, joystick, wheel, bridge, unmount };
+  if (globalThis.window) globalThis.window.openwydMobileHud = api;
   return api;
 }

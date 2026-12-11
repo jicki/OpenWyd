@@ -21,7 +21,7 @@
     "productName": "OpenWyd",
     "files": [
       "main.mjs",
-      "preload.mjs",
+      "preload.cjs",
       "cache_bridge.mjs",
       "package.json"
     ],

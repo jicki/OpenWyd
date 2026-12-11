@@ -19,6 +19,9 @@
 #include <map>
 #include <string>
 #include <vector>
+
+extern "C" int wyd_network_notify_connected();
+extern "C" int wyd_network_notify_disconnect();
 #endif
 
 int ConnectPort = 0;
@@ -187,6 +190,7 @@ bool WydWasmOnOpen(int, const EmscriptenWebSocketOpenEvent* event, void*)
 	if (it == g_wasm_sockets.end()) return true;
 	it->second.open = true;
 	g_wyd_socket_debug.last_connect_result = 1;
+	wyd_network_notify_connected();
 	WydWasmFlushPending(it->second);
 	WydWasmNotifyConnect(it->second, 0);
 	return true;
@@ -216,6 +220,7 @@ bool WydWasmOnError(int, const EmscriptenWebSocketErrorEvent* event, void*)
 		it->second.error = -1;
 		g_wyd_socket_debug.last_connect_result = -1;
 		g_wyd_socket_debug.last_error = -1;
+		wyd_network_notify_disconnect();
 		if (it->second.open)
 			WydWasmNotifyClose(it->second, 1);
 		else
@@ -235,6 +240,8 @@ bool WydWasmOnClose(int, const EmscriptenWebSocketCloseEvent* event, void*)
 		if (!was_open)
 			g_wyd_socket_debug.last_connect_result = -1;
 		g_wyd_socket_debug.last_error = event->code;
+		if (event->code != 1000)
+			wyd_network_notify_disconnect();
 		if (!was_open)
 			WydWasmNotifyConnect(it->second, 1);
 		WydWasmNotifyClose(it->second, event->code == 1000 ? 0 : 1);

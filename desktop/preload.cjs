@@ -1,5 +1,8 @@
-import { contextBridge, ipcRenderer } from "electron";
+"use strict";
 
+const { contextBridge, ipcRenderer } = require("electron");
+
+// Sandboxed Electron renderers require CommonJS preload scripts.
 // Strictly expose only allowlisted OpenWyd desktop bridge methods into window.openwydDesktop.
 contextBridge.exposeInMainWorld("openwydDesktop", Object.freeze({
   getCacheStats() {

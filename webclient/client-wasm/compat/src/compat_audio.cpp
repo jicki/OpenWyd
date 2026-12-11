@@ -17,98 +17,105 @@ using wyd_compat::WydGuidEquals;
 
 EM_JS(void, WydWebAudioUpload, (int id, const void* data, int byte_length, int channels,
                                 int sample_rate, int bits_per_sample), {
-  if (!globalThis.AudioContext && !globalThis.webkitAudioContext) return;
-  const state = Module.wydAudio || (Module.wydAudio = {
-    context: null,
-    buffers: new Map(),
-    unlockInstalled: false
-  });
-  if (!state.context) {
-    const Context = globalThis.AudioContext || globalThis.webkitAudioContext;
-    state.context = new Context();
-  }
-  if (!state.unlockInstalled && typeof document !== 'undefined') {
-    const unlock = () => {
-      if (state.context && state.context.state === 'suspended') {
-        state.context.resume().catch(() => {});
-      }
-    };
-    document.addEventListener('pointerdown', unlock, {capture: true, passive: true});
-    document.addEventListener('keydown', unlock, {capture: true, passive: true});
-    state.unlockInstalled = true;
-  }
+  try {
+    if (!globalThis.AudioContext && !globalThis.webkitAudioContext) return;
+    const state = Module.wydAudio || (Module.wydAudio = {
+      context: null,
+      buffers: new Map(),
+      unlockInstalled: false,
+      muted: false
+    });
+    if (!state.context) {
+      const Context = globalThis.AudioContext || globalThis.webkitAudioContext;
+      state.context = new Context();
+    }
+    if (!state.unlockInstalled && typeof document !== 'undefined') {
+      const unlock = () => {
+        if (state.context && state.context.state === 'suspended') {
+          state.context.resume().catch(() => {});
+        }
+      };
+      document.addEventListener('pointerdown', unlock, {capture: true, passive: true});
+      document.addEventListener('keydown', unlock, {capture: true, passive: true});
+      state.unlockInstalled = true;
+    }
 
-  const channelCount = Math.max(1, channels | 0);
-  const bytesPerSample = Math.max(1, (bits_per_sample | 0) >> 3);
-  const frameCount = Math.floor((byte_length | 0) / (channelCount * bytesPerSample));
-  if (frameCount <= 0 || sample_rate <= 0) return;
+    const channelCount = Math.max(1, channels | 0);
+    const bytesPerSample = Math.max(1, (bits_per_sample | 0) >> 3);
+    const frameCount = Math.floor((byte_length | 0) / (channelCount * bytesPerSample));
+    if (frameCount <= 0 || sample_rate <= 0) return;
 
-  const audioBuffer = state.context.createBuffer(channelCount, frameCount, sample_rate | 0);
-  const sourceBytes = HEAPU8.subarray(data, data + byte_length);
-  for (let channel = 0; channel < channelCount; ++channel) {
-    const output = audioBuffer.getChannelData(channel);
-    for (let frame = 0; frame < frameCount; ++frame) {
-      const sampleOffset = (frame * channelCount + channel) * bytesPerSample;
-      if (bits_per_sample === 8) {
-        output[frame] = (sourceBytes[sampleOffset] - 128) / 128;
-      } else if (bits_per_sample === 16) {
-        const lo = sourceBytes[sampleOffset];
-        const hi = sourceBytes[sampleOffset + 1];
-        let sample = lo | (hi << 8);
-        if (sample & 0x8000) sample -= 0x10000;
-        output[frame] = sample / 32768;
+    const audioBuffer = state.context.createBuffer(channelCount, frameCount, sample_rate | 0);
+    const sourceBytes = HEAPU8.subarray(data, data + byte_length);
+    for (let channel = 0; channel < channelCount; ++channel) {
+      const output = audioBuffer.getChannelData(channel);
+      for (let frame = 0; frame < frameCount; ++frame) {
+        const sampleOffset = (frame * channelCount + channel) * bytesPerSample;
+        if (bits_per_sample === 8) {
+          output[frame] = (sourceBytes[sampleOffset] - 128) / 128;
+        } else if (bits_per_sample === 16) {
+          const lo = sourceBytes[sampleOffset];
+          const hi = sourceBytes[sampleOffset + 1];
+          let sample = lo | (hi << 8);
+          if (sample & 0x8000) sample -= 0x10000;
+          output[frame] = sample / 32768;
+        }
       }
     }
-  }
 
-  const previous = state.buffers.get(id);
-  if (previous && previous.source) {
-    try { previous.source.stop(); } catch (_) {}
-  }
-  state.buffers.set(id, {
-    buffer: audioBuffer,
-    source: null,
-    gain: null,
-    volume: previous ? previous.volume : 0,
-    startedAt: 0,
-    offset: 0,
-    loop: false,
-    playing: false
-  });
+    const previous = state.buffers.get(id);
+    if (previous && previous.source) {
+      try { previous.source.stop(); } catch (_) {}
+    }
+    state.buffers.set(id, {
+      buffer: audioBuffer,
+      source: null,
+      gain: null,
+      volume: previous ? previous.volume : 0,
+      startedAt: 0,
+      offset: 0,
+      loop: false,
+      playing: false
+    });
+  } catch (_) {}
 });
 
 EM_JS(void, WydWebAudioPlay, (int id, int looping), {
-  const state = Module.wydAudio;
-  if (!state || !state.context) return;
-  const item = state.buffers.get(id);
-  if (!item || !item.buffer) return;
-  if (item.source) {
-    try { item.source.stop(); } catch (_) {}
-  }
-  const source = state.context.createBufferSource();
-  const gain = state.context.createGain();
-  source.buffer = item.buffer;
-  source.loop = !!looping;
-  gain.gain.value = item.volume <= -10000 ? 0 : Math.pow(10, item.volume / 2000);
-  source.connect(gain);
-  gain.connect(state.context.destination);
-  source.onended = () => {
-    if (item.source === source && !source.loop) {
-      item.source = null;
-      item.gain = null;
-      item.playing = false;
-      item.offset = 0;
+  try {
+    const state = Module.wydAudio;
+    if (!state || !state.context) return;
+    const item = state.buffers.get(id);
+    if (!item || !item.buffer) return;
+    if (item.source) {
+      try { item.source.stop(); } catch (_) {}
     }
-  };
-  item.source = source;
-  item.gain = gain;
-  item.loop = !!looping;
-  item.playing = true;
-  item.startedAt = state.context.currentTime;
-  const duration = Math.max(0, item.buffer.duration);
-  const offset = duration > 0 ? Math.min(Math.max(0, item.offset), duration) : 0;
-  source.start(0, offset);
-  if (state.context.state === 'suspended') state.context.resume().catch(() => {});
+    const source = state.context.createBufferSource();
+    const gain = state.context.createGain();
+    source.buffer = item.buffer;
+    source.loop = !!looping;
+    gain.gain.value = state.muted
+      ? 0
+      : (item.volume <= -10000 ? 0 : Math.pow(10, item.volume / 2000));
+    source.connect(gain);
+    gain.connect(state.context.destination);
+    source.onended = () => {
+      if (item.source === source && !source.loop) {
+        item.source = null;
+        item.gain = null;
+        item.playing = false;
+        item.offset = 0;
+      }
+    };
+    item.source = source;
+    item.gain = gain;
+    item.loop = !!looping;
+    item.playing = true;
+    item.startedAt = state.context.currentTime;
+    const duration = Math.max(0, item.buffer.duration);
+    const offset = duration > 0 ? Math.min(Math.max(0, item.offset), duration) : 0;
+    source.start(0, offset);
+    if (state.context.state === 'suspended') state.context.resume().catch(() => {});
+  } catch (_) {}
 });
 
 EM_JS(void, WydWebAudioStop, (int id), {
@@ -126,14 +133,18 @@ EM_JS(void, WydWebAudioStop, (int id), {
 });
 
 EM_JS(void, WydWebAudioSetVolume, (int id, int volume), {
-  const state = Module.wydAudio;
-  if (!state) return;
-  const item = state.buffers.get(id);
-  if (!item) return;
-  item.volume = volume | 0;
-  if (item.gain) {
-    item.gain.gain.value = item.volume <= -10000 ? 0 : Math.pow(10, item.volume / 2000);
-  }
+  try {
+    const state = Module.wydAudio;
+    if (!state) return;
+    const item = state.buffers.get(id);
+    if (!item) return;
+    item.volume = volume | 0;
+    if (item.gain) {
+      item.gain.gain.value = state.muted
+        ? 0
+        : (item.volume <= -10000 ? 0 : Math.pow(10, item.volume / 2000));
+    }
+  } catch (_) {}
 });
 
 EM_JS(void, WydWebAudioSetPosition, (int id, double seconds), {
@@ -263,11 +274,19 @@ EM_JS(int, WydWebMusicPlayPath, (const char* path, int volume), {
   audio.loop = true;
   audio.preload = 'auto';
   audio.volume = volume <= -10000 ? 0 : Math.min(1, Math.max(0, Math.pow(10, volume / 2000)));
-  Module.wydMusic = {audio, url, objectUrl: false, volume: volume | 0};
-  audio.addEventListener('error', () => {
-    console.error(`[openwyd-audio] could not stream ${relativePath}`);
-  }, {once: true});
+  audio.muted = Boolean(Module.wydAudio && Module.wydAudio.muted);
+  if (previous?.cleanup) previous.cleanup();
   const start = () => audio.play().catch(() => {});
+  const cleanup = () => {
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('pointerdown', start, {capture: true});
+      document.removeEventListener('keydown', start, {capture: true});
+    }
+  };
+  Module.wydMusic = {audio, url, objectUrl: false, volume: volume | 0, cleanup};
+  audio.addEventListener('error', () => {
+    console.warn(`[openwyd-audio] could not stream ${relativePath}`);
+  }, {once: true});
   start();
   if (typeof document !== 'undefined') {
     document.addEventListener('pointerdown', start, {once: true, capture: true, passive: true});
@@ -279,6 +298,7 @@ EM_JS(int, WydWebMusicPlayPath, (const char* path, int volume), {
 EM_JS(void, WydWebMusicStop, (), {
   const music = Module.wydMusic;
   if (!music?.audio) return;
+  if (music.cleanup) music.cleanup();
   music.audio.pause();
   music.audio.currentTime = 0;
 });

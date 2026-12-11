@@ -126,6 +126,14 @@ class WasmSocketBridgeContractTests(unittest.TestCase):
             dispatch,
         )
 
+    def test_cpsock_wires_websocket_open_close_error_to_reconnect_notifier(self) -> None:
+        on_open = function_body(CPSOCK, "bool WydWasmOnOpen", "bool WydWasmOnMessage")
+        on_error = function_body(CPSOCK, "bool WydWasmOnError", "bool WydWasmOnClose")
+        on_close = function_body(CPSOCK, "bool WydWasmOnClose", "unsigned int WydSocketOpenForClient")
+        self.assertIn("wyd_network_notify_connected()", on_open)
+        self.assertIn("wyd_network_notify_disconnect()", on_error)
+        self.assertIn("wyd_network_notify_disconnect()", on_close)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

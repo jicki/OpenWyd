@@ -455,6 +455,8 @@ def capture_startup_link_contract(
     link_cmd: Sequence[str],
     response_files: Sequence[Path],
     generated_preload_entries: Sequence[str] = (),
+    subsystem_sources: Sequence[Path] = (),
+    subsystem_objects: Sequence[Path] = (),
 ) -> dict[str, Any]:
     """Capture every input that can affect the public startup artifact.
 
@@ -556,6 +558,17 @@ def capture_startup_link_contract(
         ),
     ):
         _add_contract_file(records, repo_root, path, role)
+    compat_internal_header = (
+        repo_root / "webclient/client-wasm/compat/src/compat_internal.h"
+    )
+    if compat_internal_header.is_file():
+        _add_contract_file(
+            records, repo_root, compat_internal_header, "compat-internal-header"
+        )
+    for sub_src in subsystem_sources:
+        _add_contract_file(records, repo_root, sub_src, "compat-subsystem-source")
+    for sub_obj in subsystem_objects:
+        _add_contract_file(records, repo_root, sub_obj, "compat-subsystem-object")
     if generated_preload_entries:
         for path, role in (
             (
@@ -1037,11 +1050,13 @@ def main() -> int:
             ),
         )
 
+    subsystem_srcs: list[Path] = []
     subsystem_objs: list[Path] = []
     for rel_sub in COMPAT_SUBSYSTEM_SOURCES:
         sub_src = repo_root / rel_sub
         if not sub_src.is_file():
             continue
+        subsystem_srcs.append(sub_src)
         sub_obj = obj_root / rel_sub.replace(".cpp", ".o")
         print(
             f"[startup-link] compiling: {sub_src.relative_to(repo_root)} "
@@ -1809,6 +1824,8 @@ def main() -> int:
                 link_cmd=link_cmd,
                 response_files=(rsp_path, link_rsp_path),
                 generated_preload_entries=generated_preload_entries,
+                subsystem_sources=subsystem_srcs,
+                subsystem_objects=subsystem_objs,
             )
         except (OSError, RuntimeError, subprocess.SubprocessError) as error:
             return fail_startup_build(
@@ -1918,6 +1935,8 @@ def main() -> int:
                 link_cmd=link_cmd,
                 response_files=(rsp_path, link_rsp_path),
                 generated_preload_entries=generated_preload_entries,
+                subsystem_sources=subsystem_srcs,
+                subsystem_objects=subsystem_objs,
             )
         except (OSError, RuntimeError, subprocess.SubprocessError) as error:
             return fail_startup_build(
