@@ -1,0 +1,25 @@
+{
+  "appId": "org.openwyd.client",
+  "appName": "OpenWyd",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false,
+    "backgroundColor": "#000000"
+  },
+  "ios": {
+    "contentInset": "never",
+    "preferredContentMode": "mobile",
+    "backgroundColor": "#000000",
+    "limitsNavigationsToAppBoundDomains": true
+  },
+  "plugins": {
+    "ScreenOrientation": {
+      "defaultOrientation": "landscape"
+    }
+  }
+}

@@ -50,6 +50,9 @@ services:
       args:
         OPENWYD_BUILD_JOBS: "${OPENWYD_BUILD_JOBS:-2}"
         OPENWYD_SANITIZE: "${OPENWYD_SANITIZE:-OFF}"
+    environment:
+      OPENWYD_SIDECAR_HOST: dbsrv
+      OPENWYD_SIDECAR_PORT: "7515"
 
 volumes:
   postgres-data:

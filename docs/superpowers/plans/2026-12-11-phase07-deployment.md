@@ -1,6 +1,8 @@
-# Phase 07: Production Deployment, Kubernetes & Observability Implementation Plan
+# Phase 07: Production Deployment, Kubernetes & Observability Implementation Plan [DEFERRED / REMOVED FROM ACTIVE SCOPE]
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **Status (2026-12-11):** 根据项目负责人决策，**暂时不做 Phase 07**（已从当前演进范围中移除 Kubernetes / Helm / VictoriaMetrics / Grafana / 多架构 CI 发布）。当前项目统一仅支持 **Docker 与 `docker compose`**（`compose.yaml` + `compose.postgres.yaml` + `compose.override.yaml`），全栈服务（`postgres`、`dbsrv-go`、`tmsrv`、`wsproxy`、`web`）已通过 Docker Compose 启动并完成端到端校验。本文档仅作归档参考。
+
+> **For agentic workers:** DO NOT EXECUTE unless explicitly re-enabled by the project owner.
 
 **Goal:** 为 OpenWyd + WYD M（含 Phase 05 PostgreSQL/`dbsrv-go`/`gateway-go`、Phase 04 C++ `tmsrv` 与 Phase 06 Web/跨端客户端）建立完整的多架构容器构建（`amd64`/`arm64`）、Kubernetes 生产 Helm 编排、数据库备份恢复演练、VictoriaMetrics + Grafana 可观测性体系及多机器人并发压测上线验收门禁。
 

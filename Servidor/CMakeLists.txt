@@ -106,45 +106,47 @@ openwyd_add_server(tmsrv OPENWYD_TMSRV ${OPENWYD_TMSRV_SOURCES})
 openwyd_add_server(dbsrv OPENWYD_DBSRV ${OPENWYD_DBSRV_SOURCES})
 
 if(OPENWYD_BUILD_TESTS)
-    enable_testing()
     file(GLOB OPENWYD_TEST_SOURCES CONFIGURE_DEPENDS
         "${CMAKE_CURRENT_SOURCE_DIR}/Tests/*.cpp"
     )
-    add_executable(openwyd_gameplay_tests
-        ${OPENWYD_TEST_SOURCES}
-        "${OPENWYD_SERVER_COMPAT}/layout_asserts.cpp"
-    )
-    target_compile_features(openwyd_gameplay_tests PRIVATE cxx_std_17)
-    target_compile_definitions(openwyd_gameplay_tests PRIVATE
-        OPENWYD_HEADLESS=1
-        _CRT_SECURE_NO_WARNINGS=1
-    )
-    target_include_directories(openwyd_gameplay_tests PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/Tests"
-        "${OPENWYD_SERVER_COMPAT}"
-        "${OPENWYD_SERVER_CODE}"
-    )
-    target_compile_options(openwyd_gameplay_tests PRIVATE
-        -finput-charset=UTF-8
-        -fexec-charset=WINDOWS-1252
-        -fsigned-char
-        -Wno-deprecated-declarations
-        -Wno-format
-        -Wno-missing-braces
-        -Wno-narrowing
-        -Wno-pointer-to-int-cast
-        -Wno-write-strings
-    )
-    target_link_libraries(openwyd_gameplay_tests PRIVATE openwyd_wydm_rules Threads::Threads)
-    if(OPENWYD_SANITIZE)
+    if(OPENWYD_TEST_SOURCES)
+        enable_testing()
+        add_executable(openwyd_gameplay_tests
+            ${OPENWYD_TEST_SOURCES}
+            "${OPENWYD_SERVER_COMPAT}/layout_asserts.cpp"
+        )
+        target_compile_features(openwyd_gameplay_tests PRIVATE cxx_std_17)
+        target_compile_definitions(openwyd_gameplay_tests PRIVATE
+            OPENWYD_HEADLESS=1
+            _CRT_SECURE_NO_WARNINGS=1
+        )
+        target_include_directories(openwyd_gameplay_tests PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/Tests"
+            "${OPENWYD_SERVER_COMPAT}"
+            "${OPENWYD_SERVER_CODE}"
+        )
         target_compile_options(openwyd_gameplay_tests PRIVATE
-            -fsanitize=address,undefined
-            -fno-omit-frame-pointer
+            -finput-charset=UTF-8
+            -fexec-charset=WINDOWS-1252
+            -fsigned-char
+            -Wno-deprecated-declarations
+            -Wno-format
+            -Wno-missing-braces
+            -Wno-narrowing
+            -Wno-pointer-to-int-cast
+            -Wno-write-strings
         )
-        target_link_options(openwyd_gameplay_tests PRIVATE
-            -fsanitize=address,undefined
-            -fno-omit-frame-pointer
-        )
+        target_link_libraries(openwyd_gameplay_tests PRIVATE openwyd_wydm_rules Threads::Threads)
+        if(OPENWYD_SANITIZE)
+            target_compile_options(openwyd_gameplay_tests PRIVATE
+                -fsanitize=address,undefined
+                -fno-omit-frame-pointer
+            )
+            target_link_options(openwyd_gameplay_tests PRIVATE
+                -fsanitize=address,undefined
+                -fno-omit-frame-pointer
+            )
+        endif()
+        add_test(NAME openwyd_gameplay_tests COMMAND openwyd_gameplay_tests)
     endif()
-    add_test(NAME openwyd_gameplay_tests COMMAND openwyd_gameplay_tests)
 endif()

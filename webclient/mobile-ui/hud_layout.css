@@ -111,7 +111,7 @@
 }
 
 .owm-quick-bar {
-  right: max(16px, env(safe-area-inset-right, 16px));
+  right: max(124px, calc(env(safe-area-inset-right, 16px) + 108px));
   top: max(12px, env(safe-area-inset-top, 12px));
   display: flex;
   gap: 6px;

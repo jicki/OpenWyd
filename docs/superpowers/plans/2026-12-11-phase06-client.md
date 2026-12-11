@@ -296,9 +296,9 @@ git commit -m "feat(client): add tiered mobile asset manifest splitter and budge
   - Capacitor Android/iOS 同步工程配置（`appId: "org.openwyd.client"`，横屏锁定，WebGL2 硬件加速开启）
   - 多端端到端 Playwright 冒烟脚本（验证桌面 `1280x720` 与移动横屏 `915x412?touch=1` 登录、触屏 HUD 渲染、技能预设切换、`wsproxy` 临时断开后的断线提示与自动恢复，全程 `glErrorTotal == 0`）。
 
-- [ ] **Step 1: 编写 `mobile/capacitor.config.json`、`sync_web_assets.mjs` 与失败的 E2E 冒烟脚本 `mobile_and_desktop_e2e_smoke.mjs`**
+- [x] **Step 1: 编写 `mobile/capacitor.config.json`、`sync_web_assets.mjs` 与失败的 E2E 冒烟脚本 `mobile_and_desktop_e2e_smoke.mjs`**
 
-- [ ] **Step 2: 运行 E2E 脚本确认在未接入断线重连提示前失败**
+- [x] **Step 2: 运行 E2E 脚本确认在未接入断线重连提示前失败**
 
 Run:
 ```bash
@@ -307,9 +307,9 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/google-chrome \
 ```
 Expected: FAIL（重连状态回调尚未实现）。
 
-- [ ] **Step 3: 实现 `compat_network.cpp` 指数退避重连通知与前端状态横幅**
+- [x] **Step 3: 实现 `compat_network.cpp` 指数退避重连通知与前端状态横幅**
 
-- [ ] **Step 4: 重新构建并运行全套客户端单测与多端 E2E 冒烟**
+- [x] **Step 4: 重新构建并运行全套客户端单测与多端 E2E 冒烟**
 
 Run:
 ```bash
@@ -321,9 +321,30 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/google-chrome \
 ```
 Expected: 全部单测与多端 E2E `PASS`，`glErrorTotal == 0`，桌面与移动横屏截图视觉复核通过。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add mobile/ webclient/client-wasm/compat/src/compat_network.cpp webclient/client-wasm/tools/mobile_and_desktop_e2e_smoke.mjs
 git commit -m "feat(client): add Capacitor mobile packaging, WS reconnect handling, and multi-platform E2E smoke"
 ```
+
+---
+
+## Execution & Verification Record (2026-12-11, Branch `feat/phase06-client`)
+
+- **状态：** Phase 06 全部 6 个 Task 与 Docker / `docker-compose` 全栈服务实机校验已完成，所有 30 个计划步骤均已勾选 `[x]`。
+- **关键实测修复项（启动 Docker 服务校验中发现并即时修复）：**
+  1. `docker/server.Dockerfile` 与 `Servidor/CMakeLists.txt`：生产镜像未复制 `Servidor/Tests/` 时显式传入 `-DOPENWYD_BUILD_TESTS=OFF` 并守卫空测试源列表，确保 `docker compose build tmsrv` 稳定通过。
+  2. `docker/nginx.conf`：`types` 块补充 `mjs`（`application/javascript js mjs;`），修复 Nginx 将 `/mobile-ui/index.mjs` 以 `application/octet-stream` 返回导致浏览器拒绝 ES Module 加载的问题。
+  3. `webclient/mobile-ui/hud_layout.css`：基于 `915x412` 实拍截图复核发现右上角 `HP/MP/LOCK` 快捷条与 `Exibição ⚙` 重叠，调整右偏移至 `max(124px, calc(env(safe-area-inset-right, 16px) + 108px))` 并重拍验证零重叠。
+  4. `compose.postgres.yaml`：为 `tmsrv` 注入 `OPENWYD_SIDECAR_HOST=dbsrv` / `OPENWYD_SIDECAR_PORT=7515`，打通 Phase 04 侧车落盘。
+- **最终实测验证证据：**
+  - Node 单元测试：`node --test desktop/test/bridge.test.mjs webclient/mobile-ui/test/*.test.mjs` -> **5/5 PASS**。
+  - Python 工具链与资产分级单测：`python3 -m unittest discover -s webclient/client-wasm/tools -p 'test_*.py' -v` -> **36/36 PASS**；`tools/openwyd_lab/tests` -> **2/2 PASS**。
+  - 真实 8,516 文件资产分级预算：`split_asset_tiers.py --dry-run` -> `ok: true`（`tier0_boot` 583 文件 / 42.76 MiB <= 45 MiB，`tier1_armia` 3,172 文件 / 64.32 MiB <= 65 MiB，`tier2_ondemand` 4,761 文件 / 84.57 MiB，0 漏包 / 0 重复）。
+  - Docker Compose 全栈运行：`postgres`、`dbsrv`（`dbsrv-go` `:7514/:7515` `{"status":"ok"}`）、`tmsrv`、`wsproxy`、`web` 全部 `healthy`/运行中。
+  - Playwright 全量端到端与视觉验证：
+    - `optimized_view_smoke.mjs`：`ok: true`, `webgl2: 1`, `glErrors: 0`, `consoleErrors: []`。
+    - `keyboard_audio_parity_smoke.mjs`：`ok: true`, `keyDelta: 25`, `imeDelta: 1`, `audioState: 1`, `glErrors: 0`, `consoleErrors: []`。
+    - `mobile_and_desktop_e2e_smoke.mjs`：`ok: true`（桌面 `1280x720` 无移动端 HUD 串入；移动横屏 `915x412?touch=1` 预设 `P1→P2→P3` 切换正常、断线指数退避 `500ms→1000ms` 与重连横幅显示/恢复正常，`glErrors: 0`, `consoleErrors: []`，实拍截图视觉复核通过）。
+    - `playwright_live_login_smoke.mjs`（`ADMIN`/`admin` 真机登录）：`ok: true`, `gameState: 7 → 5`, `bytesSent: 120`, `bytesReceived: 2132`, `glErrorTotal: 0`, `consoleErrors: []`。

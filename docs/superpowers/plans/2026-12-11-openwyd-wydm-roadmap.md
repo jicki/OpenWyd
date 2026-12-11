@@ -2,7 +2,14 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 以 `OpenWyd`（WYD 7.69 / 769.2）为工程基线，按 01 BASELINE → 07 DEPLOYMENT 七个阶段系统推进可运行验证、资源与协议对照、架构决策、WYD M 玩法补全、Go + PostgreSQL 服务端现代化、跨平台客户端化及生产可观测性部署。
+**Goal:** 以 `OpenWyd`（WYD 7.69 / 769.2）为工程基线，按 01 BASELINE → 06 CLIENT（路线 A：`Phase 01–03 → Phase 05 → Phase 04 → Phase 06`）系统推进可运行验证、资源与协议对照、架构决策、Go + PostgreSQL 服务端现代化、WYD M 玩法补全与跨平台客户端化；部署形态统一聚焦 **Docker 与 `docker compose`**，**Phase 07（K8s/Helm/VictoriaMetrics/Grafana）已移除/暂缓实施**。
+
+> **当前总进度（2026-12-11）：**
+> - Phase 01–03（基线/资产/协议与路线 A 决策闸门）：**DONE**
+> - Phase 05（PostgreSQL + `dbsrv-go` + `gateway-go`）：**DONE**
+> - Phase 04（WYD M 第五职业/超越技能/技能预设/强化转移/副本城战/Season Pass）：**DONE**
+> - Phase 06（WASM 兼容层拆分/键盘 IME/WebAudio/Electron 桌面端/原创移动触屏 UI/分级资产/Capacitor 与全栈校验）：**DONE**
+> - Phase 07（K8s/监控部署）：**已移除/暂缓（仅支持 Docker & `docker compose`）**
 
 **Architecture:** 采用“先立活基线、再抽规格、过决策闸门、后分域演进”的两层计划架构：阶段 01~03 在当前 `OpenWyd` 仓库内直接交付可验证的构建、测试、抓取与规格文档；阶段 04~07 覆盖多个独立子系统（玩法逻辑、Go/PostgreSQL 服务端、跨平台客户端、K8s/监控运维），在本总计划中锁定边界、前置依赖、验收标准与独立子计划拆分点，待阶段 03 决策闸门通过后逐子系统展开细粒度实现计划。
 

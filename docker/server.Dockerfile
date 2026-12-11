@@ -24,6 +24,7 @@ RUN --mount=type=cache,id=openwyd-server-ccache-${TARGETARCH},target=/root/.cach
         -DCMAKE_BUILD_TYPE=RelWithDebInfo \
         -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
         -DOPENWYD_BUILD_SERVERS=ON \
+        -DOPENWYD_BUILD_TESTS=OFF \
         -DOPENWYD_SANITIZE="${OPENWYD_SANITIZE}" \
     && cmake --build /build --parallel "${OPENWYD_BUILD_JOBS}"
 

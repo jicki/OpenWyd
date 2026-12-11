@@ -1,0 +1,21 @@
+{
+  "name": "openwyd-mobile",
+  "version": "0.1.0",
+  "description": "Capacitor Android/iOS wrapper for OpenWyd WYD M WebGL2/WASM client",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync:web": "node ./scripts/sync_web_assets.mjs",
+    "cap:sync": "npm run sync:web && npx cap sync",
+    "android:open": "npx cap open android",
+    "ios:open": "npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/ios": "^6.2.0"
+  }
+}
