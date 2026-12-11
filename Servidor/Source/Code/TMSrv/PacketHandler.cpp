@@ -189,6 +189,14 @@ void  ProcessClientMessage(int a_iConn, char *pMsg, BOOL isServer)
 		Exec_MSG_EquipTransfer(a_iConn, pMsg);
 		break;
 
+	case _MSG_SeasonProgress:
+		Exec_MSG_SeasonProgress(a_iConn, pMsg);
+		break;
+
+	case _MSG_SeasonClaim:
+		Exec_MSG_SeasonClaim(a_iConn, pMsg);
+		break;
+
 	case _MSG_Attack:
 	case _MSG_AttackOne:
 	case _MSG_AttackTwo:

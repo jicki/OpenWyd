@@ -302,7 +302,7 @@ git commit -m "feat(gameplay): align Nightmare, Kefra, Royal Arena, Kingdom War,
 
 **Files:**
 - Create: `Servidor/Source/Code/WydM/SeasonPass.h`, `Servidor/Source/Code/WydM/SeasonPass.cpp`
-- Modify: `Servidor/Source/Code/Basedef.h`（新增 `_MSG_SeasonProgress = 0x4105`、`_MSG_SeasonClaim = 0x4106`）, `Servidor/Source/Code/TMSrv/MobKilled.cpp`, `Servidor/Source/Code/TMSrv/Server.cpp`
+- Modify: `Servidor/Source/Code/Basedef.h`（新增 `_MSG_SeasonProgress = 0x4105`、`_MSG_SeasonClaim = 0x4106`）, `Servidor/Source/Code/TMSrv/ProcessClientMessage.h`, `Servidor/Source/Code/TMSrv/PacketHandler.cpp`, `Servidor/Source/Code/TMSrv/MobKilled.cpp`, `Servidor/Source/Code/TMSrv/Server.cpp`
 - Test: `Servidor/Tests/test_season_pass.cpp`
 
 **Interfaces:**
@@ -311,7 +311,7 @@ git commit -m "feat(gameplay): align Nightmare, Kefra, Royal Arena, Kingdom War,
   - `wydm::SeasonPassEngine::ApplyEvent(SeasonAccountState&, const SeasonEvent&) -> SeasonDelta`
   - `wydm::SeasonPassEngine::ClaimMilestone(SeasonAccountState&, uint32_t seasonId, uint16_t tier, bool premiumTrack) -> ClaimResult`（严格校验 `seasonId` 隔离、等级门槛、Premium 解锁状态与位图幂等防双领）。
 
-- [ ] **Step 1: 编写失败测试 `Servidor/Tests/test_season_pass.cpp`**
+- [x] **Step 1: 编写失败测试 `Servidor/Tests/test_season_pass.cpp`**
 
 覆盖：
 1. 击杀/任务事件累计赛季经验并跨档升级；
@@ -319,7 +319,7 @@ git commit -m "feat(gameplay): align Nightmare, Kefra, Royal Arena, Kingdom War,
 3. 同一 `(seasonId, tier, track)` 重复领取返回 `ErrAlreadyClaimed`；
 4. 赛季切换至 `seasonId + 1` 后旧赛季积分与领取位图严格隔离不污染新赛季。
 
-- [ ] **Step 2: 运行 CTest 确认失败**
+- [x] **Step 2: 运行 CTest 确认失败**
 
 Run:
 ```bash
@@ -327,9 +327,9 @@ cmake --build build/linux-asan --target openwyd_gameplay_tests && ctest --test-d
 ```
 Expected: FAIL。
 
-- [ ] **Step 3: 实现 `SeasonPass.{h,cpp}` 并接入 `TMSrv` 事件回调与侧车落盘**
+- [x] **Step 3: 实现 `SeasonPass.{h,cpp}` 并接入 `TMSrv` 事件回调与侧车落盘**
 
-- [ ] **Step 4: 运行全量 CTest（ASan+UBSan）与 Go 侧车联调验证**
+- [x] **Step 4: 运行全量 CTest（ASan+UBSan）与 Go 侧车联调验证**
 
 Run:
 ```bash
@@ -338,7 +338,7 @@ cd server-go && go test -race ./... -v
 ```
 Expected: C++ `openwyd_gameplay_tests` 全部 `PASS`（0 ASan/UBSan 告警），`server-go` 全部 `PASS`。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add Servidor/Source/Code/WydM/SeasonPass.* Servidor/Tests/test_season_pass.cpp Servidor/Source/Code/Basedef.h Servidor/Source/Code/TMSrv/MobKilled.cpp Servidor/Source/Code/TMSrv/Server.cpp

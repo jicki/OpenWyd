@@ -2836,6 +2836,29 @@ struct		 MSG_EquipTransfer
 	char          IdempotencyKey[40];
 };
 
+const short _MSG_SeasonProgress				= static_cast<short>(0x4105);
+struct		 MSG_SeasonProgress
+{
+	_MSG;
+	unsigned int  SeasonId;
+	unsigned int  Points;
+	unsigned short Tier;
+	unsigned char PremiumUnlocked;
+	unsigned char Reserved;
+	unsigned long long FreeClaimedBitmap;
+	unsigned long long PremiumClaimedBitmap;
+};
+
+const short _MSG_SeasonClaim				= static_cast<short>(0x4106);
+struct		 MSG_SeasonClaim
+{
+	_MSG;
+	unsigned int  SeasonId;
+	unsigned short Tier;
+	unsigned char PremiumTrack;
+	unsigned char ResultCode;
+};
+
 
 typedef struct {
 	_MSG;

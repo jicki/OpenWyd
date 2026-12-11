@@ -11833,3 +11833,92 @@ int GetMountProtect(int conn)
 	return FALSE;
 
 }
+
+#include "../WydM/SeasonPass.h"
+#include "../WydM/SidecarClient.h"
+#include <unordered_map>
+
+namespace {
+
+constexpr uint32_t kActiveSeasonId = 1;
+wydm::SeasonPassEngine g_SeasonPassEngine(100, 50);
+std::unordered_map<int, wydm::SeasonAccountState> g_ConnSeasonStates;
+
+wydm::SeasonAccountState& GetOrInitSeasonState(int conn)
+{
+	auto it = g_ConnSeasonStates.find(conn);
+	if (it == g_ConnSeasonStates.end())
+	{
+		wydm::SeasonAccountState fresh{};
+		fresh.seasonId = kActiveSeasonId;
+		it = g_ConnSeasonStates.emplace(conn, fresh).first;
+	}
+	else if (it->second.seasonId != kActiveSeasonId)
+	{
+		g_SeasonPassEngine.SwitchSeason(it->second, kActiveSeasonId);
+	}
+	return it->second;
+}
+
+} // namespace
+
+void WydM_NotifySeasonMobKill(int killerConn)
+{
+	if (killerConn <= 0 || killerConn >= MAX_USER || pUser[killerConn].Mode != USER_PLAY)
+		return;
+
+	wydm::SeasonAccountState& state = GetOrInitSeasonState(killerConn);
+	wydm::SeasonDelta delta = g_SeasonPassEngine.ApplyEvent(
+		state,
+		wydm::SeasonEvent{kActiveSeasonId, wydm::SeasonEventType::MobKill, 10});
+
+	if (delta.applied && delta.newTier > delta.previousTier)
+	{
+		wydm::SidecarClient::DefaultClient().SyncSeasonProgress(
+			g_SeasonPassEngine.BuildSyncPayload(state, static_cast<int64_t>(killerConn)));
+	}
+}
+
+void Exec_MSG_SeasonProgress(int conn, char* pMsg)
+{
+	if (conn <= 0 || conn >= MAX_USER || pUser[conn].Mode != USER_PLAY)
+		return;
+
+	MSG_SeasonProgress* m = reinterpret_cast<MSG_SeasonProgress*>(pMsg);
+	if (m->Size < static_cast<short>(sizeof(MSG_SeasonProgress)))
+		return;
+
+	wydm::SeasonAccountState& state = GetOrInitSeasonState(conn);
+	m->SeasonId = state.seasonId;
+	m->Points = static_cast<unsigned int>(state.points);
+	m->Tier = state.tier;
+	m->PremiumUnlocked = state.premiumUnlocked ? 1 : 0;
+	m->FreeClaimedBitmap = state.freeClaimedBitmap;
+	m->PremiumClaimedBitmap = state.premiumClaimedBitmap;
+	pUser[conn].cSock.AddMessage(reinterpret_cast<char*>(m), sizeof(MSG_SeasonProgress));
+}
+
+void Exec_MSG_SeasonClaim(int conn, char* pMsg)
+{
+	if (conn <= 0 || conn >= MAX_USER || pUser[conn].Mode != USER_PLAY)
+		return;
+
+	MSG_SeasonClaim* m = reinterpret_cast<MSG_SeasonClaim*>(pMsg);
+	if (m->Size < static_cast<short>(sizeof(MSG_SeasonClaim)))
+		return;
+
+	wydm::SeasonAccountState& state = GetOrInitSeasonState(conn);
+	wydm::ClaimResult res = g_SeasonPassEngine.ClaimMilestone(
+		state,
+		m->SeasonId,
+		m->Tier,
+		m->PremiumTrack != 0);
+
+	m->ResultCode = static_cast<unsigned char>(res.error);
+	if (res.ok)
+	{
+		wydm::SidecarClient::DefaultClient().SyncSeasonProgress(
+			g_SeasonPassEngine.BuildSyncPayload(state, static_cast<int64_t>(conn)));
+	}
+	pUser[conn].cSock.AddMessage(reinterpret_cast<char*>(m), sizeof(MSG_SeasonClaim));
+}

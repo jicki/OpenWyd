@@ -120,4 +120,7 @@ void Exec_MSG_SkillPresetSync(int conn, char* pMsg);
 void Exec_MSG_TranscendenceCast(int conn, char* pMsg);
 void Exec_MSG_EquipEnhanceV2(int conn, char* pMsg);
 void Exec_MSG_EquipTransfer(int conn, char* pMsg);
+void Exec_MSG_SeasonProgress(int conn, char* pMsg);
+void Exec_MSG_SeasonClaim(int conn, char* pMsg);
+void WydM_NotifySeasonMobKill(int killerConn);
 //**************************************************************************************************

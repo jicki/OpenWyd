@@ -30,6 +30,9 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 		if (a_iConn <= 0 || a_iConn >= MAX_MOB || target <= 0 || target >= MAX_MOB || pMob[target].Mode == USER_EMPTY)
 			return;
 
+		if (a_iConn < MAX_USER && target >= MAX_USER && pUser[a_iConn].Mode == USER_PLAY)
+			WydM_NotifySeasonMobKill(a_iConn);
+
 		STRUCT_ITEM* FairySlot = &pMob[target].MOB.Equip[13];
 		MSG_CreateMob sCreateMob;
 
