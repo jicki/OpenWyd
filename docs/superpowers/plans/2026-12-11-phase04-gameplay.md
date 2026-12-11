@@ -62,11 +62,11 @@
   - CTest 套件 `openwyd_gameplay_tests`（支持 `ctest --test-dir build/linux-asan --output-on-failure` 在 ASan/UBSan 下运行）
   - `tools/research/audit_max_class_sites.py`（输出全库 4 职业硬编码清单 JSON，防止 Task 2 漏改）。
 
-- [ ] **Step 1: 编写失败测试 `Servidor/Tests/test_layout_and_config.cpp`**
+- [x] **Step 1: 编写失败测试 `Servidor/Tests/test_layout_and_config.cpp`**
 
 验证 `sizeof(STRUCT_ITEM) == 8`、`sizeof(STRUCT_MOB) == 1040`、`sizeof(STRUCT_ACCOUNTFILE) == 8792`，并断言 `wydm::kProtocolExtensionFlag == 0x4000` 与 `wydm::kMaxSupportedClasses == 5`。
 
-- [ ] **Step 2: 运行构建与 CTest 确认失败**
+- [x] **Step 2: 运行构建与 CTest 确认失败**
 
 Run:
 ```bash
@@ -75,11 +75,11 @@ cmake --build build/linux-asan --target openwyd_gameplay_tests
 ```
 Expected: FAIL（目标 `openwyd_gameplay_tests` 与 `wydm` 命名空间尚未定义）。
 
-- [ ] **Step 3: 配置 `Servidor/CMakeLists.txt`、`test_runner.h`、`main_test.cpp` 与 `audit_max_class_sites.py`**
+- [x] **Step 3: 配置 `Servidor/CMakeLists.txt`、`test_runner.h`、`main_test.cpp` 与 `audit_max_class_sites.py`**
 
 接入 `enable_testing()` 与 `add_test(NAME openwyd_gameplay_tests COMMAND openwyd_gameplay_tests)`，并用 `audit_max_class_sites.py` 扫描记录 `Servidor/` 与 `Projects/TMProject/` 全部 `MAX_CLASS`、`g_pIncrementHp/Mp`、`g_MobBase`、`BaseMob` 引用位置。
 
-- [ ] **Step 4: 运行 CTest 与全服务端编译确认通过**
+- [x] **Step 4: 运行 CTest 与全服务端编译确认通过**
 
 Run:
 ```bash
@@ -88,7 +88,7 @@ python3 tools/research/audit_max_class_sites.py --output-json /tmp/max-class-aud
 ```
 Expected: `openwyd_gameplay_tests` 100% PASS，`tmsrv`/`dbsrv` 编译通过，`/tmp/max-class-audit.json` 输出完整耦合点清单。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add Servidor/CMakeLists.txt Servidor/Tests/ tools/research/audit_max_class_sites.py

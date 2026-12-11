@@ -1,0 +1,19 @@
+#pragma once
+
+#include <cstdint>
+
+namespace wydm {
+
+constexpr uint16_t kProtocolExtensionFlag = 0x4000;
+constexpr int kMaxSupportedClasses = 5;
+
+constexpr uint16_t kOpSkillPresetSync    = 0x4101;
+constexpr uint16_t kOpTranscendenceCast  = 0x4102;
+constexpr uint16_t kOpEquipEnhanceV2     = 0x4103;
+constexpr uint16_t kOpEquipTransfer      = 0x4104;
+constexpr uint16_t kOpSeasonProgress     = 0x4105;
+constexpr uint16_t kOpSeasonClaim        = 0x4106;
+
+const char* RulesetVersion() noexcept;
+
+} // namespace wydm
