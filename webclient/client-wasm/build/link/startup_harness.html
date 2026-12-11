@@ -1890,5 +1890,11 @@
     document.write('<script src="./openwyd_assets.js"><\/script>');
   </script>
   <script src="./tmproject_startup.js"></script>
+  <script type="module">
+    import { mountMobileHud, shouldMountMobileHud } from './mobile-ui/index.mjs';
+    if (shouldMountMobileHud(window)) {
+      mountMobileHud({ rootDocument: document, getModule: () => window.Module });
+    }
+  </script>
 </body>
 </html>

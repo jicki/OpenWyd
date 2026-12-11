@@ -194,7 +194,7 @@ git commit -m "feat(desktop): add sandboxed Electron host with native chunked as
 
 **Files:**
 - Create: `webclient/mobile-ui/joystick.mjs`, `webclient/mobile-ui/skill_wheel.mjs`, `webclient/mobile-ui/wasm_input_bridge.mjs`, `webclient/mobile-ui/index.mjs`, `webclient/mobile-ui/hud_layout.css`
-- Modify: `webclient/client-wasm/build/link/startup_harness.html`（仅在触屏设备或 `?touch=1` 时按需挂载）
+- Modify: `webclient/client-wasm/build/link/startup_harness.html`（仅在触屏设备或 `?touch=1` 时按需挂载）, `webclient/client-wasm/tools/prepare_pages_site.py`, `docker/web.Dockerfile`
 - Test: `webclient/mobile-ui/test/joystick.test.mjs`, `webclient/mobile-ui/test/skill_wheel.test.mjs`
 
 **Interfaces:**
@@ -204,13 +204,13 @@ git commit -m "feat(desktop): add sandboxed Electron host with native chunked as
   - `createSkillWheelController(options)`：支持 6 个主技能槽 + 1 个超越技能槽 + `Preset 1/2/3` 一键切换，支持目标锁定与药品快捷栏
   - 响应式 CSS（支持 `env(safe-area-inset-left/right/bottom)` 刘海屏避让与横屏布局）。
 
-- [ ] **Step 1: 编写失败测试 `joystick.test.mjs` 与 `skill_wheel.test.mjs`**
+- [x] **Step 1: 编写失败测试 `joystick.test.mjs` 与 `skill_wheel.test.mjs`**
 
 断言：
 1. 死区（`< 0.15`）内摇杆输出 `(0, 0)`；超出半径钳位至单位圆 `hypot(dx, dy) <= 1.0`；第二根手指 `pointerId=2` 不干扰摇杆 `pointerId=1`；
 2. 技能轮盘切换 `Preset 0 → 1 → 2` 正确触发 `onPresetSwitch(idx)` 回调并更新展示技能槽，冷却中按钮拒绝重复派发释放指令。
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run:
 ```bash
@@ -218,9 +218,9 @@ node --test webclient/mobile-ui/test/*.test.mjs
 ```
 Expected: FAIL（模块不存在）。
 
-- [ ] **Step 3: 实现原创触屏 HUD 模块并在 `startup_harness.html` 中按 `?touch=1` / 触屏能力条件挂载**
+- [x] **Step 3: 实现原创触屏 HUD 模块并在 `startup_harness.html` 中按 `?touch=1` / 触屏能力条件挂载**
 
-- [ ] **Step 4: 运行 Node 单元测试 + Playwright 移动横屏视口（`915x412`）触屏视觉冒烟**
+- [x] **Step 4: 运行 Node 单元测试 + Playwright 移动横屏视口（`915x412`）触屏视觉冒烟**
 
 Run:
 ```bash
@@ -228,7 +228,7 @@ node --test webclient/mobile-ui/test/*.test.mjs
 ```
 Expected: 全部测试 `PASS`。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add webclient/mobile-ui/ webclient/client-wasm/build/link/startup_harness.html

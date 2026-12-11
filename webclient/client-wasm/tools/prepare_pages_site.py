@@ -68,6 +68,10 @@ INDEX_HTML = """<!doctype html>
       params.set('fit', fit);
       params.set('displayMode', displayMode);
       if (renderer) params.set('renderer', renderer);
+      const touch = incoming.get('touch');
+      if (touch === '1' || touch === '0') params.set('touch', touch);
+      const assetMode = incoming.get('assetMode');
+      if (assetMode) params.set('assetMode', assetMode);
       params.set('fieldMode', 'real');
       params.set('autoboot', '1');
       params.set('autostart', '1');
@@ -148,6 +152,14 @@ def main() -> int:
             raise SystemExit(f"missing official loading art: {loading_source}")
         convert_wyt_to_png(loading_source, out_dir / LOADING_ART_NAME)
     (out_dir / "index.html").write_text(INDEX_HTML, encoding="utf-8")
+    mobile_ui_src = link_dir.parents[3] / "webclient" / "mobile-ui"
+    if mobile_ui_src.is_dir():
+        mobile_ui_dst = out_dir / "mobile-ui"
+        mobile_ui_dst.mkdir(parents=True, exist_ok=True)
+        for asset_file in sorted(mobile_ui_src.iterdir()):
+            if asset_file.is_file() and asset_file.suffix in {".mjs", ".css", ".js", ".svg"}:
+                shutil.copyfile(asset_file, mobile_ui_dst / asset_file.name)
+                (mobile_ui_dst / asset_file.name).chmod(0o644)
     (out_dir / ".nojekyll").write_text("", encoding="utf-8")
 
     size = sum(path.stat().st_size for path in out_dir.rglob("*") if path.is_file())
