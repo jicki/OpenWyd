@@ -459,8 +459,8 @@ func TestLoginCreateCharSaveQuitFlowOverCPSock(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DecodeDBCNFCharacterLogin: %v", err)
 	}
-	if cnfChar.Mob.MobName != "KnightOne" || cnfChar.Slot != 0 {
-		t.Fatalf("unexpected DBCNFCharacterLogin: name=%q slot=%d", cnfChar.Mob.MobName, cnfChar.Slot)
+	if cnfChar.Header.Size != 1728 || cnfChar.Mob.MobName != "KnightOne" || cnfChar.Slot != 0 {
+		t.Fatalf("unexpected DBCNFCharacterLogin: size=%d name=%q slot=%d", cnfChar.Header.Size, cnfChar.Mob.MobName, cnfChar.Slot)
 	}
 
 	// 6. SaveMob with updated Coin and Exp.
@@ -562,5 +562,61 @@ func TestPublicDemoModeAutoCreatesAccount(t *testing.T) {
 	}
 	if st.isLocked("DEMOABCD1234") {
 		t.Fatalf("expected DEMOABCD1234 lock to be released after DBNoNeedSave")
+	}
+}
+
+func TestAccountLoginClientIDReuseReleasesPreviousLock(t *testing.T) {
+	st := newMemStore()
+	st.seedAccount("ALICE", "pass1")
+	st.seedAccount("BOB", "pass2")
+
+	addr, _ := startTestDBServer(t, st, dbsrv.Config{})
+
+	conn, err := net.DialTimeout("tcp", addr, 2*time.Second)
+	if err != nil {
+		t.Fatalf("net.Dial: %v", err)
+	}
+	defer conn.Close()
+
+	if err := protocol.WriteInitCode(conn); err != nil {
+		t.Fatalf("WriteInitCode: %v", err)
+	}
+	sr := protocol.NewInitializedStreamReader()
+	_ = readPacketOfType(t, conn, sr, protocol.OpDBSetIndex)
+
+	const reusedClientID uint16 = 12
+
+	// Login ALICE on clientID=12.
+	loginAlice, _ := protocol.EncodeAccountLogin(protocol.AccountLoginPacket{
+		Header:          protocol.Header{Type: protocol.OpDBAccountLogin, ID: reusedClientID},
+		AccountName:     "ALICE",
+		AccountPassword: "pass1",
+	})
+	sendCPSockPacket(t, conn, loginAlice, 0x21)
+	_ = readPacketOfType(t, conn, sr, protocol.OpDBCNFAccountLogin)
+	if !st.isLocked("ALICE") {
+		t.Fatalf("expected ALICE to be locked")
+	}
+
+	// Reuse clientID=12 to login BOB without sending DBNoNeedSave for ALICE.
+	loginBob, _ := protocol.EncodeAccountLogin(protocol.AccountLoginPacket{
+		Header:          protocol.Header{Type: protocol.OpDBAccountLogin, ID: reusedClientID},
+		AccountName:     "BOB",
+		AccountPassword: "pass2",
+	})
+	sendCPSockPacket(t, conn, loginBob, 0x22)
+	cnfBobRaw := readPacketOfType(t, conn, sr, protocol.OpDBCNFAccountLogin)
+	cnfBob, err := protocol.DecodeDBCNFAccountLogin(cnfBobRaw)
+	if err != nil {
+		t.Fatalf("DecodeDBCNFAccountLogin: %v", err)
+	}
+	if cnfBob.AccountName != "BOB" {
+		t.Fatalf("expected BOB login confirmation, got %q", cnfBob.AccountName)
+	}
+	if st.isLocked("ALICE") {
+		t.Fatalf("expected ALICE login lock to be released on clientID reuse")
+	}
+	if !st.isLocked("BOB") {
+		t.Fatalf("expected BOB login lock to be held")
 	}
 }

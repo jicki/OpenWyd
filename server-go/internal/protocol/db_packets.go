@@ -49,7 +49,7 @@ const (
 	StandardParm4PacketSize         = 28
 	DeleteCharacterPacketSize       = 44
 	DBCNFSelCharPacketSize          = 920 // MSG_CNFNewCharacter / MSG_CNFDeleteCharacter
-	DBCNFCharacterLoginPacketSize   = 1752
+	DBCNFCharacterLoginPacketSize   = 1728
 	DBSavingQuitPacketSize          = 32
 	DBClientMessagePacketSize       = 108
 	DBCheckPrimaryAccountPacketSize = 44
@@ -57,14 +57,14 @@ const (
 	GuildAllyPacketSize             = 20
 	GuildZoneReportPacketSize       = 32
 	GuildReportPacketSize           = 212
-	RankingStructSize               = 64
-	UpdateExpRankingPacketSize      = 80
-	SendExpRankingPacketSize        = 208
+	RankingStructSize               = 60
+	UpdateExpRankingPacketSize      = 72
+	SendExpRankingPacketSize        = 196
 
 	MessageLength    = 96
 	MaxGuildZone     = 5
 	MaxServer        = 10
-	Ext2Size         = 384
+	Ext2Size         = 360
 	RankingNameLen   = 32
 )
 
@@ -264,7 +264,7 @@ func DecodeDBCNFSelChar(raw []byte) (DBCNFSelCharPacket, error) {
 	}, nil
 }
 
-// DBCNFCharacterLoginPacket mirrors the 1,752-byte C++ MSG_CNFCharacterLogin (0x0417).
+// DBCNFCharacterLoginPacket mirrors the 1,728-byte C++ MSG_CNFCharacterLogin (0x0417).
 type DBCNFCharacterLoginPacket struct {
 	Header     Header
 	PosX       int16
@@ -470,7 +470,7 @@ func EncodeGuildReport(p GuildReportPacket) []byte {
 	return buf
 }
 
-// Ranking mirrors the 64-byte C++ STRUCT_RANKING.
+// Ranking mirrors the 60-byte packed C++ STRUCT_RANKING.
 type Ranking struct {
 	Name        string
 	Value       int64
@@ -504,7 +504,7 @@ func EncodeRanking(dst []byte, r Ranking) {
 	binary.LittleEndian.PutUint32(dst[56:60], uint32(r.Clan))
 }
 
-// UpdateExpRankingPacket mirrors the 80-byte C++ MSG_UpdateExpRanking (0x4D02).
+// UpdateExpRankingPacket mirrors the 72-byte C++ MSG_UpdateExpRanking (0x4D02).
 type UpdateExpRankingPacket struct {
 	Header   Header
 	RankInfo Ranking
@@ -523,7 +523,7 @@ func DecodeUpdateExpRanking(raw []byte) (UpdateExpRankingPacket, error) {
 	}
 	return UpdateExpRankingPacket{
 		Header:   hdr,
-		RankInfo: DecodeRanking(raw[16 : 16+RankingStructSize]),
+		RankInfo: DecodeRanking(raw[12 : 12+RankingStructSize]),
 	}, nil
 }
 
@@ -538,6 +538,6 @@ func EncodeUpdateExpRanking(p UpdateExpRankingPacket) ([]byte, error) {
 	}
 	buf := make([]byte, UpdateExpRankingPacketSize)
 	_ = EncodeHeader(buf, hdr)
-	EncodeRanking(buf[16:16+RankingStructSize], p.RankInfo)
+	EncodeRanking(buf[12:12+RankingStructSize], p.RankInfo)
 	return buf, nil
 }

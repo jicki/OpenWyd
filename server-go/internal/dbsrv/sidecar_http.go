@@ -12,6 +12,11 @@ import (
 	"openwyd/server-go/internal/store"
 )
 
+const (
+	maxSidecarBodyBytes     int64 = 1 << 20 // 1 MiB
+	maxEnhanceTransferLimit       = 500
+)
+
 // NewSidecarHandler builds the HTTP :7515 internal sidecar API mux exposing
 // /healthz, /metrics, and Phase 04 WYD M extension endpoints.
 func NewSidecarHandler(srv *Server, st Store) http.Handler {
@@ -74,8 +79,7 @@ func NewSidecarHandler(srv *Server, st Store) http.Handler {
 			return
 		}
 		var req skillPresetPayload
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			writeJSONError(w, http.StatusBadRequest, "invalid JSON payload")
+		if !decodeJSONBody(w, r, &req) {
 			return
 		}
 		err = st.UpsertSkillPreset(r.Context(), charID, store.SkillPreset{
@@ -98,8 +102,7 @@ func NewSidecarHandler(srv *Server, st Store) http.Handler {
 
 	mux.HandleFunc("POST /v1/items/enhance-transfer", func(w http.ResponseWriter, r *http.Request) {
 		var req enhanceTransferPayload
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			writeJSONError(w, http.StatusBadRequest, "invalid JSON payload")
+		if !decodeJSONBody(w, r, &req) {
 			return
 		}
 		err := st.RecordEnhanceTransfer(r.Context(), store.EnhanceTransferRecord{
@@ -135,14 +138,32 @@ func NewSidecarHandler(srv *Server, st Store) http.Handler {
 				limit = parsed
 			}
 		}
+		if limit > maxEnhanceTransferLimit {
+			limit = maxEnhanceTransferLimit
+		}
 		records, err := st.ListEnhanceTransfers(r.Context(), charID, limit)
 		if err != nil {
 			writeStoreError(w, err)
 			return
 		}
+		items := make([]enhanceTransferPayload, 0, len(records))
+		for _, rec := range records {
+			items = append(items, enhanceTransferPayload{
+				ID:                 rec.ID,
+				IdempotencyKey:     rec.IdempotencyKey,
+				CharacterID:        rec.CharacterID,
+				SourceItemID:       rec.SourceItemID,
+				TargetItemID:       rec.TargetItemID,
+				SourceEnhanceLevel: rec.SourceEnhanceLevel,
+				TargetEnhanceLevel: rec.TargetEnhanceLevel,
+				PityCounter:        rec.PityCounter,
+				TransferredAttrs:   rec.TransferredAttrs,
+				Status:             rec.Status,
+			})
+		}
 		writeJSON(w, http.StatusOK, map[string]any{
 			"character_id": charID,
-			"records":      records,
+			"records":      items,
 		})
 	})
 
@@ -153,8 +174,7 @@ func NewSidecarHandler(srv *Server, st Store) http.Handler {
 			return
 		}
 		var req seasonProgressPayload
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			writeJSONError(w, http.StatusBadRequest, "invalid JSON payload")
+		if !decodeJSONBody(w, r, &req) {
 			return
 		}
 		err := st.UpsertSeasonProgress(r.Context(), store.SeasonProgress{
@@ -220,6 +240,7 @@ type skillPresetPayload struct {
 }
 
 type enhanceTransferPayload struct {
+	ID                 int64          `json:"id,omitempty"`
 	IdempotencyKey     string         `json:"idempotency_key"`
 	CharacterID        int64          `json:"character_id"`
 	SourceItemID       *int64         `json:"source_item_id,omitempty"`
@@ -239,6 +260,20 @@ type seasonProgressPayload struct {
 	Tier           int32          `json:"tier"`
 	ClaimedRewards []string       `json:"claimed_rewards"`
 	ExtraData      map[string]any `json:"extra_data,omitempty"`
+}
+
+func decodeJSONBody(w http.ResponseWriter, r *http.Request, dst any) bool {
+	r.Body = http.MaxBytesReader(w, r.Body, maxSidecarBodyBytes)
+	if err := json.NewDecoder(r.Body).Decode(dst); err != nil {
+		var maxBytesErr *http.MaxBytesError
+		if errors.As(err, &maxBytesErr) {
+			writeJSONError(w, http.StatusRequestEntityTooLarge, "request body too large")
+			return false
+		}
+		writeJSONError(w, http.StatusBadRequest, "invalid JSON payload")
+		return false
+	}
+	return true
 }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {

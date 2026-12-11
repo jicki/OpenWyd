@@ -184,7 +184,15 @@ func (s *Server) handleDBAccountLogin(ctx context.Context, gc *gameConn, raw []b
 		mac:        mac,
 	}
 
+	var prevAccountToRelease string
 	s.mu.Lock()
+	if prev, hadPrev := s.sessions[key]; hadPrev {
+		prevAcc := prev.account.Info.AccountName
+		s.removeSessionLocked(key, prevAcc)
+		if !strings.EqualFold(prevAcc, accName) {
+			prevAccountToRelease = prevAcc
+		}
+	}
 	s.sessions[key] = sess
 	s.byAccount[accName] = key
 	s.activeSessions.Set(float64(len(s.sessions)))
@@ -195,6 +203,12 @@ func (s *Server) handleDBAccountLogin(ctx context.Context, gc *gameConn, raw []b
 		}
 	}
 	s.mu.Unlock()
+
+	if prevAccountToRelease != "" {
+		if relErr := s.store.ReleaseLoginLock(ctx, prevAccountToRelease); relErr != nil && !errors.Is(relErr, store.ErrNotFound) {
+			s.logger.Printf("[dbsrv] release previous lock %q on clientID reuse: %v", prevAccountToRelease, relErr)
+		}
+	}
 
 	var cnf protocol.DBCNFAccountLoginPacket
 	cnf.Header = protocol.Header{Type: protocol.OpDBCNFAccountLogin, ID: pkt.Header.ID}
@@ -207,9 +221,17 @@ func (s *Server) handleDBAccountLogin(ctx context.Context, gc *gameConn, raw []b
 
 	respRaw, err := protocol.EncodeDBCNFAccountLogin(cnf)
 	if err != nil {
+		s.mu.Lock()
+		s.removeSessionLocked(key, accName)
+		s.mu.Unlock()
+		_ = s.store.ReleaseLoginLock(ctx, accName)
 		return err
 	}
 	if err := gc.sendRaw(respRaw); err != nil {
+		s.mu.Lock()
+		s.removeSessionLocked(key, accName)
+		s.mu.Unlock()
+		_ = s.store.ReleaseLoginLock(ctx, accName)
 		return err
 	}
 

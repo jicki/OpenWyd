@@ -65,14 +65,15 @@ func TestDBPacketRoundTrips(t *testing.T) {
 	if err != nil {
 		t.Fatalf("EncodeDBCNFCharacterLogin: %v", err)
 	}
-	if len(rawCL) != protocol.DBCNFCharacterLoginPacketSize {
-		t.Fatalf("size=%d want %d", len(rawCL), protocol.DBCNFCharacterLoginPacketSize)
+	if len(rawCL) != 1728 || protocol.DBCNFCharacterLoginPacketSize != 1728 || protocol.Ext2Size != 360 {
+		t.Fatalf("MSG_CNFCharacterLogin LP64 parity mismatch: len=%d const=%d Ext2Size=%d (want 1728/1728/360)",
+			len(rawCL), protocol.DBCNFCharacterLoginPacketSize, protocol.Ext2Size)
 	}
 	gotCL, err := protocol.DecodeDBCNFCharacterLogin(rawCL)
 	if err != nil {
 		t.Fatalf("DecodeDBCNFCharacterLogin: %v", err)
 	}
-	if gotCL.Mob.MobName != "HeroOne" || gotCL.Slot != 1 || gotCL.ShortSkill[0] != 5 || gotCL.Affect[0].Type != 34 {
+	if gotCL.Header.Size != 1728 || gotCL.Mob.MobName != "HeroOne" || gotCL.Slot != 1 || gotCL.ShortSkill[0] != 5 || gotCL.Affect[0].Type != 34 {
 		t.Fatalf("unexpected charLogin: %+v", gotCL)
 	}
 
@@ -92,8 +93,13 @@ func TestDBPacketRoundTrips(t *testing.T) {
 	if err != nil {
 		t.Fatalf("EncodeUpdateExpRanking: %v", err)
 	}
-	if len(rawRank) != protocol.UpdateExpRankingPacketSize {
-		t.Fatalf("size=%d want %d", len(rawRank), protocol.UpdateExpRankingPacketSize)
+	if len(rawRank) != 72 || protocol.UpdateExpRankingPacketSize != 72 || protocol.RankingStructSize != 60 || protocol.SendExpRankingPacketSize != 196 {
+		t.Fatalf("Ranking LP64 parity mismatch: len=%d UpdateExpRanking=%d Ranking=%d SendExpRanking=%d (want 72/72/60/196)",
+			len(rawRank), protocol.UpdateExpRankingPacketSize, protocol.RankingStructSize, protocol.SendExpRankingPacketSize)
+	}
+	// Verify RankInfo starts at offset 12 (packed STRUCT_RANKING, no 4-byte gap after 12-byte header).
+	if gotName := protocol.DecodeWin1252CString(rawRank[12 : 12+protocol.RankingNameLen]); gotName != "TopHero" {
+		t.Fatalf("RankInfo.Name at offset 12 = %q, want %q", gotName, "TopHero")
 	}
 	gotRank, err := protocol.DecodeUpdateExpRanking(rawRank)
 	if err != nil {

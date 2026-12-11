@@ -43,5 +43,13 @@ services:
       start_period: 3s
     restart: always
 
+  tmsrv:
+    build:
+      context: .
+      dockerfile: docker/server.Dockerfile
+      args:
+        OPENWYD_BUILD_JOBS: "${OPENWYD_BUILD_JOBS:-2}"
+        OPENWYD_SANITIZE: "${OPENWYD_SANITIZE:-OFF}"
+
 volumes:
   postgres-data:
