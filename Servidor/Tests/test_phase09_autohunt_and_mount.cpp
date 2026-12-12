@@ -347,16 +347,30 @@ TEST_CASE(AutoHuntBlocksManualAttackInterleavingAndSharesCadence) {
     EXPECT_EQ(static_cast<int>(d2.blockReason),
               static_cast<int>(wydm::AutoHuntBlockReason::AttackCooldown));
 
-    // At t=2800 (600ms after manual attack): Auto-Hunt fires again
+    // At t=2800 (600ms after manual attack): idle Auto-Hunt tick with NO target in range
+    // must NOT stamp Auto-Hunt attack cooldown or block subsequent manual attacks.
     ctx.nowMs = 2800;
+    ctx.hasTarget = false;
+    const auto dIdle = ctrl.Tick(55, ctx);
+    EXPECT_FALSE(dIdle.allowAttack);
+    EXPECT_EQ(static_cast<int>(dIdle.blockReason),
+              static_cast<int>(wydm::AutoHuntBlockReason::NoTarget));
+    EXPECT_TRUE(ctrl.CanManualAttack(55, 2850));
+
+    // At t=2900 with a real target in range: Auto-Hunt fires and stamps cooldown
+    ctx.nowMs = 2900;
+    ctx.hasTarget = true;
     const auto d3 = ctrl.Tick(55, ctx);
     EXPECT_TRUE(d3.allowAttack);
 
-    // Disabling Auto-Hunt allows manual attacks normally
+    // Toggling Auto-Hunt OFF 50ms after an Auto-Hunt strike must STILL block manual attack
+    // until the full attackIntervalMs (>= 600ms) has elapsed (no toggle-off bypass!).
     cfg.enabled = false;
     ctrl.Configure(55, cfg);
     EXPECT_FALSE(ctrl.IsEnabled(55));
-    EXPECT_TRUE(ctrl.CanManualAttack(55, 2850));
+    EXPECT_FALSE(ctrl.CanManualAttack(55, 2950));
+    EXPECT_FALSE(ctrl.CanManualAttack(55, 3499));
+    EXPECT_TRUE(ctrl.CanManualAttack(55, 3500));
 }
 
 TEST_CASE(AutoHuntSharesPotionCooldownWithManualPotionUse) {

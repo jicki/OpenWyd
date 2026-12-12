@@ -12371,7 +12371,7 @@ void WydM_TickAutoHunt(uint64_t nowMs)
 	auto& ctrl = wydm::AutoHuntController::Default();
 	for (int conn = 1; conn < MAX_USER; ++conn)
 	{
-		if (!ctrl.HasConfig(conn))
+		if (!ctrl.IsEnabled(conn))
 			continue;
 
 		if (pUser[conn].Mode != USER_PLAY)
@@ -12400,11 +12400,64 @@ void WydM_TickAutoHunt(uint64_t nowMs)
 				isCrowdControlled = true;
 		}
 
+		int bestTarget = 0;
+		if (!inSafeZone && !isCrowdControlled && pMob[conn].MOB.CurrentScore.Hp > 0)
+		{
+			const auto cfg = ctrl.GetConfig(conn);
+			const int radius = std::min<int>(cfg.searchRadius, wydm::kMaxAutoHuntRadius);
+			const int minX = std::max(0, px - radius);
+			const int maxX = std::min(MAX_GRIDX - 1, px + radius);
+			const int minY = std::max(0, py - radius);
+			const int maxY = std::min(MAX_GRIDY - 1, py + radius);
+			const int radiusSq = radius * radius;
+			int bestDistSq = radiusSq + 1;
+
+			for (int y = minY; y <= maxY; ++y)
+			{
+				for (int x = minX; x <= maxX; ++x)
+				{
+					const int mobId = pMobGrid[y][x];
+					if (mobId < MAX_USER || mobId >= MAX_MOB)
+						continue;
+					if (pMob[mobId].Mode == MOB_EMPTY || pMob[mobId].MOB.CurrentScore.Hp <= 0)
+						continue;
+					if (pMob[mobId].MOB.Merchant != 0)
+						continue;
+					if (pMob[mobId].MOB.Clan == 4 || pMob[mobId].MOB.Clan == 6 || pMob[mobId].Summoner != 0)
+						continue;
+					if ((pMob[mobId].MOB.Clan == 7 || pMob[mobId].MOB.Clan == 8) &&
+						pMob[mobId].MOB.Clan == pMob[conn].MOB.Clan)
+						continue;
+
+					const int tx = pMob[mobId].TargetX;
+					const int ty = pMob[mobId].TargetY;
+					if (tx < 0 || tx >= MAX_GRIDX || ty < 0 || ty >= MAX_GRIDY)
+						continue;
+					if (BASE_GetVillage(tx, ty) < 5 || (GetAttribute(tx, ty) & 1) != 0)
+						continue;
+
+					const int dx = tx - px;
+					const int dy = ty - py;
+					const int distSq = dx * dx + dy * dy;
+					if (distSq <= radiusSq && distSq < bestDistSq)
+					{
+						const int cheb = BASE_GetDistance(px, py, tx, ty);
+						if (cheb <= radius && cheb <= pUser[conn].Range)
+						{
+							bestDistSq = distSq;
+							bestTarget = mobId;
+						}
+					}
+				}
+			}
+		}
+
 		wydm::AutoHuntContext ctx{};
 		ctx.nowMs = nowMs;
 		ctx.isPlaying = (pUser[conn].Mode == USER_PLAY);
 		ctx.inSafeZone = inSafeZone;
 		ctx.isCrowdControlled = isCrowdControlled;
+		ctx.hasTarget = (bestTarget >= MAX_USER && bestTarget < MAX_MOB);
 		ctx.hp = pMob[conn].MOB.CurrentScore.Hp;
 		ctx.maxHp = pMob[conn].MOB.CurrentScore.MaxHp;
 		ctx.mp = pMob[conn].MOB.CurrentScore.Mp;
@@ -12416,79 +12469,27 @@ void WydM_TickAutoHunt(uint64_t nowMs)
 		if (decision.useMpPotion)
 			(void)ConsumeAutoHuntPotion(conn, /*isHp=*/false);
 
-		if (!decision.allowAttack)
+		if (!decision.allowAttack || bestTarget < MAX_USER || bestTarget >= MAX_MOB)
 			continue;
 
-		const int radius = std::min<int>(decision.effectiveSearchRadius, wydm::kMaxAutoHuntRadius);
-		const int minX = std::max(0, px - radius);
-		const int maxX = std::min(MAX_GRIDX - 1, px + radius);
-		const int minY = std::max(0, py - radius);
-		const int maxY = std::min(MAX_GRIDY - 1, py + radius);
-		const int radiusSq = radius * radius;
-
-		int bestTarget = 0;
-		int bestDistSq = radiusSq + 1;
-
-		for (int y = minY; y <= maxY; ++y)
-		{
-			for (int x = minX; x <= maxX; ++x)
-			{
-				const int mobId = pMobGrid[y][x];
-				if (mobId < MAX_USER || mobId >= MAX_MOB)
-					continue;
-				if (pMob[mobId].Mode == MOB_EMPTY || pMob[mobId].MOB.CurrentScore.Hp <= 0)
-					continue;
-				if (pMob[mobId].MOB.Merchant != 0)
-					continue;
-				if (pMob[mobId].MOB.Clan == 4 || pMob[mobId].MOB.Clan == 6 || pMob[mobId].Summoner != 0)
-					continue;
-				if ((pMob[mobId].MOB.Clan == 7 || pMob[mobId].MOB.Clan == 8) &&
-					pMob[mobId].MOB.Clan == pMob[conn].MOB.Clan)
-					continue;
-
-				const int tx = pMob[mobId].TargetX;
-				const int ty = pMob[mobId].TargetY;
-				if (tx < 0 || tx >= MAX_GRIDX || ty < 0 || ty >= MAX_GRIDY)
-					continue;
-				if (BASE_GetVillage(tx, ty) < 5 || (GetAttribute(tx, ty) & 1) != 0)
-					continue;
-
-				const int dx = tx - px;
-				const int dy = ty - py;
-				const int distSq = dx * dx + dy * dy;
-				if (distSq <= radiusSq && distSq < bestDistSq)
-				{
-					const int cheb = BASE_GetDistance(px, py, tx, ty);
-					if (cheb <= radius && cheb <= pUser[conn].Range)
-					{
-						bestDistSq = distSq;
-						bestTarget = mobId;
-					}
-				}
-			}
-		}
-
-		if (bestTarget >= MAX_USER && bestTarget < MAX_MOB)
-		{
-			MSG_Attack sm{};
-			sm.Size = sizeof(MSG_AttackOne);
-			sm.Type = _MSG_AttackOne;
-			sm.ID = ESCENE_FIELD;
-			sm.ClientTick = SKIPCHECKTICK;
-			sm.PosX = static_cast<short>(px);
-			sm.PosY = static_cast<short>(py);
-			sm.TargetX = static_cast<short>(pMob[bestTarget].TargetX);
-			sm.TargetY = static_cast<short>(pMob[bestTarget].TargetY);
-			sm.AttackerID = static_cast<short>(conn);
-			sm.Progress = 0xCC;
-			sm.Motion = 1;
-			sm.SkillParm = 0;
-			sm.DoubleCritical = 0;
-			sm.FlagLocal = 0;
-			sm.SkillIndex = -1;
-			sm.Dam[0].TargetID = static_cast<short>(bestTarget);
-			sm.Dam[0].Damage = -2;
-			Exec_MSG_Attack(conn, reinterpret_cast<char*>(&sm));
-		}
+		MSG_Attack sm{};
+		sm.Size = sizeof(MSG_AttackOne);
+		sm.Type = _MSG_AttackOne;
+		sm.ID = ESCENE_FIELD;
+		sm.ClientTick = SKIPCHECKTICK;
+		sm.PosX = static_cast<short>(px);
+		sm.PosY = static_cast<short>(py);
+		sm.TargetX = static_cast<short>(pMob[bestTarget].TargetX);
+		sm.TargetY = static_cast<short>(pMob[bestTarget].TargetY);
+		sm.AttackerID = static_cast<short>(conn);
+		sm.Progress = 0xCC;
+		sm.Motion = 1;
+		sm.SkillParm = 0;
+		sm.DoubleCritical = 0;
+		sm.FlagLocal = 0;
+		sm.SkillIndex = -1;
+		sm.Dam[0].TargetID = static_cast<short>(bestTarget);
+		sm.Dam[0].Damage = -2;
+		Exec_MSG_Attack(conn, reinterpret_cast<char*>(&sm));
 	}
 }

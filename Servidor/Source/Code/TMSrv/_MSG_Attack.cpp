@@ -61,8 +61,7 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 	if (ClientTick != SKIPCHECKTICK)
 	{
 		manualAttackNowMs = wydm::AutoHuntNowMs();
-		auto& autoHunt = wydm::AutoHuntController::Default();
-		if (autoHunt.IsEnabled(a_iConn) && !autoHunt.CanManualAttack(a_iConn, manualAttackNowMs))
+		if (!wydm::AutoHuntController::Default().CanManualAttack(a_iConn, manualAttackNowMs))
 			return;
 	}
 

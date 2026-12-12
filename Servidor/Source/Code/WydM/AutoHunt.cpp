@@ -91,17 +91,34 @@ bool AutoHuntController::CanManualAttack(int conn, int64_t nowMs) const {
     }
     std::lock_guard<std::mutex> lock(mutex_);
     const auto it = states_.find(conn);
-    if (it == states_.end() || !it->second.configured || !it->second.config.enabled) {
+    if (it == states_.end() || !it->second.hasAutoHuntAttacked) {
         return true;
     }
     const ConnectionState& state = it->second;
-    if (!state.hasAttacked) {
-        return true;
-    }
     const uint64_t now = static_cast<uint64_t>(nowMs);
+    // Enforce regardless of whether Auto-Hunt is currently enabled so toggling off
+    // right after an Auto-Hunt strike cannot bypass the attack cadence.
     const uint64_t effectiveIntervalMs =
         static_cast<uint64_t>(std::max<uint16_t>(state.config.attackIntervalMs, kMinAutoHuntIntervalMs));
-    return now >= state.lastAttackMs && (now - state.lastAttackMs) >= effectiveIntervalMs;
+    return now >= state.lastAutoHuntAttackMs &&
+           (now - state.lastAutoHuntAttackMs) >= effectiveIntervalMs;
+}
+
+void AutoHuntController::RecordAutoHuntAttack(int conn, int64_t nowMs) {
+    if (conn <= 0 || nowMs < 0) {
+        return;
+    }
+    const uint64_t now = static_cast<uint64_t>(nowMs);
+    std::lock_guard<std::mutex> lock(mutex_);
+    auto& state = states_[conn];
+    if (!state.hasAutoHuntAttacked || now >= state.lastAutoHuntAttackMs) {
+        state.hasAutoHuntAttacked = true;
+        state.lastAutoHuntAttackMs = now;
+    }
+    if (!state.hasAttacked || now >= state.lastAttackMs) {
+        state.hasAttacked = true;
+        state.lastAttackMs = now;
+    }
 }
 
 void AutoHuntController::RecordExternalAttack(int conn, int64_t nowMs) {
@@ -211,6 +228,11 @@ AutoHuntDecision AutoHuntController::Tick(int conn, const AutoHuntContext& ctx) 
         return decision;
     }
 
+    if (!ctx.hasTarget) {
+        decision.blockReason = AutoHuntBlockReason::NoTarget;
+        return decision;
+    }
+
     decision.allowAttack = true;
     decision.effectiveSearchRadius =
         std::clamp<uint8_t>(cfg.searchRadius, kMinAutoHuntRadius, kMaxAutoHuntRadius);
@@ -218,6 +240,8 @@ AutoHuntDecision AutoHuntController::Tick(int conn, const AutoHuntContext& ctx) 
     decision.blockReason = AutoHuntBlockReason::None;
     state.hasAttacked = true;
     state.lastAttackMs = ctx.nowMs;
+    state.hasAutoHuntAttacked = true;
+    state.lastAutoHuntAttackMs = ctx.nowMs;
     return decision;
 }
 

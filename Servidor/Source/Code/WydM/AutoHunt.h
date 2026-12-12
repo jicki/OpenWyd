@@ -31,6 +31,7 @@ struct AutoHuntContext {
     bool     isPlaying         = false;
     bool     inSafeZone        = false;
     bool     isCrowdControlled = false;
+    bool     hasTarget         = true;
     int32_t  hp                = 0;
     int32_t  maxHp             = 0;
     int32_t  mp                = 0;
@@ -45,6 +46,7 @@ enum class AutoHuntBlockReason : uint8_t {
     CrowdControlled = 4,
     SafeZone        = 5,
     AttackCooldown  = 6,
+    NoTarget        = 7,
 };
 
 struct AutoHuntDecision {
@@ -72,6 +74,7 @@ public:
     AutoHuntConfig GetConfig(int conn) const;
 
     bool CanManualAttack(int conn, int64_t nowMs) const;
+    void RecordAutoHuntAttack(int conn, int64_t nowMs);
     void RecordExternalAttack(int conn, int64_t nowMs);
     void RecordExternalPotion(int conn, int64_t nowMs, bool isHp, bool isMp);
 
@@ -79,14 +82,16 @@ public:
 
 private:
     struct ConnectionState {
-        bool           configured      = false;
+        bool           configured          = false;
         AutoHuntConfig config{};
-        bool           hasAttacked     = false;
-        uint64_t       lastAttackMs    = 0;
-        bool           hasUsedHpPotion = false;
-        uint64_t       lastHpPotionMs  = 0;
-        bool           hasUsedMpPotion = false;
-        uint64_t       lastMpPotionMs  = 0;
+        bool           hasAttacked         = false;
+        uint64_t       lastAttackMs        = 0;
+        bool           hasAutoHuntAttacked = false;
+        uint64_t       lastAutoHuntAttackMs = 0;
+        bool           hasUsedHpPotion     = false;
+        uint64_t       lastHpPotionMs      = 0;
+        bool           hasUsedMpPotion     = false;
+        uint64_t       lastMpPotionMs      = 0;
     };
 
     mutable std::mutex mutex_;
