@@ -2607,6 +2607,8 @@ bool IsValidTranscendenceHostileTarget(int attacker, int target)
 		return false;
 	if (target <= 0 || target >= MAX_MOB || target == attacker)
 		return false;
+	if (target < MAX_USER && pUser[target].Mode != USER_PLAY)
+		return false;
 	if (pMob[target].Mode == MOB_EMPTY || pMob[target].MOB.CurrentScore.Hp <= 0)
 		return false;
 
@@ -2653,22 +2655,22 @@ bool IsValidTranscendenceHostileTarget(int attacker, int target)
 	return true;
 }
 
-void ApplyTranscendenceAffect(int mobId, int affectType, int affectValue, int affectLevel, int durationTicks, bool notifyClient = true)
+bool ApplyTranscendenceAffect(int mobId, int affectType, int affectValue, int affectLevel, int durationTicks, bool notifyClient = true)
 {
 	if (mobId <= 0 || mobId >= MAX_MOB)
-		return;
+		return false;
 	if (pMob[mobId].Mode == MOB_EMPTY || pMob[mobId].MOB.CurrentScore.Hp <= 0)
-		return;
+		return false;
 	if (affectType <= 0 || durationTicks <= 0)
-		return;
+		return false;
 
 	// Respect immunity (RSV_BLOCK) for aggressive debuffs such as ArmorBreak (affectType 12).
 	if (affectType == 12 && (pMob[mobId].MOB.Rsv & RSV_BLOCK) != 0)
-		return;
+		return false;
 
 	const int slot = GetEmptyAffect(mobId, affectType);
 	if (slot < 0 || slot >= MAX_AFFECT)
-		return;
+		return false;
 
 	const unsigned char clampedValue = static_cast<unsigned char>(std::clamp(affectValue, 0, 255));
 	const unsigned short clampedLevel = static_cast<unsigned short>(std::clamp(affectLevel, 0, 65535));
@@ -2691,7 +2693,11 @@ void ApplyTranscendenceAffect(int mobId, int affectType, int affectValue, int af
 
 	pMob[mobId].GetCurrentScore(mobId);
 	if (notifyClient && mobId < MAX_USER)
+	{
 		SendScore(mobId);
+		return true;
+	}
+	return false;
 }
 
 void ApplyTranscendenceHit(int attacker, int hitTarget, int hitDamage, const wydm::TranscendenceCombatEffect& effect)
@@ -2709,17 +2715,38 @@ void ApplyTranscendenceHit(int attacker, int hitTarget, int hitDamage, const wyd
 	else
 	{
 		pMob[hitTarget].MOB.CurrentScore.Hp -= hitDamage;
+
+		bool sentScore = false;
 		if (effect.applyToTargets && effect.affectType > 0)
 		{
-			ApplyTranscendenceAffect(
+			sentScore = ApplyTranscendenceAffect(
 				hitTarget,
 				effect.affectType,
 				effect.affectValue,
 				effect.affectLevel,
 				effect.durationTicks);
 		}
+
+		MSG_SetHpDam hpDam{};
+		hpDam.Type = _MSG_SetHpDam;
+		hpDam.Size = sizeof(MSG_SetHpDam);
+		hpDam.ID = hitTarget;
+		hpDam.Hp = pMob[hitTarget].MOB.CurrentScore.Hp;
+		hpDam.Dam = hitDamage;
+		GridMulticast(
+			pMob[hitTarget].TargetX,
+			pMob[hitTarget].TargetY,
+			reinterpret_cast<MSG_STANDARD*>(&hpDam),
+			0);
+
 		if (hitTarget < MAX_USER)
+		{
 			SetReqHp(hitTarget);
+			if (!sentScore)
+				SendSetHpMp(hitTarget);
+		}
+
+		SetBattle(hitTarget, attacker);
 	}
 }
 
@@ -2780,8 +2807,8 @@ void Exec_MSG_TranscendenceCast(int conn, char* pMsg)
 	if (!effect.valid)
 		return;
 
-	const int remainingMp = std::max(0, static_cast<int>(pMob[conn].MOB.CurrentScore.Mp) - cast.mpConsumed);
-	pMob[conn].MOB.CurrentScore.Mp = static_cast<short>(remainingMp);
+	const int remainingMp = std::max(0, pMob[conn].MOB.CurrentScore.Mp - cast.mpConsumed);
+	pMob[conn].MOB.CurrentScore.Mp = remainingMp;
 	cdTable.SetCooldown(m->SkillId, cast.nextReadyMs);
 
 	const int centerX = pMob[target].TargetX;
