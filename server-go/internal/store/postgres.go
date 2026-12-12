@@ -32,7 +32,10 @@ var (
 	ErrAccountLocked = errors.New("store: account locked")
 )
 
-const pgUniqueViolationCode = "23505"
+const (
+	pgUniqueViolationCode     = "23505"
+	pgForeignKeyViolationCode = "23503"
+)
 
 // Repository provides ACID PostgreSQL persistence for OpenWyd accounts,
 // characters, items, guilds, rankings, audit logs, and WYD M extensions.
@@ -120,6 +123,11 @@ func (r *Repository) withTxOptions(ctx context.Context, opts pgx.TxOptions, fn f
 func isUniqueViolation(err error) bool {
 	var pgErr *pgconn.PgError
 	return errors.As(err, &pgErr) && pgErr.Code == pgUniqueViolationCode
+}
+
+func isForeignKeyViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == pgForeignKeyViolationCode
 }
 
 func newUUIDv4() (string, error) {

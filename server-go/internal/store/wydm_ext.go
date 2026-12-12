@@ -301,11 +301,39 @@ func (r *Repository) ListEnhanceTransfers(ctx context.Context, charID int64, lim
 	return result, nil
 }
 
+// IsValidSeasonID reports whether seasonID is a safe season identifier
+// matching ^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$ (rejecting path traversal, SQL
+// meta-characters, whitespace, and control bytes).
+func IsValidSeasonID(seasonID string) bool {
+	if len(seasonID) == 0 || len(seasonID) > 64 {
+		return false
+	}
+	for i := 0; i < len(seasonID); i++ {
+		c := seasonID[i]
+		isAlphaNum := (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
+		if i == 0 {
+			if !isAlphaNum {
+				return false
+			}
+			continue
+		}
+		if !isAlphaNum && c != '-' && c != '_' {
+			return false
+		}
+	}
+	return true
+}
+
 // UpsertSeasonProgress inserts or updates an account's WYD M seasonal progress.
 func (r *Repository) UpsertSeasonProgress(ctx context.Context, prog SeasonProgress) error {
-	if strings.TrimSpace(prog.SeasonID) == "" || prog.AccountID <= 0 {
-		return fmt.Errorf("%w: season_id and account_id are required", ErrInvalidArgument)
+	seasonID := strings.TrimSpace(prog.SeasonID)
+	if !IsValidSeasonID(seasonID) || prog.AccountID <= 0 {
+		return fmt.Errorf("%w: valid season_id and positive account_id are required", ErrInvalidArgument)
 	}
+	if prog.Points < 0 || prog.Tier < 0 {
+		return fmt.Errorf("%w: points and tier must be non-negative", ErrInvalidArgument)
+	}
+	prog.SeasonID = seasonID
 
 	rewards := prog.ClaimedRewards
 	if rewards == nil {
@@ -344,6 +372,9 @@ func (r *Repository) UpsertSeasonProgress(ctx context.Context, prog SeasonProgre
 			updated_at      = NOW()
 	`, prog.SeasonID, prog.AccountID, prog.CharacterID, prog.Points, prog.Tier, rewardsJSON, extraJSON, missionCapsJSON)
 	if err != nil {
+		if isForeignKeyViolation(err) {
+			return fmt.Errorf("%w: account %d", ErrNotFound, prog.AccountID)
+		}
 		return fmt.Errorf("store: upsert season progress (%s, %d): %w", prog.SeasonID, prog.AccountID, err)
 	}
 	return nil
@@ -351,8 +382,9 @@ func (r *Repository) UpsertSeasonProgress(ctx context.Context, prog SeasonProgre
 
 // GetSeasonProgress fetches an account's progress for seasonID.
 func (r *Repository) GetSeasonProgress(ctx context.Context, seasonID string, accountID int64) (*SeasonProgress, error) {
-	if strings.TrimSpace(seasonID) == "" || accountID <= 0 {
-		return nil, fmt.Errorf("%w: season_id and account_id are required", ErrInvalidArgument)
+	seasonID = strings.TrimSpace(seasonID)
+	if !IsValidSeasonID(seasonID) || accountID <= 0 {
+		return nil, fmt.Errorf("%w: valid season_id and positive account_id are required", ErrInvalidArgument)
 	}
 	var (
 		prog           SeasonProgress
@@ -399,6 +431,9 @@ func (r *Repository) ResolveSession(ctx context.Context, username string, slot i
 		return nil, fmt.Errorf("%w: slot %d out of range [0, 3]", ErrInvalidArgument, slot)
 	}
 	seasonID = strings.TrimSpace(seasonID)
+	if seasonID != "" && !IsValidSeasonID(seasonID) {
+		return nil, fmt.Errorf("%w: invalid season_id", ErrInvalidArgument)
+	}
 
 	var out ResolvedSession
 	err := r.withReadOnlyTx(ctx, func(tx pgx.Tx) error {

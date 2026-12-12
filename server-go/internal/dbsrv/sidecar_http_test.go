@@ -489,3 +489,53 @@ func TestSidecarHTTPWorldKefraRoyalArenaAndActiveSeason(t *testing.T) {
 		t.Fatalf("unexpected default active season config: %+v", seasonCfg)
 	}
 }
+
+func TestSidecarHTTPRejectsInvalidSeasonIDs(t *testing.T) {
+	st := newMemStore()
+	st.seedAccount("SECUSR1", "secret")
+	srv := dbsrv.NewServer(st, dbsrv.Config{})
+	handler := dbsrv.NewSidecarHandler(srv, st)
+
+	invalidEncodedIDs := []string{
+		"..%2F..%2Fetc%2Fpasswd",
+		"1%3B%20DROP%20TABLE%20accounts%3B--",
+		"season%201",
+		"-leading-dash",
+		strings.Repeat("a", 65),
+	}
+
+	validBody := `{"account_id":1,"points":100,"tier":1,"claimed_rewards":[]}`
+	for _, encID := range invalidEncodedIDs {
+		req := httptest.NewRequest(http.MethodPut, "/v1/seasons/"+encID+"/progress", strings.NewReader(validBody))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("PUT /v1/seasons/%s/progress status=%d want 400 body=%s", encID, rec.Code, rec.Body.String())
+		}
+
+		req = httptest.NewRequest(http.MethodGet, "/v1/seasons/"+encID+"/progress?account_id=1", nil)
+		rec = httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("GET /v1/seasons/%s/progress status=%d want 400 body=%s", encID, rec.Code, rec.Body.String())
+		}
+
+		req = httptest.NewRequest(http.MethodGet, "/v1/sessions/resolve?account=SECUSR1&slot=0&season_id="+encID, nil)
+		rec = httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("GET /v1/sessions/resolve?season_id=%s status=%d want 400 body=%s", encID, rec.Code, rec.Body.String())
+		}
+	}
+
+	// Negative points/tier must also be rejected with 400 Bad Request.
+	negBody := `{"account_id":1,"points":-10,"tier":0,"claimed_rewards":[]}`
+	req := httptest.NewRequest(http.MethodPut, "/v1/seasons/season-1/progress", strings.NewReader(negBody))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("PUT negative points status=%d want 400 body=%s", rec.Code, rec.Body.String())
+	}
+}

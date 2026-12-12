@@ -188,12 +188,16 @@ func NewSidecarHandlerWithConfig(srv *Server, st Store, cfg SidecarConfig) http.
 
 	mux.HandleFunc("PUT /v1/seasons/{id}/progress", func(w http.ResponseWriter, r *http.Request) {
 		seasonID := strings.TrimSpace(r.PathValue("id"))
-		if seasonID == "" {
-			writeJSONError(w, http.StatusBadRequest, "season id is required")
+		if !store.IsValidSeasonID(seasonID) {
+			writeJSONError(w, http.StatusBadRequest, "invalid season id")
 			return
 		}
 		var req seasonProgressPayload
 		if !decodeJSONBody(w, r, &req) {
+			return
+		}
+		if req.AccountID <= 0 || req.Points < 0 || req.Tier < 0 {
+			writeJSONError(w, http.StatusBadRequest, "account_id must be positive and points/tier must be non-negative")
 			return
 		}
 		err := st.UpsertSeasonProgress(r.Context(), store.SeasonProgress{
@@ -219,8 +223,8 @@ func NewSidecarHandlerWithConfig(srv *Server, st Store, cfg SidecarConfig) http.
 
 	mux.HandleFunc("GET /v1/seasons/{id}/progress", func(w http.ResponseWriter, r *http.Request) {
 		seasonID := strings.TrimSpace(r.PathValue("id"))
-		if seasonID == "" {
-			writeJSONError(w, http.StatusBadRequest, "season id is required")
+		if !store.IsValidSeasonID(seasonID) {
+			writeJSONError(w, http.StatusBadRequest, "invalid season id")
 			return
 		}
 		accountID, err := strconv.ParseInt(r.URL.Query().Get("account_id"), 10, 64)
@@ -268,6 +272,9 @@ func NewSidecarHandlerWithConfig(srv *Server, st Store, cfg SidecarConfig) http.
 		seasonID := strings.TrimSpace(r.URL.Query().Get("season_id"))
 		if seasonID == "" {
 			seasonID = "season-1"
+		} else if !store.IsValidSeasonID(seasonID) {
+			writeJSONError(w, http.StatusBadRequest, "invalid season_id")
+			return
 		}
 
 		resolved, err := st.ResolveSession(r.Context(), account, int16(slot), seasonID)
