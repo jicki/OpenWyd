@@ -436,15 +436,6 @@ public:
 		g_AccountLock = accountLock;
 		return result;
 	}
-
-	int SelectClass(int classIndex)
-	{
-		const char accountLock = g_AccountLock;
-		g_AccountLock = 1;
-		const int result = TMSelectCharScene::SelectCreateClass(classIndex);
-		g_AccountLock = accountLock;
-		return result;
-	}
 };
 
 class TMWasmDirectSelectCharScene final : public TMSelectCharScene
@@ -656,7 +647,11 @@ extern "C" int wyd_createchar_select_class(int classIndex)
 	if (!g_pCurrentScene || g_pCurrentScene->GetSceneType() != ESCENE_TYPE::ESCENE_SELCHAR)
 		return 0;
 	auto* selScene = static_cast<TMSelectCharScene*>(g_pCurrentScene);
-	return selScene->SelectCreateClass(classIndex);
+	const char accountLock = g_AccountLock;
+	g_AccountLock = 1;
+	const int result = selScene->SelectCreateClass(classIndex);
+	g_AccountLock = accountLock;
+	return result;
 }
 
 extern "C" int wyd_wasm_deferred_state_requested()

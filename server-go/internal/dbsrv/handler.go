@@ -899,7 +899,7 @@ func baseMobForClass(cls int) protocol.Mob {
 		mob.Equip[6].Index = 816
 	case 4: // WR (WYD M 5th class Warrior)
 		mob.BaseScore = protocol.Score{Level: 0, Ac: 6, Damage: 7, AttackRun: 82, MaxHp: 95, MaxMp: 35, Hp: 95, Mp: 35, Str: 10, Int: 3, Dex: 6, Con: 8}
-		mob.Equip[0].Index = 1
+		mob.Equip[0].Index = 45
 		mob.Equip[1].Index = 1103
 		mob.Equip[2].Index = 1115
 		mob.Equip[3].Index = 1127

@@ -281,9 +281,9 @@ int TMSelectCharScene::InitializeScene()
 					if (i == 4)
 					{
 						// 5th class Warrior preview loadout using verified ItemList.bin entries
-						// (face 45 mapped to TK rig in TMHuman::SetRace, Titan armor/warblade 6120..6122).
+						// (face 45 mapped to TK rig in TMHuman::SetRace, Berserker helm 6111, Titan armor/warblade 6120/6122).
 						nFace = 45;
-						Helm = 6121;
+						Helm = 6111;
 						Body = 6122;
 						Mantua = 0;
 						Right = 0;
@@ -858,18 +858,16 @@ int TMSelectCharScene::OnKeyDownEvent(unsigned int iKeyCode)
 	}
 	else if (!m_bSelect && (!m_pCreateWin || !m_pCreateWin->IsVisible()))
 	{
-		auto pEditChar = m_pControlContainer ? m_pControlContainer->FindControl(4626u) : nullptr;
-		if (!pEditChar || !pEditChar->IsFocused())
+		// When the create-name panel (m_pCreateWin) is closed, allow 1..5 to select class 0..4
+		// even if the hidden name edit control (4626u) retained focus from VisibleSelectCreate(0).
+		if (iKeyCode >= '1' && iKeyCode <= '5')
 		{
-			if (iKeyCode >= '1' && iKeyCode <= '5')
-			{
-				SelectCreateClass(static_cast<int>(iKeyCode - '1'));
-			}
-			else if (iKeyCode >= static_cast<unsigned int>(VK_NUMPAD0 + 1) &&
-					 iKeyCode <= static_cast<unsigned int>(VK_NUMPAD0 + kCreateClassCount))
-			{
-				SelectCreateClass(static_cast<int>(iKeyCode - (VK_NUMPAD0 + 1)));
-			}
+			SelectCreateClass(static_cast<int>(iKeyCode - '1'));
+		}
+		else if (iKeyCode >= static_cast<unsigned int>(VK_NUMPAD0 + 1) &&
+				 iKeyCode <= static_cast<unsigned int>(VK_NUMPAD0 + kCreateClassCount))
+		{
+			SelectCreateClass(static_cast<int>(iKeyCode - (VK_NUMPAD0 + 1)));
 		}
 	}
 
@@ -1505,14 +1503,11 @@ int TMSelectCharScene::OnPacketEvent(unsigned int dwCode, char* buf)
 		memcpy(g_pObjectManager->m_cShortSkill, g_pObjectManager->m_stMobData.ShortSkill, 4);
 		memcpy(&g_pObjectManager->m_cShortSkill[4], pCharLogin->ShortSkill, sizeof(pCharLogin->ShortSkill));
 
-		const int baseSkill = (g_pObjectManager->m_stMobData.Class == 4)
-			? 120
-			: (24 * g_pObjectManager->m_stMobData.Class);
+		const int mobClass = static_cast<unsigned char>(g_pObjectManager->m_stMobData.Class);
 		for (int k = 0; k < 20; ++k)
 		{
-			if ((unsigned char)g_pObjectManager->m_cShortSkill[k] < 24)
-				g_pObjectManager->m_cShortSkill[k] = static_cast<char>(
-					static_cast<unsigned char>(g_pObjectManager->m_cShortSkill[k]) + baseSkill);
+			if (static_cast<unsigned char>(g_pObjectManager->m_cShortSkill[k]) < 24)
+				g_pObjectManager->m_cShortSkill[k] = ClientDecodeShortSkillByte(g_pObjectManager->m_cShortSkill[k], mobClass);
 		}
 
 		g_nWeather = pCharLogin->Weather;

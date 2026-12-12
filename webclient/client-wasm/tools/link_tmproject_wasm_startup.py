@@ -1770,6 +1770,8 @@ def main() -> int:
         "_wyd_debug_selectchar_unlock",
         "_wyd_debug_selectchar_account_lock",
         "_wyd_debug_selectchar_enter",
+        "_wyd_createchar_class_count",
+        "_wyd_createchar_select_class",
         "_wyd_send_skill_preset_sync",
         "_wyd_send_transcendence_cast",
         "_wyd_send_equip_enhance_v2",

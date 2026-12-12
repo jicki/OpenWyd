@@ -1257,16 +1257,10 @@ int SGridControl::OnKeyDownEvent(unsigned int iKeyCode)
 		stSetShortSkill.Header.Type = MSG_SetShortSkill_Opcode;
 		memcpy(stSetShortSkill.Skill, g_pObjectManager->m_cShortSkill, sizeof(stSetShortSkill.Skill));
 
+		const int mobClass = static_cast<unsigned char>(g_pObjectManager->m_stMobData.Class);
 		for (int ia = 0; ia < 20; ++ia)
 		{
-			if (stSetShortSkill.Skill[ia] >= 0 && stSetShortSkill.Skill[ia] < 96)
-			{
-				stSetShortSkill.Skill[ia] -= 24 * g_pObjectManager->m_stMobData.Class;
-			}
-			else if (stSetShortSkill.Skill[ia] >= 105 && stSetShortSkill.Skill[ia] < 153)
-			{
-				stSetShortSkill.Skill[ia] -= 12 * g_pObjectManager->m_stMobData.Class;
-			}
+			stSetShortSkill.Skill[ia] = ClientEncodeShortSkillByte(stSetShortSkill.Skill[ia], mobClass);
 		}
 
 		SendOneMessage((char*)&stSetShortSkill, sizeof(stSetShortSkill));
@@ -2063,16 +2057,10 @@ int SGridControl::SellItem(int nCellX, int nCellY, unsigned int dwFlags, unsigne
 
 		memcpy(stSetShortSkill.Skill, g_pObjectManager->m_cShortSkill, sizeof(stSetShortSkill.Skill));
 
+		const int mobClass = static_cast<unsigned char>(g_pObjectManager->m_stMobData.Class);
 		for (int j = 0; j < 20; ++j)
 		{
-			if (stSetShortSkill.Skill[j] >= 0 && stSetShortSkill.Skill[j] < 96)
-			{
-				stSetShortSkill.Skill[j] -= 24 * g_pObjectManager->m_stMobData.Class;
-			}
-			else if (stSetShortSkill.Skill[j] >= 105 && stSetShortSkill.Skill[j] < 153)
-			{
-				stSetShortSkill.Skill[j] -= 12 * g_pObjectManager->m_stMobData.Class;
-			}
+			stSetShortSkill.Skill[j] = ClientEncodeShortSkillByte(stSetShortSkill.Skill[j], mobClass);
 		}
 
 		SendOneMessage((char*)&stSetShortSkill, sizeof(stSetShortSkill));
@@ -2332,16 +2320,10 @@ int SGridControl::SellItem2()
 		stSetShortSkill.Header.Type = MSG_SetShortSkill_Opcode;
 		memcpy(stSetShortSkill.Skill, g_pObjectManager->m_cShortSkill, sizeof(stSetShortSkill.Skill));
 
+		const int mobClass = static_cast<unsigned char>(g_pObjectManager->m_stMobData.Class);
 		for (int i = 0; i < 20; ++i)
 		{
-			if (stSetShortSkill.Skill[i] >= 0 && stSetShortSkill.Skill[i] < 96)
-			{
-				stSetShortSkill.Skill[i] -= 24 * g_pObjectManager->m_stMobData.Class;
-			}
-			else if (stSetShortSkill.Skill[i] >= 105 && stSetShortSkill.Skill[i] < 153)
-			{
-				stSetShortSkill.Skill[i] -= 12 * g_pObjectManager->m_stMobData.Class;
-			}
+			stSetShortSkill.Skill[i] = ClientEncodeShortSkillByte(stSetShortSkill.Skill[i], mobClass);
 		}
 
 		SendOneMessage((char*)&stSetShortSkill, sizeof(stSetShortSkill));
@@ -3192,9 +3174,10 @@ int SGridControl::MouseOver(int nCellX, int nCellY, int bPtInRect)
 		else
 		{
 			int manaSpent = 0;
-			if (SkillNumber < 96)
+			if (ClientIsClassBaseSkill(SkillNumber))
 			{
-				int Special = g_pObjectManager->m_stMobData.CurrentScore.Special[(SkillNumber - 24 * mob->Class) / 8 + 1];
+				int Special = g_pObjectManager->m_stMobData.CurrentScore.Special[
+					ClientSkillMasteryIndex(SkillNumber, static_cast<unsigned char>(mob->Class))];
 				manaSpent = BASE_GetManaSpent(SkillNumber, g_pObjectManager->m_stMobData.SaveMana, Special);
 			}
 
@@ -4294,9 +4277,9 @@ void SGridControl::RButton(int nCellX, int nCellY, int bPtInRect)
 				return;
 
 			int nSpecial = pMyHuman->m_stScore.Level;
-			if (cSkillIndex < 96)
+			if (ClientIsClassBaseSkill(static_cast<unsigned char>(cSkillIndex)))
 				nSpecial = g_pObjectManager->m_stMobData.CurrentScore.Special[
-					(cSkillIndex - 24 * g_pObjectManager->m_stMobData.Class) / 8 + 1];
+					ClientSkillMasteryIndex(static_cast<unsigned char>(cSkillIndex), static_cast<unsigned char>(g_pObjectManager->m_stMobData.Class))];
 
 			if (BASE_GetManaSpent(cSkillIndex, g_pObjectManager->m_stMobData.SaveMana, nSpecial) <=
 				g_pObjectManager->m_stMobData.CurrentScore.Mp)

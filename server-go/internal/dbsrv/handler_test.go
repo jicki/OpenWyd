@@ -668,8 +668,8 @@ func TestLoginCreateCharSaveQuitFlowOverCPSock(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DecodeDBCNFSelChar(WR): %v", err)
 	}
-	if cnfWr.SelChar.MobName[1] != "WarriorOne" || cnfWr.SelChar.Score[1].MaxHp != 95 || cnfWr.SelChar.Score[1].Str != 10 {
-		t.Fatalf("unexpected Warrior selchar: name=%q hp=%d str=%d", cnfWr.SelChar.MobName[1], cnfWr.SelChar.Score[1].MaxHp, cnfWr.SelChar.Score[1].Str)
+	if cnfWr.SelChar.MobName[1] != "WarriorOne" || cnfWr.SelChar.Score[1].MaxHp != 95 || cnfWr.SelChar.Score[1].Str != 10 || cnfWr.SelChar.Equip[1][0].Index != 45 {
+		t.Fatalf("unexpected Warrior selchar: name=%q hp=%d str=%d face=%d", cnfWr.SelChar.MobName[1], cnfWr.SelChar.Score[1].MaxHp, cnfWr.SelChar.Score[1].Str, cnfWr.SelChar.Equip[1][0].Index)
 	}
 	badClassRaw, err := protocol.EncodeDBCreateCharacter(protocol.DBCreateCharacterPacket{
 		Header:   protocol.Header{Type: protocol.OpDBCreateCharacter, ID: clientID},

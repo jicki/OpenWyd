@@ -168,7 +168,7 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 
 		pUser[a_iConn].LastAttackTick = m->ClientTick;
 
-		if ((skillnum / 24) != pMob[a_iConn].MOB.Class && (skillnum / 24) <= 3)
+		if (wydm::IsAnyClassBaseSkill(skillnum) && !wydm::IsClassBaseSkill(pMob[a_iConn].MOB.Class, skillnum))
 		{
 			MyLog(LogType::Attack, pUser[a_iConn].AccountName, "MSG_Attack, Request other class skill", 0, pUser[a_iConn].IP);
 			return;

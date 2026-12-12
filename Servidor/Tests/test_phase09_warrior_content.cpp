@@ -143,13 +143,38 @@ TEST_CASE(phase09_warrior_skill_slot_mapping_preserves_sephira) {
     // Sephira skills 96..102 must NOT be classified as class base skills.
     for (int seph = 96; seph <= 102; ++seph) {
         EXPECT_FALSE(wydm::IsAnyClassBaseSkill(seph));
+        for (int cls = 0; cls < 5; ++cls) {
+            EXPECT_TRUE(wydm::CanClassCastSkill(cls, seph));
+        }
     }
-    // Warrior base skills 120..143 ARE class base skills.
+    // Warrior base skills 120..143 ARE class base skills and MUST be rejected for TK/FM/BM/HT.
     for (int sid = 120; sid < 144; ++sid) {
         EXPECT_TRUE(wydm::IsAnyClassBaseSkill(sid));
         EXPECT_TRUE(wydm::IsClassBaseSkill(4, sid));
-        EXPECT_FALSE(wydm::IsClassBaseSkill(0, sid));
+        EXPECT_TRUE(wydm::CanClassCastSkill(4, sid));
+        for (int otherCls = 0; otherCls < 4; ++otherCls) {
+            EXPECT_FALSE(wydm::IsClassBaseSkill(otherCls, sid));
+            EXPECT_FALSE(wydm::CanClassCastSkill(otherCls, sid));
+        }
     }
+    // Warrior MUST NOT cast TK/FM/BM/HT skills 0..95.
+    for (int sid = 0; sid < 96; ++sid) {
+        EXPECT_FALSE(wydm::CanClassCastSkill(4, sid));
+        EXPECT_TRUE(wydm::CanClassCastSkill(sid / 24, sid));
+    }
+
+    // Skill learning (MSG_ApplyBonus BonusType=2): Warrior learns 5120..5143 -> 120..143.
+    for (int bit = 0; bit < 24; ++bit) {
+        EXPECT_EQ(wydm::ResolveLearnSkillIndex(4, 5120 + bit), 120 + bit);
+        EXPECT_EQ(wydm::ResolveLearnSkillIndex(0, 5120 + bit), -1);
+        EXPECT_EQ(wydm::ResolveLearnSkillIndex(1, 5120 + bit), -1);
+        EXPECT_EQ(wydm::ResolveLearnSkillIndex(2, 5120 + bit), -1);
+        EXPECT_EQ(wydm::ResolveLearnSkillIndex(3, 5120 + bit), -1);
+        EXPECT_EQ(wydm::ResolveLearnSkillIndex(4, 5000 + bit), -1);
+        EXPECT_EQ(wydm::ResolveLearnSkillIndex(0, 5000 + bit), bit);
+    }
+    EXPECT_EQ(wydm::ResolveLearnSkillIndex(4, 5096), -1);
+    EXPECT_EQ(wydm::ResolveLearnSkillIndex(4, 5144), -1);
 
     auto wrAllBase = wydm::LearnedSkillSet::FromMobBitmasks(0x00FFFFFFu, 0u, 4);
     for (int sid = 120; sid < 144; ++sid) {
@@ -157,6 +182,28 @@ TEST_CASE(phase09_warrior_skill_slot_mapping_preserves_sephira) {
     }
     for (int seph = 96; seph <= 102; ++seph) {
         EXPECT_FALSE(wrAllBase.Contains(static_cast<int16_t>(seph)));
+    }
+}
+
+TEST_CASE(phase09_new_warrior_uses_face_45) {
+    STRUCT_MOB tkTemplate{};
+    tkTemplate.Class = 0;
+    tkTemplate.Equip[0].sIndex = 1;
+    STRUCT_MOB wr = wydm::BuildWarriorFallbackBaseMob(tkTemplate);
+    EXPECT_EQ(static_cast<int>(wr.Class), 4);
+    EXPECT_EQ(static_cast<int>(wr.Equip[0].sIndex), wydm::kWarriorFaceItemIndex);
+    EXPECT_EQ(static_cast<int>(wr.Equip[0].sIndex), 45);
+
+    std::ifstream baseMobJson(RepoPath("Servidor/Data/DBSrv/Config/baseMob.json"));
+    EXPECT_TRUE(baseMobJson.is_open());
+    std::stringstream buf;
+    buf << baseMobJson.rdbuf();
+    const std::string content = buf.str();
+    const size_t wrPos = content.find("\"WR\"");
+    EXPECT_NE(wrPos, std::string::npos);
+    if (wrPos != std::string::npos) {
+        const size_t facePos = content.find("\"Face\": [45,", wrPos);
+        EXPECT_NE(facePos, std::string::npos);
     }
 }
 
@@ -221,33 +268,66 @@ TEST_CASE(phase09_warrior_itemlist_binary_parity_and_equip_rules) {
     lowMortal.Con = 10;
 
     const STRUCT_ITEMLIST starterSword = readSrv(6100);
-    const STRUCT_ITEMLIST midArmor = readSrv(6112);
-    const STRUCT_ITEMLIST endgameSword = readSrv(6120);
     const STRUCT_ITEMLIST universalDagger = readSrv(861);
     const STRUCT_ITEMLIST tkLeatherHelm = readSrv(1101);
 
-    // Mortal Warrior can equip starter (pos=6) and mid-tier (pos=2) EF_CLASS=0x10 items when stats met
-    EXPECT_TRUE(wydm::CanEquipItemEntry(starterSword, lowMortal, 6, 4, MORTAL, 45));
-    EXPECT_FALSE(wydm::CanEquipItemEntry(midArmor, lowMortal, 2, 4, MORTAL, 45));
-    EXPECT_TRUE(wydm::CanEquipItemEntry(midArmor, highMortal, 2, 4, MORTAL, 45));
+    // Verify EVERY generated Warrior equipment item (6100..6104, 6110..6114, 6120..6124) is equippable
+    // by its intended Warrior tier and rejected for TK/FM/BM/HT.
+    auto slotFromNPos = [](short nPos) -> int {
+        for (int p = 0; p < 16; ++p) {
+            if (((nPos >> p) & 1) != 0) {
+                return p;
+            }
+        }
+        return -1;
+    };
 
-    // Wrong slot rejected
-    EXPECT_FALSE(wydm::CanEquipItemEntry(starterSword, highMortal, 2, 4, MORTAL, 45));
-
-    // TK, FM, BM, HT cannot equip Warrior EF_CLASS=0x10 equipment
-    for (int otherCls = 0; otherCls < 4; ++otherCls) {
-        EXPECT_FALSE(wydm::CanEquipItemEntry(starterSword, highMortal, 6, otherCls, MORTAL, otherCls * 10 + 1));
-        EXPECT_FALSE(wydm::CanEquipItemEntry(midArmor, highMortal, 2, otherCls, MORTAL, otherCls * 10 + 1));
+    const std::array<int, 5> starterIds = {6100, 6101, 6102, 6103, 6104};
+    for (int id : starterIds) {
+        const STRUCT_ITEMLIST item = readSrv(id);
+        const int pos = slotFromNPos(item.nPos);
+        EXPECT_GE(pos, 1);
+        EXPECT_TRUE(wydm::CanEquipItemEntry(item, lowMortal, pos, 4, MORTAL, 45, id));
+        for (int otherCls = 0; otherCls < 4; ++otherCls) {
+            EXPECT_FALSE(wydm::CanEquipItemEntry(item, highMortal, pos, otherCls, MORTAL, otherCls * 10 + 1, id));
+        }
     }
 
-    // Endgame Arch Warrior sword (EF_MOBTYPE=ARCH=1): Mortal cannot equip, Arch & Celestial Warrior CAN equip
-    EXPECT_FALSE(wydm::CanEquipItemEntry(endgameSword, highMortal, 6, 4, MORTAL, 45));
-    EXPECT_TRUE(wydm::CanEquipItemEntry(endgameSword, highMortal, 6, 4, ARCH, 1));
-    EXPECT_TRUE(wydm::CanEquipItemEntry(endgameSword, highMortal, 6, 4, CELESTIAL, 45));
+    const std::array<int, 5> midIds = {6110, 6111, 6112, 6113, 6114};
+    for (int id : midIds) {
+        const STRUCT_ITEMLIST item = readSrv(id);
+        const int pos = slotFromNPos(item.nPos);
+        EXPECT_GE(pos, 1);
+        EXPECT_FALSE(wydm::CanEquipItemEntry(item, lowMortal, pos, 4, MORTAL, 45, id));
+        EXPECT_TRUE(wydm::CanEquipItemEntry(item, highMortal, pos, 4, MORTAL, 45, id));
+        for (int otherCls = 0; otherCls < 4; ++otherCls) {
+            EXPECT_FALSE(wydm::CanEquipItemEntry(item, highMortal, pos, otherCls, MORTAL, otherCls * 10 + 1, id));
+        }
+    }
+
+    const std::array<int, 5> endgameIds = {6120, 6121, 6122, 6123, 6124};
+    for (int id : endgameIds) {
+        const STRUCT_ITEMLIST item = readSrv(id);
+        const int pos = slotFromNPos(item.nPos);
+        EXPECT_GE(pos, 2); // Arch/Celestial endgame items must NOT be Pos=1 non-Cythera helms
+        EXPECT_FALSE(wydm::CanEquipItemEntry(item, highMortal, pos, 4, MORTAL, 45, id));
+        EXPECT_TRUE(wydm::CanEquipItemEntry(item, highMortal, pos, 4, ARCH, 1, id));
+        EXPECT_TRUE(wydm::CanEquipItemEntry(item, highMortal, pos, 4, CELESTIAL, 45, id));
+        if (pos != 6 && pos != 7) {
+            for (int otherCls = 0; otherCls < 4; ++otherCls) {
+                EXPECT_FALSE(wydm::CanEquipItemEntry(item, highMortal, pos, otherCls, ARCH, otherCls * 10 + 1, id));
+            }
+        }
+    }
+
+    // Wrong slot rejected; non-Cythera helm at pos=1 rejected for Arch/Celestial (matching real BASE_CanEquip).
+    EXPECT_FALSE(wydm::CanEquipItemEntry(starterSword, highMortal, 2, 4, MORTAL, 45, 6100));
+    EXPECT_FALSE(wydm::CanEquipItemEntry(readSrv(6111), highMortal, 1, 4, ARCH, 45, 6111));
+    EXPECT_FALSE(wydm::CanEquipItemEntry(readSrv(6101), highMortal, 1, 4, CELESTIAL, 45, 6101));
 
     // Warrior CAN equip universal EF_CLASS=255 dagger, CANNOT equip TK-only EF_CLASS=1 leather helm
-    EXPECT_TRUE(wydm::CanEquipItemEntry(universalDagger, lowMortal, 6, 4, MORTAL, 45));
-    EXPECT_FALSE(wydm::CanEquipItemEntry(tkLeatherHelm, highMortal, 1, 4, MORTAL, 45));
+    EXPECT_TRUE(wydm::CanEquipItemEntry(universalDagger, lowMortal, 6, 4, MORTAL, 45, 861));
+    EXPECT_FALSE(wydm::CanEquipItemEntry(tkLeatherHelm, highMortal, 1, 4, MORTAL, 45, 1101));
 }
 
 TEST_CASE(phase09_warrior_24_skills_csv_and_bin_parity) {

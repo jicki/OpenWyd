@@ -1,5 +1,6 @@
 
 #include "ProcessClientMessage.h"
+#include "WydM/ClassSystem.h"
 
 void Exec_MSG_ApplyBonus(int conn, char *pMsg)
 {
@@ -115,17 +116,17 @@ void Exec_MSG_ApplyBonus(int conn, char *pMsg)
 	else if (m->BonusType == 2)
 	{
 		int MobClass = pMob[conn].MOB.Class;
-		int skillclass = (m->Detail - 5000) / 24;
-		int skillpos = (m->Detail - 5000) % 24;
+		int rawSkillIndex = m->Detail - 5000;
+		int skillpos = (rawSkillIndex >= 0) ? (rawSkillIndex % 24) : -1;
 		int MobTarget = m->TargetID;
 
-		if (m->Detail >= 5000 && m->Detail <= 5095)
+		if (wydm::IsAnyClassBaseSkill(rawSkillIndex))
 		{
 			if (MobTarget >= MAX_USER && MobTarget < MAX_MOB)
 			{
-				if (MobClass == skillclass)
+				if (wydm::IsClassBaseSkill(MobClass, rawSkillIndex))
 				{
-					int Skillbonus = g_pSpell[skillpos + 24 * skillclass].SkillPoint;
+					int Skillbonus = g_pSpell[rawSkillIndex].SkillPoint;
 
 					int myskillbonus = pMob[conn].MOB.SkillBonus;
 
@@ -184,12 +185,15 @@ void Exec_MSG_ApplyBonus(int conn, char *pMsg)
 						}
 						else
 						{
-							int reqlv = pMob[conn].Extra.ClassMaster == MORTAL || pMob[conn].Extra.ClassMaster == ARCH ? g_pItemList[m->Detail].ReqLvl : 0;
+							const int reqItemIndex = (MobClass == static_cast<int>(wydm::CharacterClass::WR))
+								? (5000 + skillpos)
+								: m->Detail;
+							int reqlv = pMob[conn].Extra.ClassMaster == MORTAL || pMob[conn].Extra.ClassMaster == ARCH ? g_pItemList[reqItemIndex].ReqLvl : 0;
 							if (pMob[conn].MOB.CurrentScore.Level >= reqlv)
 							{
-								if (pMob[conn].MOB.CurrentScore.Special[1] >= g_pItemList[m->Detail].ReqInt
-									&& pMob[conn].MOB.CurrentScore.Special[2] >= g_pItemList[m->Detail].ReqDex
-									&& pMob[conn].MOB.CurrentScore.Special[3] >= g_pItemList[m->Detail].ReqCon)
+								if (pMob[conn].MOB.CurrentScore.Special[1] >= g_pItemList[reqItemIndex].ReqInt
+									&& pMob[conn].MOB.CurrentScore.Special[2] >= g_pItemList[reqItemIndex].ReqDex
+									&& pMob[conn].MOB.CurrentScore.Special[3] >= g_pItemList[reqItemIndex].ReqCon)
 								{
 									
 									int coin = 0;

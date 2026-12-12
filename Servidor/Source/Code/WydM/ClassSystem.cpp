@@ -82,12 +82,31 @@ bool IsAnyClassBaseSkill(int skillId) noexcept {
             skillId < kWarriorBaseSkillStart + kWarriorBaseSkillCount);
 }
 
+bool CanClassCastSkill(int mobClass, int skillId) noexcept {
+    if (!IsValidClass(mobClass)) {
+        return false;
+    }
+    if (IsAnyClassBaseSkill(skillId)) {
+        return IsClassBaseSkill(mobClass, skillId);
+    }
+    return true;
+}
+
+int ResolveLearnSkillIndex(int mobClass, int detail) noexcept {
+    const int skillIndex = detail - 5000;
+    if (!IsClassBaseSkill(mobClass, skillIndex)) {
+        return -1;
+    }
+    return skillIndex;
+}
+
 bool CanEquipItemEntry(const STRUCT_ITEMLIST& itemDef,
                        const STRUCT_SCORE& score,
                        int pos,
                        int mobClass,
                        int classMaster,
-                       int mortalFace) noexcept {
+                       int mortalFace,
+                       int itemIndex) noexcept {
     if (pos == 15) {
         return false;
     }
@@ -132,6 +151,11 @@ bool CanEquipItemEntry(const STRUCT_ITEMLIST& itemDef,
         return false;
     }
     if (mobType == CELESTIAL && (classMaster == MORTAL || classMaster == ARCH)) {
+        return false;
+    }
+
+    // Matches BASE_CanEquip: non-Mortal characters may only equip Cythera helms (747, 3500..3507) in Pos 1.
+    if (classMaster != MORTAL && pos == 1 && itemIndex != 747 && (itemIndex < 3500 || itemIndex > 3507)) {
         return false;
     }
 
@@ -203,6 +227,7 @@ STRUCT_MOB BuildWarriorFallbackBaseMob(const STRUCT_MOB& tkTemplate) noexcept {
     wr.MobName[0] = 'W';
     wr.MobName[1] = 'R';
     wr.Class = static_cast<char>(CharacterClass::WR);
+    wr.Equip[0].sIndex = kWarriorFaceItemIndex;
 
     wr.BaseScore.Level = 0;
     wr.BaseScore.Ac = 6;

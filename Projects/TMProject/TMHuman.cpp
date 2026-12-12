@@ -5436,14 +5436,16 @@ int TMHuman::OnPacketUpdateEtc(MSG_STANDARD* pStd)
 
             for (int i = 0; i < 20; ++i)
             {
-                int nBit = (unsigned char)g_pObjectManager->m_cShortSkill[i] - 24 * g_pObjectManager->m_stMobData.Class;
-                
-                if ((unsigned char)g_pObjectManager->m_cShortSkill[i] >= 96)
-                    nBit = g_pObjectManager->m_cShortSkill[i] - 72;
+                const unsigned char uSkill = static_cast<unsigned char>(g_pObjectManager->m_cShortSkill[i]);
+                const int mobClass = static_cast<unsigned char>(g_pObjectManager->m_stMobData.Class);
+                int nBit = static_cast<int>(uSkill) - ClientClassBaseSkillStart(mobClass);
 
-                if (((1 << nBit) & pUpdateEtc->LearnedSkill[0]) != 1 << nBit)
+                if (uSkill >= 96 && uSkill < 104)
+                    nBit = static_cast<int>(uSkill) - 72;
+
+                if (nBit >= 0 && nBit < 32 && (((1u << nBit) & pUpdateEtc->LearnedSkill[0]) != (1u << nBit)))
                 {
-                    if ((unsigned char)g_pObjectManager->m_cShortSkill[i] < 24)
+                    if (uSkill < 24)
                     {
                         g_pObjectManager->m_cShortSkill[i] = -1;
                         bChange = true;
@@ -5459,13 +5461,10 @@ int TMHuman::OnPacketUpdateEtc(MSG_STANDARD* pStd)
                 
                 memcpy(stSetShortSkill.Skill, g_pObjectManager->m_cShortSkill, sizeof(stSetShortSkill.Skill));
                 
+                const int mobClass = static_cast<unsigned char>(g_pObjectManager->m_stMobData.Class);
                 for (int j = 0; j < 20; ++j)
                 {
-                    if (stSetShortSkill.Skill[j] >= 0 && stSetShortSkill.Skill[j] < 96)
-                        stSetShortSkill.Skill[j] -= 24 * g_pObjectManager->m_stMobData.Class;
-
-                    else if (stSetShortSkill.Skill[j] >= 105 && stSetShortSkill.Skill[j] < 153)
-                        stSetShortSkill.Skill[j] -= 12 * g_pObjectManager->m_stMobData.Class;
+                    stSetShortSkill.Skill[j] = ClientEncodeShortSkillByte(stSetShortSkill.Skill[j], mobClass);
                 }
                 SendOneMessage((char*)&stSetShortSkill, sizeof(stSetShortSkill));
             }

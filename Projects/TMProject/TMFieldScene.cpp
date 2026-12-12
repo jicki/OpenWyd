@@ -5528,9 +5528,9 @@ int TMFieldScene::OnControlEvent(unsigned int idwControlID, unsigned int idwEven
 				return 1;
 
 			int Special = m_pMyHuman->m_stScore.Level;
-			int classId = skillId - 24 * g_pObjectManager->m_stMobData.Class;
-			if (skillId < 96)
-				Special = g_pObjectManager->m_stMobData.CurrentScore.Special[classId / 8 + 1];
+			if (ClientIsClassBaseSkill(skillId))
+				Special = g_pObjectManager->m_stMobData.CurrentScore.Special[
+					ClientSkillMasteryIndex(skillId, static_cast<unsigned char>(g_pObjectManager->m_stMobData.Class))];
 
 			if (BASE_GetManaSpent(skillId, g_pObjectManager->m_stMobData.SaveMana, Special) > g_pObjectManager->m_stMobData.CurrentScore.Mp)
 			{
@@ -8474,8 +8474,9 @@ int TMFieldScene::SkillUse(int nX, int nY, D3DXVECTOR3 vec, unsigned int dwServe
 			g_pSpell[(unsigned char)cSkillIndex].TargetType == 6))
 	{
 		int nSpecial = m_pMyHuman->m_stScore.Level;
-		if ((unsigned char)cSkillIndex < 96)
-			nSpecial = g_pObjectManager->m_stMobData.CurrentScore.Special[((unsigned char)cSkillIndex - 24 * (unsigned char)g_pObjectManager->m_stMobData.Class) / 8 + 1];
+		if (ClientIsClassBaseSkill((unsigned char)cSkillIndex))
+			nSpecial = g_pObjectManager->m_stMobData.CurrentScore.Special[
+				ClientSkillMasteryIndex((unsigned char)cSkillIndex, (unsigned char)g_pObjectManager->m_stMobData.Class)];
 
 		auto pChatList = m_pChatList;
 		if (BASE_GetManaSpent((unsigned char)cSkillIndex, (unsigned char)g_pObjectManager->m_stMobData.SaveMana, nSpecial) > g_pObjectManager->m_stMobData.CurrentScore.Mp)
@@ -9433,8 +9434,9 @@ int TMFieldScene::SkillUse(int nX, int nY, D3DXVECTOR3 vec, unsigned int dwServe
 		return 1;
 
 	int Special = m_pMyHuman->m_stScore.Level;
-	if ((unsigned char)cSkillIndex < 96)
-		Special = g_pObjectManager->m_stMobData.CurrentScore.Special[((unsigned char)cSkillIndex - 24 * (unsigned char)g_pObjectManager->m_stMobData.Class) / 8 + 1];
+	if (ClientIsClassBaseSkill((unsigned char)cSkillIndex))
+		Special = g_pObjectManager->m_stMobData.CurrentScore.Special[
+			ClientSkillMasteryIndex((unsigned char)cSkillIndex, (unsigned char)g_pObjectManager->m_stMobData.Class)];
 
 	if (BASE_GetManaSpent((unsigned char)cSkillIndex, (unsigned char)g_pObjectManager->m_stMobData.SaveMana, Special) > g_pObjectManager->m_stMobData.CurrentScore.Mp)
 	{
@@ -9955,8 +9957,9 @@ int TMFieldScene::AutoSkillUse(int nX, int nY, D3DXVECTOR3 vec, unsigned int dwS
 	if (!TarType || TarType == 3 || TarType == 4 || TarType == 5 || TarType == 6)
 	{
 		int nSpecial = m_pMyHuman->m_stScore.Level;
-		if ((unsigned char)cSkillIndex < 96)
-			nSpecial = g_pObjectManager->m_stMobData.CurrentScore.Special[((unsigned char)cSkillIndex - 24 * (unsigned char)g_pObjectManager->m_stMobData.Class) / 8 + 1];
+		if (ClientIsClassBaseSkill((unsigned char)cSkillIndex))
+			nSpecial = g_pObjectManager->m_stMobData.CurrentScore.Special[
+				ClientSkillMasteryIndex((unsigned char)cSkillIndex, (unsigned char)g_pObjectManager->m_stMobData.Class)];
 
 		if (BASE_GetManaSpent((unsigned char)cSkillIndex, (unsigned char)g_pObjectManager->m_stMobData.SaveMana, nSpecial) > g_pObjectManager->m_stMobData.CurrentScore.Mp)
 		{
@@ -10604,8 +10607,9 @@ int TMFieldScene::AutoSkillUse(int nX, int nY, D3DXVECTOR3 vec, unsigned int dwS
 		return 0;
 
 	int Special = m_pMyHuman->m_stScore.Level;
-	if ((unsigned char)cSkillIndex < 96)
-		Special = g_pObjectManager->m_stMobData.CurrentScore.Special[((unsigned char)cSkillIndex - 24 * (unsigned char)g_pObjectManager->m_stMobData.Class) / 8 + 1];
+	if (ClientIsClassBaseSkill((unsigned char)cSkillIndex))
+		Special = g_pObjectManager->m_stMobData.CurrentScore.Special[
+			ClientSkillMasteryIndex((unsigned char)cSkillIndex, (unsigned char)g_pObjectManager->m_stMobData.Class)];
 
 	if (BASE_GetManaSpent((unsigned char)cSkillIndex, (unsigned char)g_pObjectManager->m_stMobData.SaveMana, Special) > g_pObjectManager->m_stMobData.CurrentScore.Mp)
 	{
@@ -13676,7 +13680,7 @@ void TMFieldScene::UpdateScoreUI(unsigned int unFlag)
 				}
 
 				auto pSkillItem = m_pSkillSecGrid[i]->GetItem(0, 0);
-				sIndex = 24 * pMobData->Class + i + 5000;
+				sIndex = ClientClassBaseSkillStart(static_cast<unsigned char>(pMobData->Class)) + i + 5000;
 
 				if (pSkillItem)
 				{
@@ -14137,8 +14141,10 @@ void TMFieldScene::UpdateSkillBelt()
 			auto pStructItem2 = new STRUCT_ITEM;
 			memset(pStructItem2, 0, sizeof(STRUCT_ITEM));
 
-			pStructItem2->sIndex = (unsigned char)g_pObjectManager->m_cShortSkill[i] < 105 ? (unsigned char)g_pObjectManager->m_cShortSkill[i] + 5000 :
-				(unsigned char)g_pObjectManager->m_cShortSkill[i] + 5295;
+			const unsigned char uSkill2 = static_cast<unsigned char>(g_pObjectManager->m_cShortSkill[i]);
+			pStructItem2->sIndex = (uSkill2 < 105 || (uSkill2 >= 120 && uSkill2 < 144))
+				? (uSkill2 + 5000)
+				: (uSkill2 + 5295);
 			
 			auto pSkillItem = new SGridControlItem(0, pStructItem2, 0.0f, 0.0f);
 
@@ -14163,8 +14169,10 @@ void TMFieldScene::UpdateSkillBelt()
 			auto pStructItem3 = new STRUCT_ITEM;
 			memset(pStructItem3, 0, sizeof(STRUCT_ITEM));
 
-			pStructItem3->sIndex = (unsigned char)g_pObjectManager->m_cShortSkill[i + 10] < 105 ? (unsigned char)g_pObjectManager->m_cShortSkill[i + 10] + 5000 :
-				(unsigned char)g_pObjectManager->m_cShortSkill[i + 10] + 5295;
+			const unsigned char uSkill3 = static_cast<unsigned char>(g_pObjectManager->m_cShortSkill[i + 10]);
+			pStructItem3->sIndex = (uSkill3 < 105 || (uSkill3 >= 120 && uSkill3 < 144))
+				? (uSkill3 + 5000)
+				: (uSkill3 + 5295);
 
 			auto pSkillItem = new SGridControlItem(0, pStructItem3, 0.0f, 0.0f);
 
@@ -14374,16 +14382,10 @@ void TMFieldScene::SetShortSkill(int nIndex, SGridControlItem* pGridItem)
 	stSetShortSkill.Header.ID = m_pMyHuman->m_dwID;
 	stSetShortSkill.Header.Type = MSG_SetShortSkill_Opcode;
 	memcpy(stSetShortSkill.Skill, g_pObjectManager->m_cShortSkill, sizeof(stSetShortSkill.Skill));
+	const int mobClass = static_cast<unsigned char>(g_pObjectManager->m_stMobData.Class);
 	for (int i = 0; i < 20; ++i)
 	{
-		if (stSetShortSkill.Skill[i] >= 0 && stSetShortSkill.Skill[i] < 96)
-		{
-			stSetShortSkill.Skill[i] -= 24 * g_pObjectManager->m_stMobData.Class;
-		}
-		else if (stSetShortSkill.Skill[i] >= 105 && stSetShortSkill.Skill[i] < 153)
-		{
-			stSetShortSkill.Skill[i] -= 12 * g_pObjectManager->m_stMobData.Class;
-		}
+		stSetShortSkill.Skill[i] = ClientEncodeShortSkillByte(stSetShortSkill.Skill[i], mobClass);
 	}
 
 	SendOneMessage((char*)&stSetShortSkill, sizeof(stSetShortSkill));
@@ -17036,12 +17038,12 @@ int TMFieldScene::OnMsgBoxEvent(unsigned int idwControlID, unsigned int idwEvent
 		if ((dwServerTime - m_dwOldAttackTime) < 1000)
 			return 1;
 
-		int nSkill = 83 - 24 * g_pObjectManager->m_stMobData.Class;
+		const int masteryIdx = ClientSkillMasteryIndex(83, static_cast<unsigned char>(g_pObjectManager->m_stMobData.Class));
 
 		if (BASE_GetManaSpent(
 			83,
 			(unsigned char)g_pObjectManager->m_stMobData.SaveMana,
-			g_pObjectManager->m_stMobData.CurrentScore.Special[nSkill / 8 + 1]) <= g_pObjectManager->m_stMobData.CurrentScore.Mp)
+			g_pObjectManager->m_stMobData.CurrentScore.Special[masteryIdx]) <= g_pObjectManager->m_stMobData.CurrentScore.Mp)
 		{
 			MSG_AttackOne stAttack{};
 			
@@ -18867,10 +18869,11 @@ int TMFieldScene::OnPacketCNFCharacterLogin(MSG_CNFCharacterLogin* pStd)
 	memcpy(g_pObjectManager->m_cShortSkill, g_pObjectManager->m_stMobData.ShortSkill, sizeof(g_pObjectManager->m_stMobData.ShortSkill));
 
 	memcpy(&g_pObjectManager->m_cShortSkill[4], pStd->ShortSkill, sizeof(pStd->ShortSkill));
+	const int mobClass = static_cast<unsigned char>(g_pObjectManager->m_stMobData.Class);
 	for (int i = 0; i < 20; ++i)
 	{
-		if ((unsigned char)g_pObjectManager->m_cShortSkill[i] < 24)
-			g_pObjectManager->m_cShortSkill[i] += 24 * g_pObjectManager->m_stMobData.Class;
+		if (static_cast<unsigned char>(g_pObjectManager->m_cShortSkill[i]) < 24)
+			g_pObjectManager->m_cShortSkill[i] = ClientDecodeShortSkillByte(g_pObjectManager->m_cShortSkill[i], mobClass);
 	}
 
 	g_nWeather = pStd->Weather;
@@ -20111,17 +20114,10 @@ int TMFieldScene::OnPacketCloseShop(MSG_STANDARD* pStd)
 int TMFieldScene::OnPacketSetShortSkill(MSG_SetShortSkill* pStd)
 {	
 	memcpy(g_pObjectManager->m_cShortSkill, pStd->Skill, sizeof(pStd->Skill));
+	const int mobClass = static_cast<unsigned char>(g_pObjectManager->m_stMobData.Class);
 	for (int i = 0; i < 20; ++i)
 	{
-		if ((unsigned char)g_pObjectManager->m_cShortSkill[i] < 105 || (unsigned char)g_pObjectManager->m_cShortSkill[i] >= 117)
-		{
-			if ((unsigned char)g_pObjectManager->m_cShortSkill[i] < 24)
-				g_pObjectManager->m_cShortSkill[i] += 24 * g_pObjectManager->m_stMobData.Class;
-		}
-		else
-		{
-			g_pObjectManager->m_cShortSkill[i] += 12 * g_pObjectManager->m_stMobData.Class;
-		}
+		g_pObjectManager->m_cShortSkill[i] = ClientDecodeShortSkillByte(g_pObjectManager->m_cShortSkill[i], mobClass);
 	}
 
 	UpdateSkillBelt();

@@ -2942,6 +2942,48 @@ bool BASE_CanRefine(STRUCT_ITEM* item);
 
 int IsPassiveSkill(int nSkillIndex);
 
+inline int ClientClassBaseSkillStart(int cls)
+{
+	return (cls == 4) ? 120 : (24 * cls);
+}
+
+inline bool ClientIsClassBaseSkill(int skillId)
+{
+	return (skillId >= 0 && skillId < 96) || (skillId >= 120 && skillId < 144);
+}
+
+inline int ClientSkillMasteryIndex(int skillId, int cls)
+{
+	const int offset = skillId - ClientClassBaseSkillStart(cls);
+	if (offset >= 0 && offset < 24)
+		return (offset / 8) + 1;
+	if (ClientIsClassBaseSkill(skillId))
+		return ((skillId % 24) / 8) + 1;
+	return 0;
+}
+
+inline char ClientEncodeShortSkillByte(char localSkill, int cls)
+{
+	const unsigned char uSkill = static_cast<unsigned char>(localSkill);
+	if (cls == 4 && uSkill >= 120 && uSkill < 144)
+		return static_cast<char>(uSkill - 120);
+	if (uSkill < 96)
+		return static_cast<char>(uSkill - 24 * cls);
+	if (uSkill >= 105 && uSkill < 153)
+		return static_cast<char>(uSkill - 12 * cls);
+	return localSkill;
+}
+
+inline char ClientDecodeShortSkillByte(char wireSkill, int cls)
+{
+	const unsigned char uSkill = static_cast<unsigned char>(wireSkill);
+	if (uSkill < 24)
+		return static_cast<char>(uSkill + ClientClassBaseSkillStart(cls));
+	if (uSkill >= 105 && uSkill < 117)
+		return static_cast<char>(uSkill + 12 * cls);
+	return wireSkill;
+}
+
 bool BASE_HasSancAdd(const STRUCT_BONUSEFFECT& effect);
 int BASE_GetSancEffValue(const STRUCT_ITEM& item);
 
