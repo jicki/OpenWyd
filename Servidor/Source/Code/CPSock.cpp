@@ -683,7 +683,12 @@ BOOL CPSock::SendMessageA()
 	{
 		int err = 0;
 		int	Left = nSendPosition - nSentPosition;
-		int tSend = send(Sock, pSendBuffer + nSentPosition, Left, 0);
+#ifdef __linux__
+		const int sendFlags = MSG_NOSIGNAL;
+#else
+		const int sendFlags = 0;
+#endif
+		int tSend = send(Sock, pSendBuffer + nSentPosition, Left, sendFlags);
 
 		if (tSend != SOCKET_ERROR)
 			nSentPosition = nSentPosition + tSend;	// Bytes transmitted

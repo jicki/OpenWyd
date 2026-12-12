@@ -267,13 +267,13 @@ void Exec_MSG_Action(int a_iConn, char *pMsg)
 
 				m->Effect = 0;
 
-				pUser[a_iConn].cSock.SendOneMessage((char*)m, sizeof(m));
+				pUser[a_iConn].cSock.SendOneMessage((char*)m, sizeof(MSG_Action));
 				return;
 			}
 			m->TargetX = destx;
 			m->TargetY = desty;
 
-			pUser[a_iConn].cSock.AddMessage((char*)m, sizeof(m));
+			pUser[a_iConn].cSock.AddMessage((char*)m, sizeof(MSG_Action));
 		}
 
 		memcpy(pMob[a_iConn].Route, m->Route, MAX_ROUTE);
