@@ -49,11 +49,11 @@
 - Produces:
   - `loadgen --target ws://127.0.0.1:8080/ws --bots 100 --duration 5m --max-p99-ms 250 --max-error-rate 0.005`（输出 JSON 指标：`p50`/`p95`/`p99`、吞吐、错误率、连接/登录/建角/移动/预设切换成功率；越限退出码非零）。
 
-- [ ] **Step 1: 编写失败测试 `server-go/cmd/loadgen/loadgen_test.go`**
+- [x] **Step 1: 编写失败测试 `server-go/cmd/loadgen/loadgen_test.go`**
 
 覆盖：本地 mock 服务端验证真实加密帧往返统计；模拟高延迟/高错误率场景时 SLO 评估器必返非零错误。
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run:
 ```bash
@@ -61,9 +61,9 @@ cd server-go && go test -race ./cmd/loadgen/... -v
 ```
 Expected: FAIL。
 
-- [ ] **Step 3: 实现 `server-go/cmd/loadgen/main.go`**
+- [x] **Step 3: 实现 `server-go/cmd/loadgen/main.go`**
 
-- [ ] **Step 4: 运行 Go 单测并对运行中的 Docker Compose 栈执行 100 并发机器人压测**
+- [x] **Step 4: 运行 Go 单测并对运行中的 Docker Compose 栈执行 100 并发机器人压测**
 
 Run:
 ```bash
@@ -72,7 +72,7 @@ cd server-go && go run ./cmd/loadgen --bots 100 --duration 3m --max-p99-ms 250 -
 ```
 Expected: 单测与实机压测全部 PASS，`tmsrv`/`dbsrv-go` 0 崩溃、内存稳定。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add server-go/cmd/loadgen/
@@ -93,9 +93,9 @@ git commit -m "feat(loadtest): add 7.69 and WYD M protocol multi-bot load genera
   3. 伪造 `MobClass=99`、未学技能 `0x4101`、非法 `seasonId` 路径注入、Electron `cache_bridge` 路径穿越；
   4. 无 Token / 错 Token 访问 `/v1/admin/*` 与公网 Nginx 访问 `/v1/admin/*` 均被拦截。
 
-- [ ] **Step 1: 编写渗透回归套件 `tools/security/test_economy_and_protocol_fuzz.py`**
+- [x] **Step 1: 编写渗透回归套件 `tools/security/test_economy_and_protocol_fuzz.py`**
 
-- [ ] **Step 2: 针对实机运行中的 Docker Compose 服务执行并修复任何暴露缺陷**
+- [x] **Step 2: 针对实机运行中的 Docker Compose 服务执行并修复任何暴露缺陷**
 
 Run:
 ```bash
@@ -103,7 +103,7 @@ python3 -m unittest discover -s tools/security -p 'test_*.py' -v
 ```
 Expected: 100% PASS，PostgreSQL 事后核对无重复道具/负金币/脏赛季记录。
 
-- [ ] **Step 3: 提交**
+- [x] **Step 3: 提交**
 
 ```bash
 git add tools/security/test_economy_and_protocol_fuzz.py
@@ -122,7 +122,7 @@ git commit -m "test(security): add concurrent idempotency, protocol fuzz, and au
   - Web（Docker Nginx HTTPS/WSS）、Desktop（Electron `dist:win`/`dist:mac`/`dist:linux`）、Mobile（Capacitor `cap:sync` + Android/iOS 签名构建）标准化发布清单；
   - 汇总实测数据的《WYD M 正式上线验收报告》（C++/Go/Node/Python 全量单测数、4 套 Playwright 实机冒烟、100~300 并发压测 `p50/p95/p99`、备份恢复耗时与安全回归结果）。
 
-- [ ] **Step 1: 执行全仓库全量测试与实机全栈冒烟，采集最新实测数据**
+- [x] **Step 1: 执行全仓库全量测试与实机全栈冒烟，采集最新实测数据**
 
 Run:
 ```bash
@@ -135,11 +135,17 @@ python3 -m unittest discover -s tools/security -p 'test_*.py'
 ```
 Expected: 全部 100% PASS。
 
-- [ ] **Step 2: 编写 `docs/release/multiplatform-packaging-checklist.md` 与 `docs/research/12-launch-readiness-report.md`**
+- [x] **Step 2: 编写 `docs/release/multiplatform-packaging-checklist.md` 与 `docs/research/12-launch-readiness-report.md`**
 
-- [ ] **Step 3: 提交**
+- [x] **Step 3: 提交**
 
 ```bash
 git add docs/release/multiplatform-packaging-checklist.md docs/research/12-launch-readiness-report.md
 git commit -m "docs(release): add multi-platform packaging checklist and launch readiness report"
 ```
+
+---
+
+## Completion Record (2026-12-13)
+- Branch: `feat/wydm-launch-08-12`, commits `9c311d5..3406dd7`
+- All 3 tasks implemented, independently reviewed, and verified (318/318 automated tests PASS, 6/6 live Playwright E2E/visual smokes PASS with `glErrorTotal == 0`, live 100-bot movement+WYD M load test `p99 = 4.786 ms` / 0 errors / 0 restarts, live 6/6 security penetration & 8/8 PostgreSQL integrity checks PASS, `docs/release/multiplatform-packaging-checklist.md` & `docs/research/12-launch-readiness-report.md` committed).

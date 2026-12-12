@@ -25,6 +25,14 @@
 
 ---
 
+> **当前总进度（2026-12-13 — `feat/wydm-launch-08-12`）：**
+> - **Phase 08（全链路会话回载 + 真实鉴权 + `gateway-go`/WSS + 客户端 `0x4101..0x4106`）**：**DONE**（`dcbf283..680d914`）
+> - **Phase 09（Warrior 完整职业线 + 超越技能解锁实战 + 外置强化配置 + Nightmare/Kefra PG/Royal Arena + Season Pass 任务道具发奖 + Auto-Hunt）**：**DONE**（`680d914..8939670`）
+> - **Phase 11（Docker Compose 生产运维 + PG 自动备份/演练 + 内网 Bearer Token GM/审计台）**：**DONE**（`8939670..862a5f4`） — **里程碑 1（封测开服版）达成**
+> - **Phase 10（原创 WYD M 面板 + 真实 `?assetMode=tiered` 三层流式加载 + UTF-8 CJK/PT/EN + Warrior 原创 3D 美术与特效）**：**DONE**（`862a5f4..9c311d5`）
+> - **Phase 12（100 并发加密帧压测 `loadgen` + 实机安全渗透回归 + 多端出包清单 + 上线验收报告）**：**DONE**（`9c311d5..3406dd7`） — **里程碑 2（正式运营版）达成**
+> - **全量验收报告**：见 `docs/research/12-launch-readiness-report.md` 与 `docs/release/multiplatform-packaging-checklist.md`
+
 ## 一、现状 vs WYD M 完整形态核心缺口总览（基线 `main` @ `a3ecd58`）
 
 | 序号 | 缺口类别 | 当前真实状态 | 归属阶段 |
