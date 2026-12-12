@@ -5449,6 +5449,9 @@ LONG APIENTRY MainWndProc(HWND hWnd, UINT message, UINT wParam, LONG lParam)
 			ProcessClientMessage(User, Msg, FALSE);
 		};
 
+		if (pUser[User].Mode != USER_EMPTY && pUser[User].cSock.nSendPosition > 0)
+			pUser[User].cSock.SendMessageA();
+
 	} break;
 
 	case WSA_ACCEPT:
@@ -11996,7 +11999,7 @@ void Exec_MSG_SeasonProgress(int conn, char* pMsg)
 	m->PremiumUnlocked = state.premiumUnlocked ? 1 : 0;
 	m->FreeClaimedBitmap = state.freeClaimedBitmap;
 	m->PremiumClaimedBitmap = state.premiumClaimedBitmap;
-	pUser[conn].cSock.AddMessage(reinterpret_cast<char*>(m), sizeof(MSG_SeasonProgress));
+	pUser[conn].cSock.SendOneMessage(reinterpret_cast<char*>(m), sizeof(MSG_SeasonProgress));
 }
 
 void Exec_MSG_SeasonClaim(int conn, char* pMsg)
@@ -12059,7 +12062,7 @@ void Exec_MSG_SeasonClaim(int conn, char* pMsg)
 		grantGold);
 
 	m->ResultCode = static_cast<unsigned char>(res.error);
-	pUser[conn].cSock.AddMessage(reinterpret_cast<char*>(m), sizeof(MSG_SeasonClaim));
+	pUser[conn].cSock.SendOneMessage(reinterpret_cast<char*>(m), sizeof(MSG_SeasonClaim));
 }
 
 namespace
@@ -12114,7 +12117,7 @@ namespace
 			pkt.MvpPlayerId = 0;
 		}
 		pkt.MatchId = g_RoyalArenaMatchId;
-		pUser[conn].cSock.AddMessage(reinterpret_cast<char*>(&pkt), sizeof(pkt));
+		pUser[conn].cSock.SendOneMessage(reinterpret_cast<char*>(&pkt), sizeof(pkt));
 	}
 
 	void PersistAndBroadcastRoyalArenaSettlement(const wydm::RoyalArenaSummary& summary, uint64_t nowSec)
@@ -12356,7 +12359,7 @@ void Exec_MSG_AutoHuntConfig(int conn, char* pMsg)
 	resp.AutoUseSkill = applied.autoUseSkill;
 	resp.ResultCode = clamped ? 1u : 0u;
 	resp.Reserved = 0u;
-	pUser[conn].cSock.AddMessage(reinterpret_cast<char*>(&resp), sizeof(resp));
+	pUser[conn].cSock.SendOneMessage(reinterpret_cast<char*>(&resp), sizeof(resp));
 }
 
 void WydM_ClearAutoHunt(int conn)
