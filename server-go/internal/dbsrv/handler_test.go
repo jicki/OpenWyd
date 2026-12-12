@@ -378,7 +378,7 @@ func (m *memStore) ResolveSession(_ context.Context, username string, slot int16
 
 	var pity int32
 	for i := len(m.enhanceRecords) - 1; i >= 0; i-- {
-		if m.enhanceRecords[i].CharacterID == charID {
+		if m.enhanceRecords[i].CharacterID == charID && strings.HasPrefix(m.enhanceRecords[i].Status, "enhance_") {
 			pity = m.enhanceRecords[i].PityCounter
 			break
 		}

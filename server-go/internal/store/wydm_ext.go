@@ -409,6 +409,7 @@ func (r *Repository) ResolveSession(ctx context.Context, username string, slot i
 			SELECT pity_counter
 			FROM enhance_transfer_records
 			WHERE character_id = $1
+			  AND status LIKE 'enhance_%'
 			ORDER BY created_at DESC, id DESC
 			LIMIT 1
 		`, out.CharacterID).Scan(&pity)

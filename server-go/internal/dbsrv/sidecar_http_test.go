@@ -251,7 +251,7 @@ func TestSidecarResolveSession(t *testing.T) {
 		t.Fatalf("PUT preset 1 status=%d body=%s", rec.Code, rec.Body.String())
 	}
 
-	enh1 := `{"idempotency_key":"resolve-enh-1","character_id":` + strconv.FormatInt(initial.CharacterID, 10) + `,"source_enhance_level":9,"target_enhance_level":9,"pity_counter":2,"status":"failed"}`
+	enh1 := `{"idempotency_key":"resolve-enh-1","character_id":` + strconv.FormatInt(initial.CharacterID, 10) + `,"source_enhance_level":9,"target_enhance_level":9,"pity_counter":2,"status":"enhance_failed"}`
 	req = httptest.NewRequest(http.MethodPost, "/v1/items/enhance-transfer", strings.NewReader(enh1))
 	rec = httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
@@ -259,12 +259,22 @@ func TestSidecarResolveSession(t *testing.T) {
 		t.Fatalf("POST enh1 status=%d body=%s", rec.Code, rec.Body.String())
 	}
 
-	enh2 := `{"idempotency_key":"resolve-enh-2","character_id":` + strconv.FormatInt(initial.CharacterID, 10) + `,"source_enhance_level":9,"target_enhance_level":9,"pity_counter":4,"status":"failed"}`
+	enh2 := `{"idempotency_key":"resolve-enh-2","character_id":` + strconv.FormatInt(initial.CharacterID, 10) + `,"source_enhance_level":9,"target_enhance_level":9,"pity_counter":4,"status":"enhance_failed"}`
 	req = httptest.NewRequest(http.MethodPost, "/v1/items/enhance-transfer", strings.NewReader(enh2))
 	rec = httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("POST enh2 status=%d body=%s", rec.Code, rec.Body.String())
+	}
+
+	// Subsequent attribute-transfer audit row (status="completed", pity_counter=0)
+	// must NOT reset the hydrated enhancement pity counter.
+	attrTransfer := `{"idempotency_key":"resolve-xfer-1","character_id":` + strconv.FormatInt(initial.CharacterID, 10) + `,"source_enhance_level":11,"target_enhance_level":11,"pity_counter":0,"status":"completed"}`
+	req = httptest.NewRequest(http.MethodPost, "/v1/items/enhance-transfer", strings.NewReader(attrTransfer))
+	rec = httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("POST attrTransfer status=%d body=%s", rec.Code, rec.Body.String())
 	}
 
 	seasonBody := `{"account_id":` + strconv.FormatInt(initial.AccountID, 10) + `,"character_id":` + strconv.FormatInt(initial.CharacterID, 10) + `,"points":550,"tier":5,"claimed_rewards":["free:1","premium:2"],"extra_data":{"premium_unlocked":true}}`

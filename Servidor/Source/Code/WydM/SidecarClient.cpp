@@ -412,7 +412,9 @@ bool HasChunkedTransferEncoding(const std::string& headers) {
     return line.find("chunked") != std::string::npos;
 }
 
-std::string DecodeChunkedBody(const std::string& body) {
+} // namespace
+
+std::string SidecarClient::DecodeChunkedBody(const std::string& body) {
     std::string out;
     size_t pos = 0;
     while (pos < body.size()) {
@@ -425,29 +427,35 @@ std::string DecodeChunkedBody(const std::string& body) {
         if (semi != std::string::npos) {
             sizeToken.resize(semi);
         }
+        size_t first = 0;
+        while (first < sizeToken.size() && (sizeToken[first] == ' ' || sizeToken[first] == '\t')) {
+            ++first;
+        }
+        if (first >= sizeToken.size() || !std::isxdigit(static_cast<unsigned char>(sizeToken[first]))) {
+            break;
+        }
+        errno = 0;
         char* endPtr = nullptr;
-        unsigned long chunkLen = std::strtoul(sizeToken.c_str(), &endPtr, 16);
-        if (endPtr == sizeToken.c_str()) {
+        unsigned long chunkLen = std::strtoul(sizeToken.c_str() + first, &endPtr, 16);
+        if (errno == ERANGE || endPtr == sizeToken.c_str() + first) {
             break;
         }
         pos = lineEnd + 2;
         if (chunkLen == 0) {
             break;
         }
-        if (pos + chunkLen > body.size()) {
+        if (chunkLen > body.size() - pos) {
             out.append(body, pos, body.size() - pos);
             break;
         }
-        out.append(body, pos, chunkLen);
-        pos += chunkLen;
+        out.append(body, pos, static_cast<size_t>(chunkLen));
+        pos += static_cast<size_t>(chunkLen);
         if (pos + 2 <= body.size() && body[pos] == '\r' && body[pos + 1] == '\n') {
             pos += 2;
         }
     }
     return out;
 }
-
-} // namespace
 
 AsyncSidecarDispatcher::AsyncSidecarDispatcher(size_t maxQueueSize)
     : maxQueueSize_(maxQueueSize), worker_(&AsyncSidecarDispatcher::WorkerLoop, this) {}
@@ -604,7 +612,7 @@ SidecarHttpResponse PosixHttpTransport::Send(const SidecarHttpRequest& req) {
         std::string headers = rawResp.substr(0, bodyPos);
         std::string body = rawResp.substr(bodyPos + 4);
         if (HasChunkedTransferEncoding(headers)) {
-            resp.body = DecodeChunkedBody(body);
+            resp.body = SidecarClient::DecodeChunkedBody(body);
         } else {
             resp.body = std::move(body);
         }

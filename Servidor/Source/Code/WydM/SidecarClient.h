@@ -148,6 +148,7 @@ public:
     static bool IsValidSeasonIdToken(const std::string& seasonId) noexcept;
     static std::string EscapeJson(const std::string& input);
     static std::string UrlEncode(const std::string& input);
+    static std::string DecodeChunkedBody(const std::string& body);
     static bool ParseHydratedSessionJson(const std::string& json, HydratedSessionData& out);
     static SidecarClient& DefaultClient();
 

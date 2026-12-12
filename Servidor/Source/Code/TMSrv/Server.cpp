@@ -9082,6 +9082,7 @@ void CharLogOut(int conn)
 	pMob[conn].TargetY = pMob[conn].MOB.SPY;
 
 	pUser[conn].Mode = USER_SELCHAR;
+	wydm::PlayerSessionRegistry::Default().ClearConn(conn);
 
 	pMob[conn].Mode = 0;
 

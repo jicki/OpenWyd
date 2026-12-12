@@ -223,3 +223,20 @@ TEST_CASE(session_hydration_edge_cases_and_error_handling) {
     auto rMalformed = errClient.ResolveSession(3, gen, "EDGEUSER", 2, "season-1");
     EXPECT_FALSE(rMalformed.ok);
 }
+
+TEST_CASE(sidecar_decode_chunked_body_handles_overflow_and_normal_chunks) {
+    EXPECT_EQ(wydm::SidecarClient::DecodeChunkedBody("4\r\nWiki\r\n5\r\npedia\r\n0\r\n\r\n"),
+              std::string("Wikipedia"));
+
+    // Huge 64-bit max hex size (would wrap around pos + chunkLen) must terminate cleanly.
+    EXPECT_EQ(wydm::SidecarClient::DecodeChunkedBody("FFFFFFFFFFFFFFFF\r\nhello\r\n0\r\n\r\n"),
+              std::string("hello\r\n0\r\n\r\n"));
+
+    // Hex size exceeding ULONG_MAX triggers ERANGE and aborts immediately without looping.
+    EXPECT_EQ(wydm::SidecarClient::DecodeChunkedBody("10000000000000000\r\nhello\r\n"),
+              std::string(""));
+
+    // Negative / non-hex chunk header must be rejected immediately.
+    EXPECT_EQ(wydm::SidecarClient::DecodeChunkedBody("-1\r\nhello\r\n"),
+              std::string(""));
+}
