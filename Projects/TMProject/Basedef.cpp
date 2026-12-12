@@ -1240,35 +1240,43 @@ int IsValidSkill(int nSkillIndex)
 
 int IsValidClassSkill(int nSkillIndex)
 {
+    if (nSkillIndex < 0 || nSkillIndex >= MAX_SPELL_LIST)
+        return 0;
+
     if (nSkillIndex >= 0 && nSkillIndex < 96)
     {
         if (nSkillIndex / 24 != (unsigned __int8)g_pObjectManager->m_stMobData.Class)
             return 0;
-        if (!((1 << nSkillIndex % 24) & g_pObjectManager->m_stMobData.LearnedSkill[0]))
+        if (!((1u << (nSkillIndex % 24)) & g_pObjectManager->m_stMobData.LearnedSkill[0]))
             return 0;
 
         int kind = nSkillIndex % 24 / 8 + 1;
         if (kind <= 0 || kind > 3)
             return 0;
+        return 1;
     }
     else if (nSkillIndex >= 120 && nSkillIndex < 144)
     {
         if ((unsigned __int8)g_pObjectManager->m_stMobData.Class != 4)
             return 0;
-        if (!((1 << (nSkillIndex % 24)) & g_pObjectManager->m_stMobData.LearnedSkill[0]))
+        if (!((1u << (nSkillIndex % 24)) & g_pObjectManager->m_stMobData.LearnedSkill[0]))
             return 0;
 
         int kind = (nSkillIndex % 24) / 8 + 1;
         if (kind <= 0 || kind > 3)
             return 0;
-    }
-    else if (nSkillIndex < 96 || nSkillIndex > 103 && 
-        ((1 << (nSkillIndex - 72)) & g_pObjectManager->m_stMobData.LearnedSkill[0]))
-    {
         return 1;
     }
+    else if (nSkillIndex >= 96 && nSkillIndex <= 103)
+    {
+        return ((1u << (nSkillIndex - 72)) & g_pObjectManager->m_stMobData.LearnedSkill[0]) != 0 ? 1 : 0;
+    }
+    else if (nSkillIndex >= 200 && nSkillIndex < MAX_SPELL_LIST)
+    {
+        return IsValidSkill(nSkillIndex);
+    }
 
-    return 1;
+    return 0;
 }
 
 int IsClearString(char* str, int target)

@@ -4269,8 +4269,8 @@ void SGridControl::RButton(int nCellX, int nCellY, int bPtInRect)
 
 		unsigned int dwServerTime = g_pTimerManager->GetServerTime();
 
-		int cSkillIndex = pItem->m_pItem->sIndex - 0x1388;
-		if (cSkillIndex >= 0 && cSkillIndex < 248 &&
+		int cSkillIndex = GetSkillIndex(pItem->m_pItem->sIndex);
+		if (cSkillIndex >= 0 && cSkillIndex < MAX_SPELL_LIST &&
 			IsValidClassSkill(cSkillIndex) &&
 			(!g_pSpell[cSkillIndex].TargetType || g_pSpell[cSkillIndex].TargetType == 2) &&
 			g_pSpell[cSkillIndex].Aggressive != 1 &&

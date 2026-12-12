@@ -5516,7 +5516,12 @@ int TMFieldScene::OnControlEvent(unsigned int idwControlID, unsigned int idwEven
 		}
 		else if (pPartyItem && pPartyList->m_bRButton == 1)
 		{
-			int skillId = g_pObjectManager->m_cShortSkill[g_pObjectManager->m_cSelectShortSkill];
+			const int mobClass = static_cast<unsigned char>(g_pObjectManager->m_stMobData.Class);
+			const unsigned char rawSkill = static_cast<unsigned char>(g_pObjectManager->m_cShortSkill[g_pObjectManager->m_cSelectShortSkill]);
+			const int skillId = ClientResolveHotbarSkillIndex(mobClass, rawSkill);
+			if (rawSkill == 0xFF || skillId < 0 || skillId >= MAX_SPELL_LIST)
+				return 1;
+
 			int delay = g_pSpell[skillId].Delay;
 			if (m_nMySanc >= 9 && delay >= 2)
 				--delay;
@@ -5528,7 +5533,6 @@ int TMFieldScene::OnControlEvent(unsigned int idwControlID, unsigned int idwEven
 				return 1;
 
 			int Special = m_pMyHuman->m_stScore.Level;
-			const int mobClass = static_cast<unsigned char>(g_pObjectManager->m_stMobData.Class);
 			if (ClientIsClassBaseSkill(mobClass, skillId))
 				Special = g_pObjectManager->m_stMobData.CurrentScore.Special[
 					ClientSkillMasteryIndex(skillId, mobClass)];
@@ -7856,19 +7860,25 @@ int TMFieldScene::FrameMove(unsigned int dwServerTime)
 	const int mobClass = static_cast<unsigned char>(g_pObjectManager->m_stMobData.Class);
 	for (size_t nShort = 0; nShort < 20; ++nShort)
 	{
-		char cSkillIndex = static_cast<char>(
-			ClientResolveHotbarSkillIndex(mobClass, static_cast<unsigned char>(g_pObjectManager->m_cShortSkill[nShort])));
-
-		unsigned int dwSub = dwServerTime - m_dwSkillLastTime[(unsigned char)cSkillIndex];
 		if (nShort >= 10)
 			++nSkill3;
 		else
 			++nSkill2;
 
+		const unsigned char rawSkill = static_cast<unsigned char>(g_pObjectManager->m_cShortSkill[nShort]);
+		if (rawSkill == 0xFF)
+			continue;
+		const int resolvedSkill = ClientResolveHotbarSkillIndex(mobClass, rawSkill);
+		if (resolvedSkill < 0 || resolvedSkill >= MAX_SPELL_LIST)
+			continue;
+
+		char cSkillIndex = static_cast<char>(resolvedSkill);
+		unsigned int dwSub = dwServerTime - m_dwSkillLastTime[resolvedSkill];
+
 		if (dwSub)
 		{
 			float fTime = 0.0f;
-			int Delay = g_pSpell[(unsigned char)cSkillIndex].Delay;
+			int Delay = g_pSpell[resolvedSkill].Delay;
 			if (m_nMySanc >= 9 && Delay >= 2)
 				--Delay;
 			if (m_pMyHuman->m_DilpunchJewel == 1)
@@ -8331,8 +8341,11 @@ int TMFieldScene::SkillUse(int nX, int nY, D3DXVECTOR3 vec, unsigned int dwServe
 	m_pTargetHuman = nullptr;
 
 	const int mobClass = static_cast<unsigned char>(g_pObjectManager->m_stMobData.Class);
-	char cSkillIndex = static_cast<char>(
-		ClientResolveHotbarSkillIndex(mobClass, static_cast<unsigned char>(g_pObjectManager->m_cShortSkill[g_pObjectManager->m_cSelectShortSkill])));
+	const unsigned char rawSkill = static_cast<unsigned char>(g_pObjectManager->m_cShortSkill[g_pObjectManager->m_cSelectShortSkill]);
+	const int resolvedSkill = ClientResolveHotbarSkillIndex(mobClass, rawSkill);
+	if (rawSkill == 0xFF || resolvedSkill < 0 || resolvedSkill >= MAX_SPELL_LIST)
+		return 0;
+	char cSkillIndex = static_cast<char>(resolvedSkill);
 
 	if (pOver && cSkillIndex == 6 && pOver->m_nClass == 66)
 		return 0;
@@ -9916,10 +9929,12 @@ int TMFieldScene::AutoSkillUse(int nX, int nY, D3DXVECTOR3 vec, unsigned int dwS
 	if (pOver->m_cShadow == 1 && pOver->m_nClass == 66 && !m_pMyHuman->m_JewelGlasses)
 		return 0;
 
-	char cSkillIndex = static_cast<char>(
-		ClientResolveHotbarSkillIndex(
-			static_cast<unsigned char>(g_pObjectManager->m_stMobData.Class),
-			static_cast<unsigned char>(g_pObjectManager->m_cShortSkill[g_pObjectManager->m_cSelectShortSkill])));
+	const int autoMobClass = static_cast<unsigned char>(g_pObjectManager->m_stMobData.Class);
+	const unsigned char rawAutoSkill = static_cast<unsigned char>(g_pObjectManager->m_cShortSkill[g_pObjectManager->m_cSelectShortSkill]);
+	const int resolvedAutoSkill = ClientResolveHotbarSkillIndex(autoMobClass, rawAutoSkill);
+	if (rawAutoSkill == 0xFF || resolvedAutoSkill < 0 || resolvedAutoSkill >= MAX_SPELL_LIST)
+		return 0;
+	char cSkillIndex = static_cast<char>(resolvedAutoSkill);
 	if (cSkillIndex == 86)
 	{
 		if (pTarget->m_dwID > 0 && pTarget->m_dwID < 1000)
@@ -13882,8 +13897,12 @@ void TMFieldScene::UpdateScoreUI(unsigned int unFlag)
 		if (m_pDamage)
 			m_pDamage->SetText(szStr, 0);
 
-		int cSkillIndex = g_pObjectManager->m_cShortSkill[g_pObjectManager->m_cSelectShortSkill];
-		if (cSkillIndex >= 0 && cSkillIndex < 248)
+		const int scoreMobClass = static_cast<unsigned char>(g_pObjectManager->m_stMobData.Class);
+		const unsigned char rawScoreSkill = static_cast<unsigned char>(g_pObjectManager->m_cShortSkill[g_pObjectManager->m_cSelectShortSkill]);
+		const int cSkillIndex = (rawScoreSkill == 0xFF)
+			? -1
+			: ClientResolveHotbarSkillIndex(scoreMobClass, rawScoreSkill);
+		if (cSkillIndex >= 0 && cSkillIndex < MAX_SPELL_LIST)
 		{
 			SetMyHumanMagic();
 			int nIdx = g_pObjectManager->m_stMobData.Equip[6].sIndex;
