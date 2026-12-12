@@ -1767,6 +1767,16 @@ def main() -> int:
         "_wyd_audio_get_music_volume",
         "_wyd_d3d9_set_detailed_telemetry",
         "_wyd_d3d9_get_detailed_telemetry",
+        "_wyd_debug_selectchar_unlock",
+        "_wyd_debug_selectchar_account_lock",
+        "_wyd_debug_selectchar_enter",
+        "_wyd_send_skill_preset_sync",
+        "_wyd_send_transcendence_cast",
+        "_wyd_send_equip_enhance_v2",
+        "_wyd_send_equip_transfer",
+        "_wyd_send_season_progress_req",
+        "_wyd_send_season_claim",
+        "_wyd_get_season_progress_json",
     ]
     for index, arg in enumerate(link_cmd):
         if arg.startswith("-sEXPORTED_FUNCTIONS=["):

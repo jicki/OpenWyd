@@ -17,6 +17,7 @@
 #include "TMSelectCharScene.h"
 #include "TMSelectServerScene.h"
 #include "TMSkinMesh.h"
+#include "WydMProtocol.h"
 
 #include <cstring>
 #include <cstdio>
@@ -475,6 +476,138 @@ extern "C" int wyd_public_demo_unlock_select_character() {
     select_character->m_pInputPWPanel->SetVisible(0);
   }
   return 1;
+}
+
+extern "C" int wyd_debug_selectchar_unlock(const char* numeric_token) {
+  if (!g_pObjectManager || !numeric_token || !numeric_token[0]) return 0;
+  TMScene* scene = g_pObjectManager->GetCurrentScene();
+  if (!scene || scene->GetSceneType() != ESCENE_TYPE::ESCENE_SELCHAR) return 0;
+
+  auto* select_character = static_cast<TMSelectCharScene*>(scene);
+  if (g_AccountLock == 1) return 1;
+  std::memset(select_character->keypass, 0, sizeof(select_character->keypass));
+  std::snprintf(select_character->keypass, sizeof(select_character->keypass), "%s", numeric_token);
+  g_AccountLock = 0;
+  return select_character->OnControlEvent(66433, 0);
+}
+
+extern "C" int wyd_debug_selectchar_account_lock() {
+  return g_AccountLock;
+}
+
+extern "C" int wyd_debug_selectchar_enter(int slot) {
+  if (!g_pObjectManager || slot < 0 || slot >= 4) return 0;
+  TMScene* scene = g_pObjectManager->GetCurrentScene();
+  if (!scene || scene->GetSceneType() != ESCENE_TYPE::ESCENE_SELCHAR) return 0;
+
+  auto* select_character = static_cast<TMSelectCharScene*>(scene);
+  if (!select_character->m_pHuman[slot] ||
+      g_pObjectManager->m_stSelCharData.MobName[slot][0] == 0) {
+    return 0;
+  }
+
+  g_AccountLock = 1;
+  if (select_character->m_pAccountLockDlg) {
+    select_character->m_pAccountLockDlg->SetVisible(0);
+  }
+  if (select_character->m_pAccountLock) {
+    select_character->m_pAccountLock->SetVisible(0);
+  }
+  if (select_character->m_pInputPWPanel) {
+    select_character->m_pInputPWPanel->SetVisible(0);
+  }
+  g_pObjectManager->m_cCharacterSlot = static_cast<char>(slot);
+  if (g_pTimerManager && g_pTimerManager->GetServerTime() < 2500) {
+    g_pTimerManager->SetServerTime(2500);
+  }
+  select_character->m_dwLastClickLoginBtnTime = 0;
+  return select_character->OnControlEvent(4612, 0);
+}
+
+extern "C" int wyd_send_skill_preset_sync(
+    int action,
+    int preset_index,
+    const int16_t* slots,
+    int slot_count,
+    const char* preset_name) {
+  if (action < 0 || action > 1 || preset_index < 0 ||
+      preset_index >= static_cast<int>(wydm::kMaxSkillPresets)) {
+    return 0;
+  }
+  return wydm::ProtocolClient::Instance().SendSkillPresetSync(
+             static_cast<uint8_t>(action),
+             static_cast<uint8_t>(preset_index),
+             slots,
+             slot_count,
+             preset_name)
+             ? 1
+             : 0;
+}
+
+extern "C" int wyd_send_transcendence_cast(int skill_id, int target_id) {
+  if (skill_id <= 0 || skill_id > 32767 || target_id <= 0 || target_id > 32767) {
+    return 0;
+  }
+  return wydm::ProtocolClient::Instance().SendTranscendenceCast(
+             static_cast<int16_t>(skill_id),
+             static_cast<int16_t>(target_id))
+             ? 1
+             : 0;
+}
+
+extern "C" int wyd_send_equip_enhance_v2(
+    int carry_slot,
+    int use_protection,
+    const char* idempotency_key) {
+  if (carry_slot < 0 || carry_slot >= static_cast<int>(MAX_VISIBLE_CARRY)) {
+    return 0;
+  }
+  return wydm::ProtocolClient::Instance().SendEquipEnhanceV2(
+             static_cast<uint8_t>(carry_slot),
+             use_protection != 0,
+             idempotency_key)
+             ? 1
+             : 0;
+}
+
+extern "C" int wyd_send_equip_transfer(
+    int source_carry_slot,
+    int target_carry_slot,
+    int material_carry_slot,
+    const char* idempotency_key) {
+  if (source_carry_slot < 0 || source_carry_slot >= static_cast<int>(MAX_VISIBLE_CARRY) ||
+      target_carry_slot < 0 || target_carry_slot >= static_cast<int>(MAX_VISIBLE_CARRY) ||
+      material_carry_slot < 0 || material_carry_slot >= static_cast<int>(MAX_VISIBLE_CARRY)) {
+    return 0;
+  }
+  return wydm::ProtocolClient::Instance().SendEquipTransfer(
+             static_cast<uint8_t>(source_carry_slot),
+             static_cast<uint8_t>(target_carry_slot),
+             static_cast<uint8_t>(material_carry_slot),
+             idempotency_key)
+             ? 1
+             : 0;
+}
+
+extern "C" int wyd_send_season_progress_req() {
+  return wydm::ProtocolClient::Instance().SendSeasonProgressReq() ? 1 : 0;
+}
+
+extern "C" int wyd_send_season_claim(unsigned int season_id, int tier, int premium_track) {
+  if (tier < 0 || tier > 65535) {
+    return 0;
+  }
+  return wydm::ProtocolClient::Instance().SendSeasonClaim(
+             static_cast<uint32_t>(season_id),
+             static_cast<uint16_t>(tier),
+             premium_track != 0)
+             ? 1
+             : 0;
+}
+
+extern "C" const char* wyd_get_season_progress_json() {
+  static char buffer[512];
+  return wydm::ProtocolClient::Instance().FormatSeasonProgressJson(buffer, sizeof(buffer));
 }
 
 extern "C" int wyd_start_client() {

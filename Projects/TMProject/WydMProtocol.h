@@ -1,0 +1,227 @@
+#pragma once
+
+#include "Basedef.h"
+
+#include <cstddef>
+#include <cstdint>
+
+namespace wydm
+{
+
+constexpr uint16_t kOpSkillPresetSync   = 0x4101u;
+constexpr uint16_t kOpTranscendenceCast = 0x4102u;
+constexpr uint16_t kOpEquipEnhanceV2    = 0x4103u;
+constexpr uint16_t kOpEquipTransfer     = 0x4104u;
+constexpr uint16_t kOpSeasonProgress    = 0x4105u;
+constexpr uint16_t kOpSeasonClaim       = 0x4106u;
+
+constexpr size_t   kMaxSkillPresets      = 3u;
+constexpr size_t   kHotbarSlotCount      = 16u;
+constexpr int16_t  kEmptySkillSlot       = -1;
+constexpr size_t   kPresetNameBytes      = 24u;
+constexpr size_t   kIdempotencyKeyBytes  = 40u;
+
+static_assert(sizeof(MSG_STANDARD) == 12, "MSG_STANDARD wire header must remain 12 bytes");
+
+struct MSG_SkillPresetSync
+{
+	MSG_STANDARD Header;
+	uint8_t      Action;      // 0 = Save, 1 = Switch
+	uint8_t      PresetIndex; // 0..2
+	int16_t      Slots[kHotbarSlotCount];
+	char         PresetName[kPresetNameBytes];
+};
+static_assert(sizeof(MSG_SkillPresetSync) == 72, "MSG_SkillPresetSync wire size mismatch");
+static_assert(offsetof(MSG_SkillPresetSync, Action) == 12, "MSG_SkillPresetSync::Action offset mismatch");
+static_assert(offsetof(MSG_SkillPresetSync, PresetIndex) == 13, "MSG_SkillPresetSync::PresetIndex offset mismatch");
+static_assert(offsetof(MSG_SkillPresetSync, Slots) == 14, "MSG_SkillPresetSync::Slots offset mismatch");
+static_assert(offsetof(MSG_SkillPresetSync, PresetName) == 46, "MSG_SkillPresetSync::PresetName offset mismatch");
+
+struct MSG_TranscendenceCast
+{
+	MSG_STANDARD Header;
+	int16_t      SkillId;
+	int16_t      TargetId;
+	int32_t      DamageMultiplierPercent;
+	uint32_t     NextReadySec;
+};
+static_assert(sizeof(MSG_TranscendenceCast) == 24, "MSG_TranscendenceCast wire size mismatch");
+static_assert(offsetof(MSG_TranscendenceCast, SkillId) == 12, "MSG_TranscendenceCast::SkillId offset mismatch");
+static_assert(offsetof(MSG_TranscendenceCast, TargetId) == 14, "MSG_TranscendenceCast::TargetId offset mismatch");
+static_assert(offsetof(MSG_TranscendenceCast, DamageMultiplierPercent) == 16, "MSG_TranscendenceCast::DamageMultiplierPercent offset mismatch");
+static_assert(offsetof(MSG_TranscendenceCast, NextReadySec) == 20, "MSG_TranscendenceCast::NextReadySec offset mismatch");
+
+struct MSG_EquipEnhanceV2
+{
+	MSG_STANDARD Header;
+	uint8_t      CarrySlot;
+	uint8_t      UseProtection;
+	uint8_t      ResultCode;
+	uint8_t      NewLevel;
+	int32_t      NewPityCount;
+	char         IdempotencyKey[kIdempotencyKeyBytes];
+};
+static_assert(sizeof(MSG_EquipEnhanceV2) == 60, "MSG_EquipEnhanceV2 wire size mismatch");
+static_assert(offsetof(MSG_EquipEnhanceV2, CarrySlot) == 12, "MSG_EquipEnhanceV2::CarrySlot offset mismatch");
+static_assert(offsetof(MSG_EquipEnhanceV2, UseProtection) == 13, "MSG_EquipEnhanceV2::UseProtection offset mismatch");
+static_assert(offsetof(MSG_EquipEnhanceV2, ResultCode) == 14, "MSG_EquipEnhanceV2::ResultCode offset mismatch");
+static_assert(offsetof(MSG_EquipEnhanceV2, NewLevel) == 15, "MSG_EquipEnhanceV2::NewLevel offset mismatch");
+static_assert(offsetof(MSG_EquipEnhanceV2, NewPityCount) == 16, "MSG_EquipEnhanceV2::NewPityCount offset mismatch");
+static_assert(offsetof(MSG_EquipEnhanceV2, IdempotencyKey) == 20, "MSG_EquipEnhanceV2::IdempotencyKey offset mismatch");
+
+struct MSG_EquipTransfer
+{
+	MSG_STANDARD Header;
+	uint8_t      SourceCarrySlot;
+	uint8_t      TargetCarrySlot;
+	uint8_t      MaterialCarrySlot;
+	uint8_t      ResultCode;
+	char         IdempotencyKey[kIdempotencyKeyBytes];
+};
+static_assert(sizeof(MSG_EquipTransfer) == 56, "MSG_EquipTransfer wire size mismatch");
+static_assert(offsetof(MSG_EquipTransfer, SourceCarrySlot) == 12, "MSG_EquipTransfer::SourceCarrySlot offset mismatch");
+static_assert(offsetof(MSG_EquipTransfer, TargetCarrySlot) == 13, "MSG_EquipTransfer::TargetCarrySlot offset mismatch");
+static_assert(offsetof(MSG_EquipTransfer, MaterialCarrySlot) == 14, "MSG_EquipTransfer::MaterialCarrySlot offset mismatch");
+static_assert(offsetof(MSG_EquipTransfer, ResultCode) == 15, "MSG_EquipTransfer::ResultCode offset mismatch");
+static_assert(offsetof(MSG_EquipTransfer, IdempotencyKey) == 16, "MSG_EquipTransfer::IdempotencyKey offset mismatch");
+
+struct MSG_SeasonProgress
+{
+	MSG_STANDARD Header;
+	uint32_t     SeasonId;
+	uint32_t     Points;
+	uint16_t     Tier;
+	uint8_t      PremiumUnlocked;
+	uint8_t      Reserved;
+	uint64_t     FreeClaimedBitmap;
+	uint64_t     PremiumClaimedBitmap;
+};
+static_assert(sizeof(MSG_SeasonProgress) == 40, "MSG_SeasonProgress wire size mismatch");
+static_assert(offsetof(MSG_SeasonProgress, SeasonId) == 12, "MSG_SeasonProgress::SeasonId offset mismatch");
+static_assert(offsetof(MSG_SeasonProgress, Points) == 16, "MSG_SeasonProgress::Points offset mismatch");
+static_assert(offsetof(MSG_SeasonProgress, Tier) == 20, "MSG_SeasonProgress::Tier offset mismatch");
+static_assert(offsetof(MSG_SeasonProgress, PremiumUnlocked) == 22, "MSG_SeasonProgress::PremiumUnlocked offset mismatch");
+static_assert(offsetof(MSG_SeasonProgress, Reserved) == 23, "MSG_SeasonProgress::Reserved offset mismatch");
+static_assert(offsetof(MSG_SeasonProgress, FreeClaimedBitmap) == 24, "MSG_SeasonProgress::FreeClaimedBitmap offset mismatch");
+static_assert(offsetof(MSG_SeasonProgress, PremiumClaimedBitmap) == 32, "MSG_SeasonProgress::PremiumClaimedBitmap offset mismatch");
+
+struct MSG_SeasonClaim
+{
+	MSG_STANDARD Header;
+	uint32_t     SeasonId;
+	uint16_t     Tier;
+	uint8_t      PremiumTrack;
+	uint8_t      ResultCode;
+};
+static_assert(sizeof(MSG_SeasonClaim) == 20, "MSG_SeasonClaim wire size mismatch");
+static_assert(offsetof(MSG_SeasonClaim, SeasonId) == 12, "MSG_SeasonClaim::SeasonId offset mismatch");
+static_assert(offsetof(MSG_SeasonClaim, Tier) == 16, "MSG_SeasonClaim::Tier offset mismatch");
+static_assert(offsetof(MSG_SeasonClaim, PremiumTrack) == 18, "MSG_SeasonClaim::PremiumTrack offset mismatch");
+static_assert(offsetof(MSG_SeasonClaim, ResultCode) == 19, "MSG_SeasonClaim::ResultCode offset mismatch");
+
+struct SkillPresetState
+{
+	uint8_t  action = 0;
+	uint8_t  presetIndex = 0;
+	int16_t  slots[kHotbarSlotCount]{};
+	char     presetName[kPresetNameBytes]{};
+	uint32_t rxCount = 0;
+};
+
+struct TranscendenceCastState
+{
+	int16_t  skillId = 0;
+	int16_t  targetId = 0;
+	int32_t  damageMultiplierPercent = 0;
+	uint32_t nextReadySec = 0;
+	uint32_t rxCount = 0;
+};
+
+struct EquipEnhanceV2State
+{
+	uint8_t  carrySlot = 0;
+	uint8_t  useProtection = 0;
+	uint8_t  resultCode = 0;
+	uint8_t  newLevel = 0;
+	int32_t  newPityCount = 0;
+	char     idempotencyKey[kIdempotencyKeyBytes]{};
+	uint32_t rxCount = 0;
+};
+
+struct EquipTransferState
+{
+	uint8_t  sourceCarrySlot = 0;
+	uint8_t  targetCarrySlot = 0;
+	uint8_t  materialCarrySlot = 0;
+	uint8_t  resultCode = 0;
+	char     idempotencyKey[kIdempotencyKeyBytes]{};
+	uint32_t rxCount = 0;
+};
+
+struct SeasonProgressState
+{
+	uint32_t seasonId = 0;
+	uint32_t points = 0;
+	uint16_t tier = 0;
+	uint8_t  premiumUnlocked = 0;
+	uint64_t freeClaimedBitmap = 0;
+	uint64_t premiumClaimedBitmap = 0;
+	uint32_t rxCount = 0;
+};
+
+struct SeasonClaimState
+{
+	uint32_t seasonId = 0;
+	uint16_t tier = 0;
+	uint8_t  premiumTrack = 0;
+	uint8_t  resultCode = 0;
+	uint32_t rxCount = 0;
+};
+
+class ProtocolClient
+{
+public:
+	static ProtocolClient& Instance();
+
+	void Reset();
+
+	bool HandlePacket(uint16_t opcode, const char* buf, uint16_t size);
+
+	bool SendSkillPresetSync(uint8_t action,
+	                         uint8_t presetIndex,
+	                         const int16_t* slots,
+	                         int slotCount,
+	                         const char* presetName);
+	bool SendTranscendenceCast(int16_t skillId, int16_t targetId);
+	bool SendEquipEnhanceV2(uint8_t carrySlot, bool useProtection, const char* idempotencyKey);
+	bool SendEquipTransfer(uint8_t sourceCarrySlot,
+	                       uint8_t targetCarrySlot,
+	                       uint8_t materialCarrySlot,
+	                       const char* idempotencyKey);
+	bool SendSeasonProgressReq();
+	bool SendSeasonClaim(uint32_t seasonId, uint16_t tier, bool premiumTrack);
+
+	const SkillPresetState& LastSkillPreset() const { return m_skillPreset; }
+	const TranscendenceCastState& LastTranscendenceCast() const { return m_transcendence; }
+	const EquipEnhanceV2State& LastEquipEnhance() const { return m_equipEnhance; }
+	const EquipTransferState& LastEquipTransfer() const { return m_equipTransfer; }
+	const SeasonProgressState& SeasonProgress() const { return m_seasonProgress; }
+	const SeasonClaimState& LastSeasonClaim() const { return m_seasonClaim; }
+
+	const char* FormatSeasonProgressJson(char* out, size_t outSize) const;
+
+private:
+	ProtocolClient();
+
+	static void FillHeader(MSG_STANDARD& header, uint16_t opcode, uint16_t size);
+	static bool SendRawPacket(const void* data, size_t size);
+
+	SkillPresetState       m_skillPreset{};
+	TranscendenceCastState m_transcendence{};
+	EquipEnhanceV2State    m_equipEnhance{};
+	EquipTransferState     m_equipTransfer{};
+	SeasonProgressState    m_seasonProgress{};
+	SeasonClaimState       m_seasonClaim{};
+};
+
+} // namespace wydm

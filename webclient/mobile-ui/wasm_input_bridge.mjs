@@ -63,6 +63,17 @@ export function createWasmInputBridge(getModule = () => globalThis.Module) {
     pulseKey(0x09); // Tab
   }
 
+  function switchSkillPreset(presetIdx) {
+    if (!Number.isInteger(presetIdx) || presetIdx < 0 || presetIdx >= 3) {
+      return false;
+    }
+    const M = getModule();
+    if (!M || typeof M._wyd_send_skill_preset_sync !== "function") {
+      return false;
+    }
+    return M._wyd_send_skill_preset_sync(1, presetIdx, 0, 0, 0) !== 0;
+  }
+
   function releaseAll() {
     for (const vk of Array.from(heldDirKeys)) {
       heldDirKeys.delete(vk);
@@ -76,6 +87,7 @@ export function createWasmInputBridge(getModule = () => globalThis.Module) {
     triggerTranscendenceSkill,
     triggerPotion,
     triggerTargetLock,
+    switchSkillPreset,
     releaseAll,
   };
 }

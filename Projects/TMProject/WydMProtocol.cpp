@@ -1,0 +1,302 @@
+#include "pch.h"
+
+#include "WydMProtocol.h"
+
+#include "CPSock.h"
+#include "ObjectManager.h"
+#include "TMGlobal.h"
+#include "TimerManager.h"
+
+#include <algorithm>
+#include <cinttypes>
+#include <cstdio>
+#include <cstring>
+
+namespace wydm
+{
+
+namespace
+{
+
+void CopyBoundedString(char* dst, size_t dstSize, const char* src)
+{
+	if (!dst || dstSize == 0)
+		return;
+	std::memset(dst, 0, dstSize);
+	if (!src)
+		return;
+	size_t len = 0;
+	while (len + 1 < dstSize && src[len] != '\0')
+	{
+		dst[len] = src[len];
+		++len;
+	}
+	dst[len] = '\0';
+}
+
+} // namespace
+
+ProtocolClient::ProtocolClient()
+{
+	Reset();
+}
+
+ProtocolClient& ProtocolClient::Instance()
+{
+	static ProtocolClient instance;
+	return instance;
+}
+
+void ProtocolClient::Reset()
+{
+	m_skillPreset = SkillPresetState{};
+	for (size_t i = 0; i < kHotbarSlotCount; ++i)
+		m_skillPreset.slots[i] = kEmptySkillSlot;
+	m_transcendence = TranscendenceCastState{};
+	m_equipEnhance = EquipEnhanceV2State{};
+	m_equipTransfer = EquipTransferState{};
+	m_seasonProgress = SeasonProgressState{};
+	m_seasonClaim = SeasonClaimState{};
+}
+
+void ProtocolClient::FillHeader(MSG_STANDARD& header, uint16_t opcode, uint16_t size)
+{
+	std::memset(&header, 0, sizeof(header));
+	header.Size = size;
+	header.Type = opcode;
+	header.ID = g_pObjectManager ? static_cast<uint16_t>(g_pObjectManager->m_dwCharID) : 0u;
+	header.Tick = g_pTimerManager ? g_pTimerManager->GetServerTime() : 0u;
+}
+
+bool ProtocolClient::SendRawPacket(const void* data, size_t size)
+{
+	if (!data || size < sizeof(MSG_STANDARD) || size > 0xFFFFu)
+		return false;
+	if (!g_pSocketManager || g_pSocketManager->Sock == 0)
+		return false;
+
+	char buffer[256];
+	if (size > sizeof(buffer))
+		return false;
+	std::memcpy(buffer, data, size);
+	return g_pSocketManager->SendOneMessage(buffer, static_cast<int>(size)) != 0;
+}
+
+bool ProtocolClient::HandlePacket(uint16_t opcode, const char* buf, uint16_t size)
+{
+	if (!buf || size < sizeof(MSG_STANDARD))
+		return false;
+
+	switch (opcode)
+	{
+	case kOpSkillPresetSync:
+	{
+		if (size < sizeof(MSG_SkillPresetSync))
+			return false;
+		MSG_SkillPresetSync pkt{};
+		std::memcpy(&pkt, buf, sizeof(pkt));
+		m_skillPreset.action = pkt.Action;
+		m_skillPreset.presetIndex = pkt.PresetIndex;
+		std::memcpy(m_skillPreset.slots, pkt.Slots, sizeof(m_skillPreset.slots));
+		CopyBoundedString(m_skillPreset.presetName, sizeof(m_skillPreset.presetName), pkt.PresetName);
+		m_skillPreset.rxCount += 1u;
+		return true;
+	}
+	case kOpTranscendenceCast:
+	{
+		if (size < sizeof(MSG_TranscendenceCast))
+			return false;
+		MSG_TranscendenceCast pkt{};
+		std::memcpy(&pkt, buf, sizeof(pkt));
+		m_transcendence.skillId = pkt.SkillId;
+		m_transcendence.targetId = pkt.TargetId;
+		m_transcendence.damageMultiplierPercent = pkt.DamageMultiplierPercent;
+		m_transcendence.nextReadySec = pkt.NextReadySec;
+		m_transcendence.rxCount += 1u;
+		return true;
+	}
+	case kOpEquipEnhanceV2:
+	{
+		if (size < sizeof(MSG_EquipEnhanceV2))
+			return false;
+		MSG_EquipEnhanceV2 pkt{};
+		std::memcpy(&pkt, buf, sizeof(pkt));
+		m_equipEnhance.carrySlot = pkt.CarrySlot;
+		m_equipEnhance.useProtection = pkt.UseProtection;
+		m_equipEnhance.resultCode = pkt.ResultCode;
+		m_equipEnhance.newLevel = pkt.NewLevel;
+		m_equipEnhance.newPityCount = pkt.NewPityCount;
+		CopyBoundedString(m_equipEnhance.idempotencyKey, sizeof(m_equipEnhance.idempotencyKey), pkt.IdempotencyKey);
+		m_equipEnhance.rxCount += 1u;
+		return true;
+	}
+	case kOpEquipTransfer:
+	{
+		if (size < sizeof(MSG_EquipTransfer))
+			return false;
+		MSG_EquipTransfer pkt{};
+		std::memcpy(&pkt, buf, sizeof(pkt));
+		m_equipTransfer.sourceCarrySlot = pkt.SourceCarrySlot;
+		m_equipTransfer.targetCarrySlot = pkt.TargetCarrySlot;
+		m_equipTransfer.materialCarrySlot = pkt.MaterialCarrySlot;
+		m_equipTransfer.resultCode = pkt.ResultCode;
+		CopyBoundedString(m_equipTransfer.idempotencyKey, sizeof(m_equipTransfer.idempotencyKey), pkt.IdempotencyKey);
+		m_equipTransfer.rxCount += 1u;
+		return true;
+	}
+	case kOpSeasonProgress:
+	{
+		if (size < sizeof(MSG_SeasonProgress))
+			return false;
+		MSG_SeasonProgress pkt{};
+		std::memcpy(&pkt, buf, sizeof(pkt));
+		m_seasonProgress.seasonId = pkt.SeasonId;
+		m_seasonProgress.points = pkt.Points;
+		m_seasonProgress.tier = pkt.Tier;
+		m_seasonProgress.premiumUnlocked = pkt.PremiumUnlocked;
+		m_seasonProgress.freeClaimedBitmap = pkt.FreeClaimedBitmap;
+		m_seasonProgress.premiumClaimedBitmap = pkt.PremiumClaimedBitmap;
+		m_seasonProgress.rxCount += 1u;
+		return true;
+	}
+	case kOpSeasonClaim:
+	{
+		if (size < sizeof(MSG_SeasonClaim))
+			return false;
+		MSG_SeasonClaim pkt{};
+		std::memcpy(&pkt, buf, sizeof(pkt));
+		m_seasonClaim.seasonId = pkt.SeasonId;
+		m_seasonClaim.tier = pkt.Tier;
+		m_seasonClaim.premiumTrack = pkt.PremiumTrack;
+		m_seasonClaim.resultCode = pkt.ResultCode;
+		m_seasonClaim.rxCount += 1u;
+		return true;
+	}
+	default:
+		return false;
+	}
+}
+
+bool ProtocolClient::SendSkillPresetSync(uint8_t action,
+                                         uint8_t presetIndex,
+                                         const int16_t* slots,
+                                         int slotCount,
+                                         const char* presetName)
+{
+	if (action > 1u || presetIndex >= kMaxSkillPresets)
+		return false;
+
+	MSG_SkillPresetSync pkt{};
+	FillHeader(pkt.Header, kOpSkillPresetSync, static_cast<uint16_t>(sizeof(pkt)));
+	pkt.Action = action;
+	pkt.PresetIndex = presetIndex;
+	for (size_t i = 0; i < kHotbarSlotCount; ++i)
+		pkt.Slots[i] = kEmptySkillSlot;
+
+	if (slots != nullptr && slotCount > 0)
+	{
+		const size_t count = (std::min)(static_cast<size_t>(slotCount), kHotbarSlotCount);
+		for (size_t i = 0; i < count; ++i)
+			pkt.Slots[i] = slots[i];
+	}
+	CopyBoundedString(pkt.PresetName, sizeof(pkt.PresetName), presetName);
+	return SendRawPacket(&pkt, sizeof(pkt));
+}
+
+bool ProtocolClient::SendTranscendenceCast(int16_t skillId, int16_t targetId)
+{
+	if (skillId <= 0 || targetId <= 0)
+		return false;
+
+	MSG_TranscendenceCast pkt{};
+	FillHeader(pkt.Header, kOpTranscendenceCast, static_cast<uint16_t>(sizeof(pkt)));
+	pkt.SkillId = skillId;
+	pkt.TargetId = targetId;
+	pkt.DamageMultiplierPercent = 0;
+	pkt.NextReadySec = 0u;
+	return SendRawPacket(&pkt, sizeof(pkt));
+}
+
+bool ProtocolClient::SendEquipEnhanceV2(uint8_t carrySlot, bool useProtection, const char* idempotencyKey)
+{
+	if (carrySlot >= static_cast<uint8_t>(MAX_VISIBLE_CARRY))
+		return false;
+
+	MSG_EquipEnhanceV2 pkt{};
+	FillHeader(pkt.Header, kOpEquipEnhanceV2, static_cast<uint16_t>(sizeof(pkt)));
+	pkt.CarrySlot = carrySlot;
+	pkt.UseProtection = useProtection ? 1u : 0u;
+	pkt.ResultCode = 0u;
+	pkt.NewLevel = 0u;
+	pkt.NewPityCount = 0;
+	CopyBoundedString(pkt.IdempotencyKey, sizeof(pkt.IdempotencyKey), idempotencyKey);
+	return SendRawPacket(&pkt, sizeof(pkt));
+}
+
+bool ProtocolClient::SendEquipTransfer(uint8_t sourceCarrySlot,
+                                       uint8_t targetCarrySlot,
+                                       uint8_t materialCarrySlot,
+                                       const char* idempotencyKey)
+{
+	if (sourceCarrySlot >= static_cast<uint8_t>(MAX_VISIBLE_CARRY) ||
+	    targetCarrySlot >= static_cast<uint8_t>(MAX_VISIBLE_CARRY) ||
+	    materialCarrySlot >= static_cast<uint8_t>(MAX_VISIBLE_CARRY))
+		return false;
+
+	MSG_EquipTransfer pkt{};
+	FillHeader(pkt.Header, kOpEquipTransfer, static_cast<uint16_t>(sizeof(pkt)));
+	pkt.SourceCarrySlot = sourceCarrySlot;
+	pkt.TargetCarrySlot = targetCarrySlot;
+	pkt.MaterialCarrySlot = materialCarrySlot;
+	pkt.ResultCode = 0u;
+	CopyBoundedString(pkt.IdempotencyKey, sizeof(pkt.IdempotencyKey), idempotencyKey);
+	return SendRawPacket(&pkt, sizeof(pkt));
+}
+
+bool ProtocolClient::SendSeasonProgressReq()
+{
+	MSG_SeasonProgress pkt{};
+	FillHeader(pkt.Header, kOpSeasonProgress, static_cast<uint16_t>(sizeof(pkt)));
+	return SendRawPacket(&pkt, sizeof(pkt));
+}
+
+bool ProtocolClient::SendSeasonClaim(uint32_t seasonId, uint16_t tier, bool premiumTrack)
+{
+	MSG_SeasonClaim pkt{};
+	FillHeader(pkt.Header, kOpSeasonClaim, static_cast<uint16_t>(sizeof(pkt)));
+	pkt.SeasonId = seasonId;
+	pkt.Tier = tier;
+	pkt.PremiumTrack = premiumTrack ? 1u : 0u;
+	pkt.ResultCode = 0u;
+	return SendRawPacket(&pkt, sizeof(pkt));
+}
+
+const char* ProtocolClient::FormatSeasonProgressJson(char* out, size_t outSize) const
+{
+	if (!out || outSize == 0)
+		return "{}";
+
+	std::snprintf(
+		out,
+		outSize,
+		"{\"received\":%s,\"rxCount\":%u,\"seasonId\":%u,\"points\":%u,\"tier\":%u,"
+		"\"premiumUnlocked\":%s,\"freeClaimedBitmap\":\"%" PRIu64 "\",\"premiumClaimedBitmap\":\"%" PRIu64 "\","
+		"\"lastClaimSeasonId\":%u,\"lastClaimTier\":%u,\"lastClaimPremium\":%s,"
+		"\"lastClaimResultCode\":%u,\"lastClaimRxCount\":%u}",
+		m_seasonProgress.rxCount > 0u ? "true" : "false",
+		static_cast<unsigned int>(m_seasonProgress.rxCount),
+		static_cast<unsigned int>(m_seasonProgress.seasonId),
+		static_cast<unsigned int>(m_seasonProgress.points),
+		static_cast<unsigned int>(m_seasonProgress.tier),
+		m_seasonProgress.premiumUnlocked != 0u ? "true" : "false",
+		m_seasonProgress.freeClaimedBitmap,
+		m_seasonProgress.premiumClaimedBitmap,
+		static_cast<unsigned int>(m_seasonClaim.seasonId),
+		static_cast<unsigned int>(m_seasonClaim.tier),
+		m_seasonClaim.premiumTrack != 0u ? "true" : "false",
+		static_cast<unsigned int>(m_seasonClaim.resultCode),
+		static_cast<unsigned int>(m_seasonClaim.rxCount));
+	return out;
+}
+
+} // namespace wydm

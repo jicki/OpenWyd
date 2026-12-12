@@ -113,7 +113,8 @@ export function mountMobileHud({
       renderSkillButtons();
       scheduleCooldownRefresh();
     },
-    onPresetSwitch() {
+    onPresetSwitch(presetIdx) {
+      bridge.switchSkillPreset(presetIdx);
       renderPresetButtons();
       renderSkillButtons();
       scheduleCooldownRefresh();

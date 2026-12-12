@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "TMFieldScene.h"
 #include "OpenWydOptimized.h"
+#include "WydMProtocol.h"
 #include "TMGlobal.h"
 #include "TMLog.h"
 #include "dsutil.h"
@@ -635,6 +636,7 @@ void SetMinimapPos()
 int TMFieldScene::InitializeScene()
 {
 	LOG_WRITELOG(">> Init Field Scene::Start\r\n");
+	wydm::ProtocolClient::Instance().Reset();
 	LoadRC("UI\\FieldScene2.txt");
 	g_pDevice->m_nHeightShift = 0;
 
@@ -6581,6 +6583,13 @@ int TMFieldScene::OnPacketEvent(unsigned int dwCode, char* buf)
 	case 0x3AE:
 		return OnPacketDelayQuit((MSG_STANDARDPARM*)pStd);
 		break;
+	case wydm::kOpSkillPresetSync:
+	case wydm::kOpTranscendenceCast:
+	case wydm::kOpEquipEnhanceV2:
+	case wydm::kOpEquipTransfer:
+	case wydm::kOpSeasonProgress:
+	case wydm::kOpSeasonClaim:
+		return wydm::ProtocolClient::Instance().HandlePacket(pStd->Type, buf, pStd->Size) ? 1 : 0;
 	}
 
 	return 0;
