@@ -244,7 +244,7 @@ class TestComposeProdConfig(unittest.TestCase):
             flags=re.MULTILINE | re.DOTALL,
         )
         cache_blocks = [blk for blk in location_blocks if "add_header Cache-Control" in blk]
-        self.assertEqual(len(cache_blocks), 6, "expected 6 HTML/asset Cache-Control locations")
+        self.assertEqual(len(cache_blocks), 7, "expected 7 HTML/asset Cache-Control locations")
         required_security_headers = (
             "Strict-Transport-Security",
             "X-Content-Type-Options",
@@ -258,6 +258,27 @@ class TestComposeProdConfig(unittest.TestCase):
                     blk,
                     f"Nginx location with add_header Cache-Control must repeat {hdr}:\n{blk}",
                 )
+
+        # /tiered_asset_manifest.json must be served with no-cache and all 4 security headers
+        tiered_manifest_blocks = [
+            blk
+            for blk in location_blocks
+            if re.match(r"^\s*location\s+=\s+/tiered_asset_manifest\.json\s*\{", blk)
+        ]
+        self.assertEqual(
+            len(tiered_manifest_blocks),
+            1,
+            "nginx.prod.conf must declare location = /tiered_asset_manifest.json",
+        )
+        tiered_block = tiered_manifest_blocks[0]
+        self.assertIn('add_header Cache-Control "no-cache" always;', tiered_block)
+        self.assertIn("try_files $uri =404;", tiered_block)
+        for hdr in required_security_headers:
+            self.assertIn(
+                hdr,
+                tiered_block,
+                f"location = /tiered_asset_manifest.json must repeat {hdr}:\n{tiered_block}",
+            )
 
     def test_env_example_documents_production_vars_without_weak_default(self) -> None:
         self.assertTrue(ENV_EXAMPLE.is_file(), f"Missing {ENV_EXAMPLE}")

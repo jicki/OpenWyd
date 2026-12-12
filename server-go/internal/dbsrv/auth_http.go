@@ -43,6 +43,7 @@ var (
 		"password":    {},
 		"123456":      {},
 		"postgres":    {},
+		"changeme":    {},
 	}
 )
 
@@ -401,7 +402,7 @@ func validateNumericPassword(numeric string) error {
 
 // ValidateProductionConfig rejects unsafe settings when OPENWYD_ENV is production:
 //   - OPENWYD_PUBLIC_DEMO enabled
-//   - missing, unparseable, or weak/default PostgreSQL credentials (empty password or openwyd_dev)
+//   - missing, unparseable, or weak/default/placeholder PostgreSQL credentials (empty password, openwyd_dev, changeme, replace_with_*)
 func ValidateProductionConfig(env string, publicDemo bool, pgDSN string) error {
 	normalizedEnv := strings.ToLower(strings.TrimSpace(env))
 	if normalizedEnv != "production" && normalizedEnv != "prod" {
@@ -428,8 +429,9 @@ func ValidateProductionConfig(env string, publicDemo bool, pgDSN string) error {
 	if pw == "" {
 		return errors.New("OPENWYD_PG_DSN must specify a non-empty password in production")
 	}
-	if _, weak := weakProdPasswords[strings.ToLower(pw)]; weak {
-		return fmt.Errorf("OPENWYD_PG_DSN uses a forbidden weak/default password in production")
+	lowerPW := strings.ToLower(pw)
+	if _, weak := weakProdPasswords[lowerPW]; weak || strings.HasPrefix(lowerPW, "replace_with_") {
+		return fmt.Errorf("OPENWYD_PG_DSN uses a forbidden weak/default/placeholder password in production")
 	}
 	return nil
 }

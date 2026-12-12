@@ -68,6 +68,27 @@ func TestValidateProductionConfig(t *testing.T) {
 			wantErr:    true,
 		},
 		{
+			name:       "production rejects .env.example placeholder password",
+			env:        "production",
+			publicDemo: false,
+			pgDSN:      "postgres://openwyd:REPLACE_WITH_STRONG_RANDOM_PASSWORD@postgres:5432/openwyd?sslmode=disable",
+			wantErr:    true,
+		},
+		{
+			name:       "production rejects replace_with_anything placeholder password",
+			env:        "production",
+			publicDemo: false,
+			pgDSN:      "postgres://openwyd:replace_with_anything@postgres:5432/openwyd?sslmode=require",
+			wantErr:    true,
+		},
+		{
+			name:       "production rejects changeme placeholder password",
+			env:        "production",
+			publicDemo: false,
+			pgDSN:      "postgres://openwyd:changeme@postgres:5432/openwyd?sslmode=require",
+			wantErr:    true,
+		},
+		{
 			name:       "production accepts hardened config",
 			env:        "production",
 			publicDemo: false,
