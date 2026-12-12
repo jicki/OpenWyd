@@ -57,6 +57,7 @@ void ProtocolClient::Reset()
 	m_equipTransfer = EquipTransferState{};
 	m_seasonProgress = SeasonProgressState{};
 	m_seasonClaim = SeasonClaimState{};
+	m_royalArena = RoyalArenaQueueState{};
 }
 
 void ProtocolClient::FillHeader(MSG_STANDARD& header, uint16_t opcode, uint16_t size)
@@ -172,6 +173,25 @@ bool ProtocolClient::HandlePacket(uint16_t opcode, const char* buf, uint16_t siz
 		m_seasonClaim.rxCount += 1u;
 		return true;
 	}
+	case kOpRoyalArenaQueue:
+	{
+		if (size < sizeof(MSG_RoyalArenaQueue))
+			return false;
+		MSG_RoyalArenaQueue pkt{};
+		std::memcpy(&pkt, buf, sizeof(pkt));
+		m_royalArena.action = pkt.Action;
+		m_royalArena.state = pkt.State;
+		m_royalArena.team = pkt.Team;
+		m_royalArena.resultCode = pkt.ResultCode;
+		m_royalArena.queueCount = pkt.QueueCount;
+		m_royalArena.winnerTeam = pkt.WinnerTeam;
+		m_royalArena.teamAScore = pkt.TeamAScore;
+		m_royalArena.teamBScore = pkt.TeamBScore;
+		m_royalArena.mvpPlayerId = pkt.MvpPlayerId;
+		m_royalArena.matchId = pkt.MatchId;
+		m_royalArena.rxCount += 1u;
+		return true;
+	}
 	default:
 		return false;
 	}
@@ -271,6 +291,19 @@ bool ProtocolClient::SendSeasonClaim(uint32_t seasonId, uint16_t tier, bool prem
 	return SendRawPacket(&pkt, sizeof(pkt));
 }
 
+bool ProtocolClient::SendRoyalArenaQueue(uint8_t action)
+{
+	if (action > 2u)
+		return false;
+
+	MSG_RoyalArenaQueue pkt{};
+	FillHeader(pkt.Header, kOpRoyalArenaQueue, static_cast<uint16_t>(sizeof(pkt)));
+	pkt.Action = action;
+	pkt.Team = 255u;
+	pkt.WinnerTeam = -1;
+	return SendRawPacket(&pkt, sizeof(pkt));
+}
+
 const char* ProtocolClient::FormatSeasonProgressJson(char* out, size_t outSize) const
 {
 	if (!out || outSize == 0)
@@ -296,6 +329,32 @@ const char* ProtocolClient::FormatSeasonProgressJson(char* out, size_t outSize) 
 		m_seasonClaim.premiumTrack != 0u ? "true" : "false",
 		static_cast<unsigned int>(m_seasonClaim.resultCode),
 		static_cast<unsigned int>(m_seasonClaim.rxCount));
+	return out;
+}
+
+const char* ProtocolClient::FormatRoyalArenaJson(char* out, size_t outSize) const
+{
+	if (!out || outSize == 0)
+		return "{}";
+
+	std::snprintf(
+		out,
+		outSize,
+		"{\"received\":%s,\"rxCount\":%u,\"action\":%u,\"state\":%u,\"team\":%u,"
+		"\"resultCode\":%u,\"queueCount\":%u,\"winnerTeam\":%d,\"teamAScore\":%d,"
+		"\"teamBScore\":%d,\"mvpPlayerId\":%d,\"matchId\":%u}",
+		m_royalArena.rxCount > 0u ? "true" : "false",
+		static_cast<unsigned int>(m_royalArena.rxCount),
+		static_cast<unsigned int>(m_royalArena.action),
+		static_cast<unsigned int>(m_royalArena.state),
+		static_cast<unsigned int>(m_royalArena.team),
+		static_cast<unsigned int>(m_royalArena.resultCode),
+		static_cast<unsigned int>(m_royalArena.queueCount),
+		static_cast<int>(m_royalArena.winnerTeam),
+		static_cast<int>(m_royalArena.teamAScore),
+		static_cast<int>(m_royalArena.teamBScore),
+		static_cast<int>(m_royalArena.mvpPlayerId),
+		static_cast<unsigned int>(m_royalArena.matchId));
 	return out;
 }
 

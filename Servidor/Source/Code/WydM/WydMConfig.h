@@ -13,6 +13,7 @@ constexpr uint16_t kOpEquipEnhanceV2     = 0x4103;
 constexpr uint16_t kOpEquipTransfer      = 0x4104;
 constexpr uint16_t kOpSeasonProgress     = 0x4105;
 constexpr uint16_t kOpSeasonClaim        = 0x4106;
+constexpr uint16_t kOpRoyalArenaQueue    = 0x4107;
 
 const char* RulesetVersion() noexcept;
 

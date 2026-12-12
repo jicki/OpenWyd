@@ -1,17 +1,27 @@
 #include "KefraDrop.h"
 #include "../WydM/DungeonAndWarRules.h"
+#include "../WydM/SidecarClient.h"
 
 void KefraDrop(int killer)
 {
 	
 	DWORD premiado = 0;
 	unsigned short guildKilled = pMob[killer].MOB.Guild;
+	const uint64_t nowSec = static_cast<uint64_t>(time(NULL));
 
-	wydm::DefaultKefraState().OnBossKilled(
-		guildKilled,
-		static_cast<uint64_t>(time(NULL)),
-		3600u,
-		86400u);
+	auto& kefraState = wydm::DefaultKefraState();
+	if (kefraState.OnBossKilled(guildKilled, nowSec, 3600u, 86400u))
+	{
+		const wydm::KefraSnapshot snap = kefraState.ExportSnapshot();
+		wydm::KefraStatePayload payload{};
+		payload.isDead = snap.dead;
+		payload.killedAtEpoch = static_cast<int64_t>(snap.killedAtSec);
+		payload.resetAtEpoch = static_cast<int64_t>(snap.nextResetSec);
+		payload.buffExpiresEpoch = static_cast<int64_t>(snap.buffExpiresSec);
+		payload.killerGuildId = static_cast<int32_t>(snap.killerGuild);
+		payload.buffActive = kefraState.IsGlobalBuffActive(nowSec);
+		wydm::SidecarClient::DefaultClient().PutKefraStateAsync(payload);
+	}
 
 	
 

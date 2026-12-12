@@ -610,6 +610,20 @@ extern "C" const char* wyd_get_season_progress_json() {
   return wydm::ProtocolClient::Instance().FormatSeasonProgressJson(buffer, sizeof(buffer));
 }
 
+extern "C" int wyd_send_royal_arena_queue(int action) {
+  if (action < 0 || action > 2) {
+    return 0;
+  }
+  return wydm::ProtocolClient::Instance().SendRoyalArenaQueue(static_cast<uint8_t>(action))
+             ? 1
+             : 0;
+}
+
+extern "C" const char* wyd_get_royal_arena_json() {
+  static char buffer[512];
+  return wydm::ProtocolClient::Instance().FormatRoyalArenaJson(buffer, sizeof(buffer));
+}
+
 extern "C" int wyd_start_client() {
   wchar_t empty_cmdline[] = L"";
   return wWinMain(reinterpret_cast<HINSTANCE>(1), nullptr, empty_cmdline, 1);

@@ -87,7 +87,63 @@ bool RoyalArenaMatch::Enqueue(int playerId, int rating) {
         return false;
     }
     playerIndex_[playerId] = entries_.size();
-    entries_.push_back(Entry{playerId, rating, -1, 0, 0, 0});
+    entries_.push_back(Entry{playerId, rating, -1, 0, 0, 0, true});
+    return true;
+}
+
+bool RoyalArenaMatch::RemoveDisconnected(int playerId, RoyalArenaSummary* outSettlement) {
+    auto it = playerIndex_.find(playerId);
+    if (it == playerIndex_.end()) {
+        return false;
+    }
+
+    if (!started_) {
+        const size_t idx = it->second;
+        entries_.erase(entries_.begin() + static_cast<std::ptrdiff_t>(idx));
+        playerIndex_.clear();
+        for (size_t i = 0; i < entries_.size(); ++i) {
+            playerIndex_[entries_[i].playerId] = i;
+        }
+        return true;
+    }
+
+    if (finished_) {
+        return false;
+    }
+
+    Entry& entry = entries_[it->second];
+    if (!entry.active) {
+        return false;
+    }
+    entry.active = false;
+
+    size_t activeTeam0 = 0;
+    size_t activeTeam1 = 0;
+    for (const auto& e : entries_) {
+        if (!e.active) {
+            continue;
+        }
+        if (e.team == 0) {
+            ++activeTeam0;
+        } else if (e.team == 1) {
+            ++activeTeam1;
+        }
+    }
+
+    const size_t activeTotal = activeTeam0 + activeTeam1;
+    if (activeTotal <= 1 || activeTeam0 == 0 || activeTeam1 == 0) {
+        if (activeTeam0 > 0 && activeTeam1 == 0) {
+            forfeitWinnerTeam_ = 0;
+        } else if (activeTeam1 > 0 && activeTeam0 == 0) {
+            forfeitWinnerTeam_ = 1;
+        } else {
+            forfeitWinnerTeam_ = -1;
+        }
+        RoyalArenaSummary settled = Finalize();
+        if (outSettlement != nullptr) {
+            *outSettlement = settled;
+        }
+    }
     return true;
 }
 
@@ -109,9 +165,13 @@ bool RoyalArenaMatch::StartMatch() {
         const int team = (round % 2 == 0) ? static_cast<int>(i % 2) : static_cast<int>(1 - (i % 2));
         entries_[i].team = team;
         entries_[i].points = 10; // Base survival points
+        entries_[i].active = true;
         playerIndex_[entries_[i].playerId] = i;
     }
     started_ = true;
+    finished_ = false;
+    forfeitWinnerTeam_ = -2;
+    lastSummary_ = RoyalArenaSummary{};
     return true;
 }
 
@@ -126,7 +186,7 @@ bool RoyalArenaMatch::RecordKill(int killerId, int victimId) {
     }
     Entry& killer = entries_[itK->second];
     Entry& victim = entries_[itV->second];
-    if (killer.team == victim.team) {
+    if (!killer.active || !victim.active || killer.team == victim.team) {
         return false;
     }
     killer.kills += 1;
@@ -144,11 +204,22 @@ RoyalArenaSummary RoyalArenaMatch::Finalize() {
     finished_ = true;
     summary.completed = true;
 
+    bool hasAnyActive = false;
+    for (const auto& e : entries_) {
+        if (e.active) {
+            hasAnyActive = true;
+            break;
+        }
+    }
+
     int bestPoints = -1;
     int bestPlayer = 0;
     for (const auto& e : entries_) {
         if (e.team == 0 || e.team == 1) {
             summary.teamScores[static_cast<size_t>(e.team)] += e.points;
+        }
+        if (hasAnyActive && !e.active) {
+            continue;
         }
         if (e.points > bestPoints || (e.points == bestPoints && (bestPlayer == 0 || e.playerId < bestPlayer))) {
             bestPoints = e.points;
@@ -156,20 +227,50 @@ RoyalArenaSummary RoyalArenaMatch::Finalize() {
         }
     }
     summary.mvpPlayerId = bestPlayer;
-    if (summary.teamScores[0] > summary.teamScores[1]) {
+    if (forfeitWinnerTeam_ != -2) {
+        summary.winnerTeam = forfeitWinnerTeam_;
+    } else if (summary.teamScores[0] > summary.teamScores[1]) {
         summary.winnerTeam = 0;
     } else if (summary.teamScores[1] > summary.teamScores[0]) {
         summary.winnerTeam = 1;
     } else {
         summary.winnerTeam = -1;
     }
+    lastSummary_ = summary;
     return summary;
+}
+
+void RoyalArenaMatch::Reset() noexcept {
+    started_ = false;
+    finished_ = false;
+    forfeitWinnerTeam_ = -2;
+    lastSummary_ = RoyalArenaSummary{};
+    entries_.clear();
+    playerIndex_.clear();
+}
+
+bool RoyalArenaMatch::IsParticipant(int playerId) const noexcept {
+    auto it = playerIndex_.find(playerId);
+    if (it == playerIndex_.end()) {
+        return false;
+    }
+    return entries_[it->second].active;
+}
+
+size_t RoyalArenaMatch::ActiveCount() const noexcept {
+    size_t count = 0;
+    for (const auto& e : entries_) {
+        if (e.active) {
+            ++count;
+        }
+    }
+    return count;
 }
 
 size_t RoyalArenaMatch::TeamSize(int teamIdx) const noexcept {
     size_t count = 0;
     for (const auto& e : entries_) {
-        if (e.team == teamIdx) {
+        if (e.team == teamIdx && e.active) {
             ++count;
         }
     }
@@ -179,6 +280,30 @@ size_t RoyalArenaMatch::TeamSize(int teamIdx) const noexcept {
 int RoyalArenaMatch::TeamOf(int playerId) const noexcept {
     auto it = playerIndex_.find(playerId);
     return it == playerIndex_.end() ? -1 : entries_[it->second].team;
+}
+
+int RoyalArenaMatch::TeamScore(int teamIdx) const noexcept {
+    if (teamIdx != 0 && teamIdx != 1) {
+        return 0;
+    }
+    int score = 0;
+    for (const auto& e : entries_) {
+        if (e.team == teamIdx) {
+            score += e.points;
+        }
+    }
+    return score;
+}
+
+std::vector<int> RoyalArenaMatch::ActiveParticipants() const {
+    std::vector<int> out;
+    out.reserve(entries_.size());
+    for (const auto& e : entries_) {
+        if (e.active) {
+            out.push_back(e.playerId);
+        }
+    }
+    return out;
 }
 
 void KingdomAndSiegeController::StartKingdomWar() noexcept {
@@ -334,6 +459,11 @@ NightmareSession& DefaultNightmareSession(NightmareTier tier) {
 
 KefraStateMachine& DefaultKefraState() {
     static KefraStateMachine instance;
+    return instance;
+}
+
+RoyalArenaMatch& DefaultRoyalArenaMatch() {
+    static RoyalArenaMatch instance;
     return instance;
 }
 

@@ -1779,6 +1779,8 @@ def main() -> int:
         "_wyd_send_season_progress_req",
         "_wyd_send_season_claim",
         "_wyd_get_season_progress_json",
+        "_wyd_send_royal_arena_queue",
+        "_wyd_get_royal_arena_json",
     ]
     for index, arg in enumerate(link_cmd):
         if arg.startswith("-sEXPORTED_FUNCTIONS=["):

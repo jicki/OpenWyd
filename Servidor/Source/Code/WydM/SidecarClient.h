@@ -68,6 +68,33 @@ struct SeasonProgressSyncPayload {
     bool premiumUnlocked = false;
 };
 
+struct KefraStatePayload {
+    bool isDead = false;
+    int64_t killedAtEpoch = 0;
+    int64_t resetAtEpoch = 0;
+    int64_t buffExpiresEpoch = 0;
+    int32_t killerGuildId = 0;
+    bool buffActive = false;
+};
+
+struct KefraStateResult {
+    bool ok = false;
+    int statusCode = 0;
+    std::string error;
+    KefraStatePayload state{};
+};
+
+struct RoyalArenaResultPayload {
+    std::string matchId;
+    int64_t winnerCharacterId = 0;
+    int32_t participantCount = 0;
+    int32_t durationSec = 0;
+    int32_t winnerTeam = -1;
+    int32_t teamAScore = 0;
+    int32_t teamBScore = 0;
+    int32_t mvpPlayerId = 0;
+};
+
 struct SidecarResult {
     bool ok = false;
     bool duplicateConflict = false;
@@ -130,6 +157,9 @@ public:
     SidecarResult SyncSkillPreset(int64_t characterId, const SkillPresetSyncPayload& payload);
     SidecarResult RecordEnhanceTransfer(const EnhanceTransferSyncPayload& payload);
     SidecarResult SyncSeasonProgress(const SeasonProgressSyncPayload& payload);
+    KefraStateResult GetKefraState();
+    SidecarResult PutKefraState(const KefraStatePayload& payload);
+    SidecarResult RecordRoyalArenaResult(const RoyalArenaResultPayload& payload);
     HydratedSessionResult ResolveSession(int conn,
                                          uint64_t generation,
                                          const std::string& accountName,
@@ -138,6 +168,8 @@ public:
 
     void SyncSkillPresetAsync(int64_t characterId, SkillPresetSyncPayload payload);
     void SyncSeasonProgressAsync(SeasonProgressSyncPayload payload);
+    void PutKefraStateAsync(KefraStatePayload payload);
+    void RecordRoyalArenaResultAsync(RoyalArenaResultPayload payload);
     void ResolveSessionAsync(int conn,
                              uint64_t generation,
                              std::string accountName,
@@ -150,6 +182,7 @@ public:
     static std::string UrlEncode(const std::string& input);
     static std::string DecodeChunkedBody(const std::string& body);
     static bool ParseHydratedSessionJson(const std::string& json, HydratedSessionData& out);
+    static bool ParseKefraStateJson(const std::string& json, KefraStatePayload& out);
     static SidecarClient& DefaultClient();
 
 private:

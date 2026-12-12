@@ -13,6 +13,7 @@
 #include "GuildHall.h"
 #include "TitleSystem.h"
 #include "../WydM/ClassSystem.h"
+#include "../WydM/DungeonAndWarRules.h"
 #include "../WydM/TranscendenceSkills.h"
 
 using namespace ConfigIni;
@@ -2055,19 +2056,26 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		int isParty = item->sIndex == 3324 ? 1 : 0;
 
-		if (isParty == 0)
-			goto lbl_n_noparty;
-
-		if (PartyPesa[0] >= maxNightmare)
+		if (isParty == 1 && PartyPesa[0] >= maxNightmare)
 		{
 			SendClientMsg(a_iConn, g_pMessageStringTable[_NN_Night_Limited]);
 			SendItem(a_iConn, m->SourType, m->SourPos, item);
 
 			return;
 		}
-		PartyPesa[0]++;
 
-	lbl_n_noparty:
+		auto& nmNormal = wydm::DefaultNightmareSession(wydm::NightmareTier::Normal);
+		if (!nmNormal.IsActive())
+			nmNormal.Start(static_cast<uint64_t>(now));
+		if (!nmNormal.TryEnter(a_iConn, true))
+		{
+			SendClientMsg(a_iConn, g_pMessageStringTable[_NN_Night_Limited]);
+			SendItem(a_iConn, m->SourType, m->SourPos, item);
+			return;
+		}
+		if (isParty == 1)
+			PartyPesa[0]++;
+
 		int NigthTime = 240;
 
 		if (when.tm_min >= 20 && when.tm_min <= 23)
@@ -2150,19 +2158,26 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 		}
 		int isParty = item->sIndex == 3325 ? 1 : 0;
 
-		if (isParty == 0)
-			goto lbl_m_noparty;
-
-		if (PartyPesa[1] >= maxNightmare)
+		if (isParty == 1 && PartyPesa[1] >= maxNightmare)
 		{
 			SendClientMsg(a_iConn, g_pMessageStringTable[_NN_Night_Limited]);
 			SendItem(a_iConn, m->SourType, m->SourPos, item);
 
 			return;
 		}
-		PartyPesa[1]++;
 
-	lbl_m_noparty:
+		auto& nmMystic = wydm::DefaultNightmareSession(wydm::NightmareTier::Mystic);
+		if (!nmMystic.IsActive())
+			nmMystic.Start(static_cast<uint64_t>(now));
+		if (!nmMystic.TryEnter(a_iConn, true))
+		{
+			SendClientMsg(a_iConn, g_pMessageStringTable[_NN_Night_Limited]);
+			SendItem(a_iConn, m->SourType, m->SourPos, item);
+			return;
+		}
+		if (isParty == 1)
+			PartyPesa[1]++;
+
 		int NigthTime = 240;
 
 		if (when.tm_min >= 5 && when.tm_min <= 8)
@@ -2241,49 +2256,59 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 			return;
 		}
 
-		int isParty = item->sIndex == 3326 ? 1 : 0;
-
-		if (isParty == 0)
-			goto lbl_a_noparty;
-
-		if ((pMob[a_iConn].Extra.ClassMaster == CELESTIAL || pMob[a_iConn].Extra.ClassMaster == CELESTIALCS || pMob[a_iConn].Extra.ClassMaster == SCELESTIAL) && pMob[a_iConn].MOB.CurrentScore.Level >= 180)
-		{
-			SendClientMsg(a_iConn, "Classes Celestiais somente Lv. 179 menos");
-			SendItem(a_iConn, m->SourType, m->SourPos, item);
-
-			return;
-		}
-
 		struct tm when;
 		time_t now;
 		time(&now);
 		when = *localtime(&now);
 
-		if (when.tm_min >= 0 && when.tm_min <= 9 || when.tm_min >= 14 && when.tm_min <= 29
-			|| when.tm_min >= 34 && when.tm_min <= 49 || when.tm_min >= 54 && when.tm_min <= 60)
-		{
-			SendItem(a_iConn, m->SourType, m->SourPos, item);
+		int isParty = item->sIndex == 3326 ? 1 : 0;
 
-			return;
+		if (isParty == 1)
+		{
+			if ((pMob[a_iConn].Extra.ClassMaster == CELESTIAL || pMob[a_iConn].Extra.ClassMaster == CELESTIALCS || pMob[a_iConn].Extra.ClassMaster == SCELESTIAL) && pMob[a_iConn].MOB.CurrentScore.Level >= 180)
+			{
+				SendClientMsg(a_iConn, "Classes Celestiais somente Lv. 179 menos");
+				SendItem(a_iConn, m->SourType, m->SourPos, item);
+
+				return;
+			}
+
+			if (when.tm_min >= 0 && when.tm_min <= 9 || when.tm_min >= 14 && when.tm_min <= 29
+				|| when.tm_min >= 34 && when.tm_min <= 49 || when.tm_min >= 54 && when.tm_min <= 60)
+			{
+				SendItem(a_iConn, m->SourType, m->SourPos, item);
+
+				return;
+			}
+
+			if ((pMob[a_iConn].Extra.ClassMaster == CELESTIAL || pMob[a_iConn].Extra.ClassMaster == SCELESTIAL || pMob[a_iConn].Extra.ClassMaster == CELESTIALCS) && pMob[a_iConn].Extra.NT <= 0)
+			{
+				SendItem(a_iConn, m->SourType, m->SourPos, item);
+
+				return;
+			}
+
+			if (PartyPesa[2] >= maxNightmare)
+			{
+				SendClientMsg(a_iConn, g_pMessageStringTable[_NN_Night_Limited]);
+				SendItem(a_iConn, m->SourType, m->SourPos, item);
+
+				return;
+			}
 		}
 
-		if ((pMob[a_iConn].Extra.ClassMaster == CELESTIAL || pMob[a_iConn].Extra.ClassMaster == SCELESTIAL || pMob[a_iConn].Extra.ClassMaster == CELESTIALCS) && pMob[a_iConn].Extra.NT <= 0)
-		{
-			SendItem(a_iConn, m->SourType, m->SourPos, item);
-
-			return;
-		}
-
-		if (PartyPesa[2] >= maxNightmare)
+		auto& nmArcan = wydm::DefaultNightmareSession(wydm::NightmareTier::Arcan);
+		if (!nmArcan.IsActive())
+			nmArcan.Start(static_cast<uint64_t>(now));
+		if (!nmArcan.TryEnter(a_iConn, true))
 		{
 			SendClientMsg(a_iConn, g_pMessageStringTable[_NN_Night_Limited]);
 			SendItem(a_iConn, m->SourType, m->SourPos, item);
-
 			return;
 		}
-		PartyPesa[2]++;
+		if (isParty == 1)
+			PartyPesa[2]++;
 
-	lbl_a_noparty:
 		int NigthTime = 240;
 
 		if (when.tm_min >= 10 && when.tm_min <= 13)

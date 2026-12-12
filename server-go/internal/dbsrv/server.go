@@ -44,6 +44,12 @@ type Store interface {
 	UpsertSeasonProgress(ctx context.Context, prog store.SeasonProgress) error
 	GetSeasonProgress(ctx context.Context, seasonID string, accountID int64) (*store.SeasonProgress, error)
 	ResolveSession(ctx context.Context, username string, slot int16, seasonID string) (*store.ResolvedSession, error)
+
+	GetKefraState(ctx context.Context) (*store.KefraState, error)
+	UpsertKefraState(ctx context.Context, state store.KefraState) error
+	RecordRoyalArenaResult(ctx context.Context, rec store.RoyalArenaResult) (int64, error)
+	ListRoyalArenaResults(ctx context.Context, limit int) ([]store.RoyalArenaResult, error)
+	GetActiveSeasonConfig(ctx context.Context) (*store.SeasonConfig, error)
 }
 
 var _ Store = (*store.Repository)(nil)

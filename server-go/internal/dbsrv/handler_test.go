@@ -34,10 +34,14 @@ type memStore struct {
 	guildRelations []store.GuildRelation
 	rankings       map[string]store.RankingEntry
 	skillPresets   map[int64][]store.SkillPreset
-	enhanceKeys    map[string]bool
-	enhanceRecords []store.EnhanceTransferRecord
-	seasonProgress map[string]store.SeasonProgress
-	nextID         int64
+	enhanceKeys       map[string]bool
+	enhanceRecords    []store.EnhanceTransferRecord
+	seasonProgress    map[string]store.SeasonProgress
+	kefraState        store.KefraState
+	royalArenaKeys    map[string]bool
+	royalArenaResults []store.RoyalArenaResult
+	seasonConfigs     map[int32]store.SeasonConfig
+	nextID            int64
 }
 
 func newMemStore() *memStore {
@@ -53,6 +57,8 @@ func newMemStore() *memStore {
 		skillPresets:   make(map[int64][]store.SkillPreset),
 		enhanceKeys:    make(map[string]bool),
 		seasonProgress: make(map[string]store.SeasonProgress),
+		royalArenaKeys: make(map[string]bool),
+		seasonConfigs:  make(map[int32]store.SeasonConfig),
 		nextID:         1,
 	}
 }
@@ -520,6 +526,81 @@ func (m *memStore) ResolveSession(_ context.Context, username string, slot int16
 		PityCounter:    pity,
 		SeasonProgress: seasonProg,
 	}, nil
+}
+
+func (m *memStore) GetKefraState(_ context.Context) (*store.KefraState, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	cp := m.kefraState
+	return &cp, nil
+}
+
+func (m *memStore) UpsertKefraState(_ context.Context, state store.KefraState) error {
+	if state.KilledAtEpoch < 0 || state.ResetAtEpoch < 0 || state.BuffExpiresEpoch < 0 || state.KillerGuildID < 0 {
+		return fmt.Errorf("%w: negative kefra field", store.ErrInvalidArgument)
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	state.UpdatedAt = time.Now().UTC()
+	m.kefraState = state
+	return nil
+}
+
+func (m *memStore) RecordRoyalArenaResult(_ context.Context, rec store.RoyalArenaResult) (int64, error) {
+	matchID := strings.TrimSpace(rec.MatchID)
+	if matchID == "" {
+		return 0, fmt.Errorf("%w: match_id is required", store.ErrInvalidArgument)
+	}
+	if rec.WinnerCharacterID < 0 || rec.ParticipantCount < 0 || rec.DurationSec < 0 {
+		return 0, fmt.Errorf("%w: negative royal arena field", store.ErrInvalidArgument)
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.royalArenaKeys[matchID] {
+		return 0, store.ErrDuplicateIdempotencyKey
+	}
+	m.royalArenaKeys[matchID] = true
+	rec.ID = m.nextID
+	m.nextID++
+	rec.MatchID = matchID
+	rec.CompletedAt = time.Now().UTC()
+	m.royalArenaResults = append(m.royalArenaResults, rec)
+	return rec.ID, nil
+}
+
+func (m *memStore) ListRoyalArenaResults(_ context.Context, limit int) ([]store.RoyalArenaResult, error) {
+	if limit <= 0 {
+		limit = 50
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var out []store.RoyalArenaResult
+	for i := len(m.royalArenaResults) - 1; i >= 0; i-- {
+		out = append(out, m.royalArenaResults[i])
+		if len(out) >= limit {
+			break
+		}
+	}
+	return out, nil
+}
+
+func (m *memStore) GetActiveSeasonConfig(_ context.Context) (*store.SeasonConfig, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var best *store.SeasonConfig
+	for _, cfg := range m.seasonConfigs {
+		if !cfg.Active {
+			continue
+		}
+		if best == nil || cfg.SeasonID > best.SeasonID {
+			cp := cfg
+			best = &cp
+		}
+	}
+	if best == nil {
+		return nil, store.ErrNotFound
+	}
+	return best, nil
 }
 
 func startTestDBServer(t *testing.T, st dbsrv.Store, cfg dbsrv.Config) (string, *dbsrv.Server) {

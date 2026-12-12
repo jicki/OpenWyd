@@ -14,6 +14,7 @@ constexpr uint16_t kOpEquipEnhanceV2    = 0x4103u;
 constexpr uint16_t kOpEquipTransfer     = 0x4104u;
 constexpr uint16_t kOpSeasonProgress    = 0x4105u;
 constexpr uint16_t kOpSeasonClaim       = 0x4106u;
+constexpr uint16_t kOpRoyalArenaQueue   = 0x4107u;
 
 constexpr size_t   kMaxSkillPresets      = 3u;
 constexpr size_t   kHotbarSlotCount      = 16u;
@@ -119,6 +120,32 @@ static_assert(offsetof(MSG_SeasonClaim, Tier) == 16, "MSG_SeasonClaim::Tier offs
 static_assert(offsetof(MSG_SeasonClaim, PremiumTrack) == 18, "MSG_SeasonClaim::PremiumTrack offset mismatch");
 static_assert(offsetof(MSG_SeasonClaim, ResultCode) == 19, "MSG_SeasonClaim::ResultCode offset mismatch");
 
+struct MSG_RoyalArenaQueue
+{
+	MSG_STANDARD Header;
+	uint8_t      Action;      // 0 = Join, 1 = Leave, 2 = Query, 3 = MatchStart, 4 = MatchResult
+	uint8_t      State;       // 0 = Idle, 1 = Queued, 2 = Active, 3 = Settled
+	uint8_t      Team;        // 0 = Team A, 1 = Team B, 255 = Unassigned
+	uint8_t      ResultCode;  // 0 = OK, 1 = AlreadyQueued, 2 = NotQueued, 3 = MatchInProgress, 4 = InvalidAction
+	uint16_t     QueueCount;
+	int16_t      WinnerTeam;  // -1 = Draw / N/A, 0 = Team A, 1 = Team B
+	int16_t      TeamAScore;
+	int16_t      TeamBScore;
+	int32_t      MvpPlayerId;
+	uint32_t     MatchId;
+};
+static_assert(sizeof(MSG_RoyalArenaQueue) == 32, "MSG_RoyalArenaQueue wire size mismatch");
+static_assert(offsetof(MSG_RoyalArenaQueue, Action) == 12, "MSG_RoyalArenaQueue::Action offset mismatch");
+static_assert(offsetof(MSG_RoyalArenaQueue, State) == 13, "MSG_RoyalArenaQueue::State offset mismatch");
+static_assert(offsetof(MSG_RoyalArenaQueue, Team) == 14, "MSG_RoyalArenaQueue::Team offset mismatch");
+static_assert(offsetof(MSG_RoyalArenaQueue, ResultCode) == 15, "MSG_RoyalArenaQueue::ResultCode offset mismatch");
+static_assert(offsetof(MSG_RoyalArenaQueue, QueueCount) == 16, "MSG_RoyalArenaQueue::QueueCount offset mismatch");
+static_assert(offsetof(MSG_RoyalArenaQueue, WinnerTeam) == 18, "MSG_RoyalArenaQueue::WinnerTeam offset mismatch");
+static_assert(offsetof(MSG_RoyalArenaQueue, TeamAScore) == 20, "MSG_RoyalArenaQueue::TeamAScore offset mismatch");
+static_assert(offsetof(MSG_RoyalArenaQueue, TeamBScore) == 22, "MSG_RoyalArenaQueue::TeamBScore offset mismatch");
+static_assert(offsetof(MSG_RoyalArenaQueue, MvpPlayerId) == 24, "MSG_RoyalArenaQueue::MvpPlayerId offset mismatch");
+static_assert(offsetof(MSG_RoyalArenaQueue, MatchId) == 28, "MSG_RoyalArenaQueue::MatchId offset mismatch");
+
 struct SkillPresetState
 {
 	uint8_t  action = 0;
@@ -178,6 +205,21 @@ struct SeasonClaimState
 	uint32_t rxCount = 0;
 };
 
+struct RoyalArenaQueueState
+{
+	uint8_t  action = 0;
+	uint8_t  state = 0;
+	uint8_t  team = 255;
+	uint8_t  resultCode = 0;
+	uint16_t queueCount = 0;
+	int16_t  winnerTeam = -1;
+	int16_t  teamAScore = 0;
+	int16_t  teamBScore = 0;
+	int32_t  mvpPlayerId = 0;
+	uint32_t matchId = 0;
+	uint32_t rxCount = 0;
+};
+
 class ProtocolClient
 {
 public:
@@ -200,6 +242,7 @@ public:
 	                       const char* idempotencyKey);
 	bool SendSeasonProgressReq();
 	bool SendSeasonClaim(uint32_t seasonId, uint16_t tier, bool premiumTrack);
+	bool SendRoyalArenaQueue(uint8_t action);
 
 	const SkillPresetState& LastSkillPreset() const { return m_skillPreset; }
 	const TranscendenceCastState& LastTranscendenceCast() const { return m_transcendence; }
@@ -207,8 +250,10 @@ public:
 	const EquipTransferState& LastEquipTransfer() const { return m_equipTransfer; }
 	const SeasonProgressState& SeasonProgress() const { return m_seasonProgress; }
 	const SeasonClaimState& LastSeasonClaim() const { return m_seasonClaim; }
+	const RoyalArenaQueueState& LastRoyalArenaQueue() const { return m_royalArena; }
 
 	const char* FormatSeasonProgressJson(char* out, size_t outSize) const;
+	const char* FormatRoyalArenaJson(char* out, size_t outSize) const;
 
 private:
 	ProtocolClient();
@@ -222,6 +267,7 @@ private:
 	EquipTransferState     m_equipTransfer{};
 	SeasonProgressState    m_seasonProgress{};
 	SeasonClaimState       m_seasonClaim{};
+	RoyalArenaQueueState   m_royalArena{};
 };
 
 } // namespace wydm

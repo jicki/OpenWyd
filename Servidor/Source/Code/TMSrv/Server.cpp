@@ -24,6 +24,7 @@
 #include "../ConfigIni.h"
 #include "WarOfNoatum.h"
 #include "../WydM/ClassSystem.h"
+#include "../WydM/DungeonAndWarRules.h"
 #include "../WydM/EnhanceConfig.h"
 #include "../WydM/SeasonPass.h"
 #include "../WydM/SessionRegistry.h"
@@ -5026,6 +5027,31 @@ BOOL WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLin
 
 	GuildZoneReport();
 
+	{
+		const uint64_t startupNowSec = static_cast<uint64_t>(time(NULL));
+		auto kefraRes = wydm::SidecarClient::DefaultClient().GetKefraState();
+		if (kefraRes.ok)
+		{
+			wydm::KefraSnapshot snap{};
+			snap.dead = kefraRes.state.isDead;
+			snap.killerGuild = static_cast<uint16_t>(kefraRes.state.killerGuildId);
+			snap.killedAtSec = static_cast<uint64_t>(kefraRes.state.killedAtEpoch);
+			snap.nextResetSec = static_cast<uint64_t>(kefraRes.state.resetAtEpoch);
+			if (kefraRes.state.buffExpiresEpoch > 0)
+				snap.buffExpiresSec = static_cast<uint64_t>(kefraRes.state.buffExpiresEpoch);
+			else if (kefraRes.state.buffActive && snap.killedAtSec > 0)
+				snap.buffExpiresSec = snap.killedAtSec + 3600u;
+
+			auto& kefraState = wydm::DefaultKefraState();
+			kefraState.RestoreSnapshot(snap);
+			kefraState.Tick(startupNowSec);
+			if (kefraState.IsDead())
+				KefraLive = (kefraState.KillerGuild() != 0) ? kefraState.KillerGuild() : 1;
+			else
+				KefraLive = 0;
+		}
+	}
+
 	if (KefraLive == 0)
 	{
 		for (int k = KEFRA_MOB_INITIAL; k < KEFRA_MOB_END; k++)
@@ -8735,6 +8761,7 @@ void CloseUser(int conn)
 
 	pUser[conn].Admin = 0;
 	pMob[conn].Extra.CheckTimeKersef = 0;
+	WydM_HandleRoyalArenaDisconnect(conn);
 	wydm::PlayerSessionRegistry::Default().ClearConn(conn);
 
 	if (pUser[conn].IsBillConnect) 
@@ -9067,6 +9094,7 @@ void CharLogOut(int conn)
 	pUser[conn].cSock.SendOneMessage((char*)&sm2, sizeof(MSG_STANDARD));
 
 	pMob[conn].Extra.CheckTimeKersef = 0;
+	WydM_HandleRoyalArenaDisconnect(conn);
 
 	//CreateExportInspectTable(conn);
 
@@ -11929,4 +11957,199 @@ void Exec_MSG_SeasonClaim(int conn, char* pMsg)
 		SendEtc(conn);
 	}
 	pUser[conn].cSock.AddMessage(reinterpret_cast<char*>(m), sizeof(MSG_SeasonClaim));
+}
+
+namespace
+{
+	uint32_t g_RoyalArenaMatchId = 0;
+	uint64_t g_RoyalArenaStartSec = 0;
+	int32_t g_RoyalArenaInitialParticipants = 0;
+	bool g_RoyalArenaResultPersisted = false;
+	constexpr uint64_t kRoyalArenaMatchDurationSec = 300;
+
+	uint8_t CurrentRoyalArenaStateCode(const wydm::RoyalArenaMatch& match)
+	{
+		if (match.IsFinished())
+			return 3u;
+		if (match.IsActive())
+			return 2u;
+		if (match.QueueSize() > 0)
+			return 1u;
+		return 0u;
+	}
+
+	void SendRoyalArenaPacket(int conn, uint8_t action, uint8_t resultCode)
+	{
+		if (conn <= 0 || conn >= MAX_USER || pUser[conn].Mode != USER_PLAY)
+			return;
+
+		const auto& match = wydm::DefaultRoyalArenaMatch();
+		MSG_RoyalArenaQueue pkt{};
+		pkt.Size = sizeof(MSG_RoyalArenaQueue);
+		pkt.Type = _MSG_RoyalArenaQueue;
+		pkt.ID = static_cast<unsigned short>(conn);
+		pkt.Action = action;
+		pkt.State = CurrentRoyalArenaStateCode(match);
+		const int team = match.TeamOf(conn);
+		pkt.Team = (team == 0 || team == 1) ? static_cast<uint8_t>(team) : 255u;
+		pkt.ResultCode = resultCode;
+		const size_t count = match.IsStarted() ? match.ActiveCount() : match.QueueSize();
+		pkt.QueueCount = static_cast<uint16_t>(count > 0xFFFFu ? 0xFFFFu : count);
+		if (match.IsFinished())
+		{
+			const auto& sum = match.LastSummary();
+			pkt.WinnerTeam = static_cast<int16_t>(sum.winnerTeam);
+			pkt.TeamAScore = static_cast<int16_t>(sum.teamScores[0]);
+			pkt.TeamBScore = static_cast<int16_t>(sum.teamScores[1]);
+			pkt.MvpPlayerId = static_cast<int32_t>(sum.mvpPlayerId);
+		}
+		else
+		{
+			pkt.WinnerTeam = -1;
+			pkt.TeamAScore = static_cast<int16_t>(match.TeamScore(0));
+			pkt.TeamBScore = static_cast<int16_t>(match.TeamScore(1));
+			pkt.MvpPlayerId = 0;
+		}
+		pkt.MatchId = g_RoyalArenaMatchId;
+		pUser[conn].cSock.AddMessage(reinterpret_cast<char*>(&pkt), sizeof(pkt));
+	}
+
+	void PersistAndBroadcastRoyalArenaSettlement(const wydm::RoyalArenaSummary& summary, uint64_t nowSec)
+	{
+		if (!summary.completed || g_RoyalArenaResultPersisted)
+			return;
+		g_RoyalArenaResultPersisted = true;
+
+		const auto participants = wydm::DefaultRoyalArenaMatch().ActiveParticipants();
+		for (int pConn : participants)
+			SendRoyalArenaPacket(pConn, /*action=*/4u, /*resultCode=*/0u);
+
+		int64_t winnerCharId = 0;
+		if (summary.mvpPlayerId > 0 && summary.mvpPlayerId < MAX_USER)
+			winnerCharId = wydm::PlayerSessionRegistry::Default().CharacterIdFor(summary.mvpPlayerId);
+		if (winnerCharId < 0)
+			winnerCharId = 0;
+
+		const uint64_t duration = (g_RoyalArenaStartSec > 0 && nowSec >= g_RoyalArenaStartSec)
+			? (nowSec - g_RoyalArenaStartSec)
+			: 0u;
+
+		wydm::RoyalArenaResultPayload payload{};
+		payload.matchId = "royal-arena-" + std::to_string(g_RoyalArenaMatchId) + "-" + std::to_string(g_RoyalArenaStartSec);
+		payload.winnerCharacterId = winnerCharId;
+		payload.participantCount = g_RoyalArenaInitialParticipants;
+		payload.durationSec = static_cast<int32_t>(duration > 0x7FFFFFFFu ? 0x7FFFFFFFu : duration);
+		payload.winnerTeam = summary.winnerTeam;
+		payload.teamAScore = summary.teamScores[0];
+		payload.teamBScore = summary.teamScores[1];
+		payload.mvpPlayerId = summary.mvpPlayerId;
+
+		wydm::SidecarClient::DefaultClient().RecordRoyalArenaResultAsync(std::move(payload));
+	}
+} // namespace
+
+void Exec_MSG_RoyalArenaQueue(int conn, char* pMsg)
+{
+	if (conn <= 0 || conn >= MAX_USER || pUser[conn].Mode != USER_PLAY)
+		return;
+
+	MSG_RoyalArenaQueue* m = reinterpret_cast<MSG_RoyalArenaQueue*>(pMsg);
+	if (m->Size < static_cast<short>(sizeof(MSG_RoyalArenaQueue)))
+		return;
+
+	auto& match = wydm::DefaultRoyalArenaMatch();
+	const uint8_t action = m->Action;
+
+	if (action == 0u) // Join queue
+	{
+		if (match.IsFinished())
+		{
+			match.Reset();
+			g_RoyalArenaResultPersisted = false;
+		}
+		if (match.IsActive())
+		{
+			SendRoyalArenaPacket(conn, action, /*resultCode=*/3u);
+			return;
+		}
+		const int rating = 1000 + static_cast<int>(pMob[conn].MOB.CurrentScore.Level) * 10;
+		const bool ok = match.Enqueue(conn, rating);
+		SendRoyalArenaPacket(conn, action, ok ? 0u : 1u);
+		return;
+	}
+
+	if (action == 1u) // Leave queue / forfeit active match
+	{
+		if (!match.IsStarted())
+		{
+			const bool removed = match.RemoveDisconnected(conn);
+			SendRoyalArenaPacket(conn, action, removed ? 0u : 2u);
+			return;
+		}
+		if (match.IsActive() && match.IsParticipant(conn))
+		{
+			WydM_HandleRoyalArenaDisconnect(conn);
+			SendRoyalArenaPacket(conn, action, 0u);
+			return;
+		}
+		SendRoyalArenaPacket(conn, action, 2u);
+		return;
+	}
+
+	if (action == 2u) // Status query
+	{
+		SendRoyalArenaPacket(conn, action, 0u);
+		return;
+	}
+
+	SendRoyalArenaPacket(conn, action, /*resultCode=*/4u);
+}
+
+void WydM_TickRoyalArena(uint64_t nowSec)
+{
+	auto& match = wydm::DefaultRoyalArenaMatch();
+	if (!match.IsStarted() && match.QueueSize() >= 2u)
+	{
+		if (match.StartMatch())
+		{
+			g_RoyalArenaMatchId += 1u;
+			g_RoyalArenaStartSec = nowSec;
+			g_RoyalArenaInitialParticipants = static_cast<int32_t>(match.ActiveCount());
+			g_RoyalArenaResultPersisted = false;
+			const auto participants = match.ActiveParticipants();
+			for (int pConn : participants)
+				SendRoyalArenaPacket(pConn, /*action=*/3u, /*resultCode=*/0u);
+		}
+		return;
+	}
+
+	if (match.IsActive() && g_RoyalArenaStartSec > 0 && nowSec >= g_RoyalArenaStartSec + kRoyalArenaMatchDurationSec)
+	{
+		wydm::RoyalArenaSummary summary = match.Finalize();
+		PersistAndBroadcastRoyalArenaSettlement(summary, nowSec);
+	}
+}
+
+void WydM_HandleRoyalArenaDisconnect(int conn)
+{
+	if (conn <= 0 || conn >= MAX_USER)
+		return;
+
+	auto& match = wydm::DefaultRoyalArenaMatch();
+	wydm::RoyalArenaSummary settlement{};
+	if (match.RemoveDisconnected(conn, &settlement) && settlement.completed)
+	{
+		PersistAndBroadcastRoyalArenaSettlement(settlement, static_cast<uint64_t>(time(NULL)));
+	}
+}
+
+void WydM_NotifyRoyalArenaKill(int killerConn, int victimConn)
+{
+	if (killerConn <= 0 || killerConn >= MAX_USER || victimConn <= 0 || victimConn >= MAX_USER)
+		return;
+
+	auto& match = wydm::DefaultRoyalArenaMatch();
+	if (!match.IsActive())
+		return;
+	(void)match.RecordKill(killerConn, victimConn);
 }

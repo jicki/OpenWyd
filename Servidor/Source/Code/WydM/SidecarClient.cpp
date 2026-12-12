@@ -765,6 +765,122 @@ SidecarResult SidecarClient::SyncSeasonProgress(const SeasonProgressSyncPayload&
     return result;
 }
 
+bool SidecarClient::ParseKefraStateJson(const std::string& json, KefraStatePayload& out) {
+    JsonValue root;
+    JsonParser parser(json);
+    if (!parser.Parse(root) || root.type != JsonValue::Type::Object) {
+        return false;
+    }
+
+    KefraStatePayload parsed{};
+    if (const JsonValue* deadVal = root.Find("is_dead")) {
+        if (!deadVal->AsBool(parsed.isDead)) {
+            return false;
+        }
+    }
+    if (const JsonValue* killedVal = root.Find("killed_at_epoch")) {
+        int64_t v = 0;
+        if (killedVal->AsInt64(v) && v >= 0) {
+            parsed.killedAtEpoch = v;
+        }
+    }
+    if (const JsonValue* resetVal = root.Find("reset_at_epoch")) {
+        int64_t v = 0;
+        if (resetVal->AsInt64(v) && v >= 0) {
+            parsed.resetAtEpoch = v;
+        }
+    }
+    if (const JsonValue* buffExpVal = root.Find("buff_expires_epoch")) {
+        int64_t v = 0;
+        if (buffExpVal->AsInt64(v) && v >= 0) {
+            parsed.buffExpiresEpoch = v;
+        }
+    }
+    if (const JsonValue* guildVal = root.Find("killer_guild_id")) {
+        int64_t v = 0;
+        if (guildVal->AsInt64(v) && v >= 0 && v <= std::numeric_limits<int32_t>::max()) {
+            parsed.killerGuildId = static_cast<int32_t>(v);
+        }
+    }
+    if (const JsonValue* buffVal = root.Find("buff_active")) {
+        (void)buffVal->AsBool(parsed.buffActive);
+    }
+
+    out = parsed;
+    return true;
+}
+
+KefraStateResult SidecarClient::GetKefraState() {
+    KefraStateResult result{};
+    if (transport_ == nullptr) {
+        result.error = "invalid transport";
+        return result;
+    }
+
+    SidecarHttpResponse resp = transport_->Send(SidecarHttpRequest{"GET", "/v1/world/kefra", ""});
+    result.statusCode = resp.statusCode;
+    if (resp.statusCode < 200 || resp.statusCode >= 300) {
+        result.error = resp.error.empty() ? "get kefra state http error" : resp.error;
+        return result;
+    }
+    if (!ParseKefraStateJson(resp.body, result.state)) {
+        result.error = "failed to parse kefra state json";
+        return result;
+    }
+    result.ok = true;
+    return result;
+}
+
+SidecarResult SidecarClient::PutKefraState(const KefraStatePayload& payload) {
+    SidecarResult result{};
+    if (transport_ == nullptr || payload.killedAtEpoch < 0 || payload.resetAtEpoch < 0 ||
+        payload.buffExpiresEpoch < 0 || payload.killerGuildId < 0) {
+        result.error = "invalid kefra state payload";
+        return result;
+    }
+
+    std::ostringstream json;
+    json << "{\"is_dead\":" << (payload.isDead ? "true" : "false")
+         << ",\"killed_at_epoch\":" << payload.killedAtEpoch
+         << ",\"reset_at_epoch\":" << payload.resetAtEpoch
+         << ",\"buff_expires_epoch\":" << payload.buffExpiresEpoch
+         << ",\"killer_guild_id\":" << payload.killerGuildId
+         << ",\"buff_active\":" << (payload.buffActive ? "true" : "false") << "}";
+
+    SidecarHttpResponse resp = transport_->Send(SidecarHttpRequest{"PUT", "/v1/world/kefra", json.str()});
+    result.statusCode = resp.statusCode;
+    result.ok = (resp.statusCode >= 200 && resp.statusCode < 300);
+    result.error = resp.error;
+    return result;
+}
+
+SidecarResult SidecarClient::RecordRoyalArenaResult(const RoyalArenaResultPayload& payload) {
+    SidecarResult result{};
+    if (transport_ == nullptr || payload.matchId.empty() || payload.winnerCharacterId < 0 ||
+        payload.participantCount < 0 || payload.durationSec < 0) {
+        result.error = "invalid royal arena result payload";
+        return result;
+    }
+
+    std::ostringstream json;
+    json << "{\"match_id\":\"" << EscapeJson(payload.matchId) << "\""
+         << ",\"winner_character_id\":" << payload.winnerCharacterId
+         << ",\"participant_count\":" << payload.participantCount
+         << ",\"duration_sec\":" << payload.durationSec
+         << ",\"rewards_json\":{\"winner_team\":" << payload.winnerTeam
+         << ",\"team_a_score\":" << payload.teamAScore
+         << ",\"team_b_score\":" << payload.teamBScore
+         << ",\"mvp_player_id\":" << payload.mvpPlayerId << "}}";
+
+    SidecarHttpResponse resp = transport_->Send(
+        SidecarHttpRequest{"POST", "/v1/world/royal-arena/results", json.str()});
+    result.statusCode = resp.statusCode;
+    result.duplicateConflict = (resp.statusCode == 409);
+    result.ok = (resp.statusCode >= 200 && resp.statusCode < 300);
+    result.error = resp.error;
+    return result;
+}
+
 std::string SidecarClient::UrlEncode(const std::string& input) {
     static constexpr char kHex[] = "0123456789ABCDEF";
     std::string out;
@@ -932,6 +1048,26 @@ void SidecarClient::SyncSeasonProgressAsync(SeasonProgressSyncPayload payload) {
     }
     Dispatcher().Enqueue([this, p = std::move(payload)]() {
         (void)this->SyncSeasonProgress(p);
+    });
+}
+
+void SidecarClient::PutKefraStateAsync(KefraStatePayload payload) {
+    if (transport_ == nullptr || payload.killedAtEpoch < 0 || payload.resetAtEpoch < 0 ||
+        payload.buffExpiresEpoch < 0 || payload.killerGuildId < 0) {
+        return;
+    }
+    Dispatcher().Enqueue([this, p = std::move(payload)]() {
+        (void)this->PutKefraState(p);
+    });
+}
+
+void SidecarClient::RecordRoyalArenaResultAsync(RoyalArenaResultPayload payload) {
+    if (transport_ == nullptr || payload.matchId.empty() || payload.winnerCharacterId < 0 ||
+        payload.participantCount < 0 || payload.durationSec < 0) {
+        return;
+    }
+    Dispatcher().Enqueue([this, p = std::move(payload)]() {
+        (void)this->RecordRoyalArenaResult(p);
     });
 }
 

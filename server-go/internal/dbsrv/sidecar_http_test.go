@@ -121,6 +121,8 @@ func TestSidecarHTTPBodySizeLimit413(t *testing.T) {
 		{http.MethodPut, "/v1/characters/1/skill-presets"},
 		{http.MethodPost, "/v1/items/enhance-transfer"},
 		{http.MethodPut, "/v1/seasons/S1/progress"},
+		{http.MethodPut, "/v1/world/kefra"},
+		{http.MethodPost, "/v1/world/royal-arena/results"},
 	}
 	for _, tc := range cases {
 		req := httptest.NewRequest(tc.method, tc.path, strings.NewReader(oversized))
@@ -367,5 +369,113 @@ func TestSidecarResolveSession(t *testing.T) {
 		if rec.Code != http.StatusNotFound {
 			t.Fatalf("GET %s status=%d want 404 body=%s", notFoundURL, rec.Code, rec.Body.String())
 		}
+	}
+}
+
+func TestSidecarHTTPWorldKefraRoyalArenaAndActiveSeason(t *testing.T) {
+	st := newMemStore()
+	srv := dbsrv.NewServer(st, dbsrv.Config{})
+	handler := dbsrv.NewSidecarHandler(srv, st)
+
+	// 1. GET /v1/world/kefra returns default alive state.
+	req := httptest.NewRequest(http.MethodGet, "/v1/world/kefra", nil)
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("initial GET /v1/world/kefra status=%d want 200 body=%s", rec.Code, rec.Body.String())
+	}
+	var kefraResp struct {
+		IsDead           bool  `json:"is_dead"`
+		KilledAtEpoch    int64 `json:"killed_at_epoch"`
+		ResetAtEpoch     int64 `json:"reset_at_epoch"`
+		BuffExpiresEpoch int64 `json:"buff_expires_epoch"`
+		KillerGuildID    int32 `json:"killer_guild_id"`
+		BuffActive       bool  `json:"buff_active"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &kefraResp); err != nil {
+		t.Fatalf("unmarshal initial kefra response: %v", err)
+	}
+	if kefraResp.IsDead || kefraResp.KillerGuildID != 0 || kefraResp.BuffActive {
+		t.Fatalf("unexpected default kefra state: %+v", kefraResp)
+	}
+
+	// 2. PUT /v1/world/kefra persists boss kill state and GET restores it.
+	killBody := `{"is_dead":true,"killed_at_epoch":1000,"reset_at_epoch":87400,"buff_expires_epoch":4600,"killer_guild_id":77,"buff_active":true}`
+	req = httptest.NewRequest(http.MethodPut, "/v1/world/kefra", strings.NewReader(killBody))
+	req.Header.Set("Content-Type", "application/json")
+	rec = httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("PUT /v1/world/kefra status=%d want 200 body=%s", rec.Code, rec.Body.String())
+	}
+
+	req = httptest.NewRequest(http.MethodGet, "/v1/world/kefra", nil)
+	rec = httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /v1/world/kefra after PUT status=%d want 200 body=%s", rec.Code, rec.Body.String())
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &kefraResp); err != nil {
+		t.Fatalf("unmarshal killed kefra response: %v", err)
+	}
+	if !kefraResp.IsDead || kefraResp.KillerGuildID != 77 || kefraResp.KilledAtEpoch != 1000 || kefraResp.ResetAtEpoch != 87400 || kefraResp.BuffExpiresEpoch != 4600 || !kefraResp.BuffActive {
+		t.Fatalf("persisted kefra state mismatch: %+v", kefraResp)
+	}
+
+	// 3. GET /v1/world/royal-arena/results when empty serializes [] (not null).
+	req = httptest.NewRequest(http.MethodGet, "/v1/world/royal-arena/results", nil)
+	rec = httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET empty royal-arena results status=%d want 200 body=%s", rec.Code, rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), `"results":[]`) {
+		t.Fatalf("expected empty results as [], got %s", rec.Body.String())
+	}
+
+	// 4. POST /v1/world/royal-arena/results is idempotent by match_id (201 then 409).
+	arenaBody := []byte(`{"match_id":"ra-match-100","winner_character_id":5001,"participant_count":4,"duration_sec":185,"rewards_json":{"winner_team":0,"team_a_score":70,"team_b_score":20}}`)
+	req = httptest.NewRequest(http.MethodPost, "/v1/world/royal-arena/results", bytes.NewReader(arenaBody))
+	rec = httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("POST royal-arena results status=%d want 201 body=%s", rec.Code, rec.Body.String())
+	}
+
+	req = httptest.NewRequest(http.MethodPost, "/v1/world/royal-arena/results", bytes.NewReader(arenaBody))
+	rec = httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusConflict {
+		t.Fatalf("duplicate POST royal-arena results status=%d want 409 body=%s", rec.Code, rec.Body.String())
+	}
+
+	req = httptest.NewRequest(http.MethodGet, "/v1/world/royal-arena/results?limit=10", nil)
+	rec = httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET royal-arena results status=%d want 200 body=%s", rec.Code, rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), `"match_id":"ra-match-100"`) || !strings.Contains(rec.Body.String(), `"winner_character_id":5001`) {
+		t.Fatalf("unexpected royal-arena results body: %s", rec.Body.String())
+	}
+
+	// 5. GET /v1/seasons/active returns sensible default when season_configs is empty.
+	req = httptest.NewRequest(http.MethodGet, "/v1/seasons/active", nil)
+	rec = httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /v1/seasons/active status=%d want 200 body=%s", rec.Code, rec.Body.String())
+	}
+	var seasonCfg struct {
+		SeasonID int32          `json:"season_id"`
+		Name     string         `json:"name"`
+		Active   bool           `json:"active"`
+		Config   map[string]any `json:"config_json"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &seasonCfg); err != nil {
+		t.Fatalf("unmarshal active season config: %v", err)
+	}
+	if seasonCfg.SeasonID != 1 || !seasonCfg.Active || seasonCfg.Name == "" {
+		t.Fatalf("unexpected default active season config: %+v", seasonCfg)
 	}
 }

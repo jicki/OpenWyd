@@ -863,6 +863,8 @@ lbl_PST1:
 		if ((when.tm_wday == 2 && when.tm_hour == 12 && when.tm_min == 0) && when.tm_sec >= 0 && when.tm_sec <= 2 && KefraLive)
 		{
 			KefraLive = 0;
+			wydm::DefaultKefraState().RestoreSnapshot(wydm::KefraSnapshot{});
+			wydm::SidecarClient::DefaultClient().PutKefraStateAsync(wydm::KefraStatePayload{});
 
 			//Kefra
 			GenerateMob(KEFRA_BOSS, 0, 0);
@@ -1077,6 +1079,12 @@ lbl_PST1:
 #endif
 				if (GetUserInArea(1152, 128, 1280, 256, temp) && (when.tm_min == 14 && when.tm_sec == 0 || when.tm_min == 34 && when.tm_sec == 0 || when.tm_min == 54 && when.tm_sec == 0))
 				{
+					auto& nmArcan = wydm::DefaultNightmareSession(wydm::NightmareTier::Arcan);
+					if (!nmArcan.IsActive())
+						nmArcan.Start(static_cast<uint64_t>(time(NULL)));
+					else
+						nmArcan.AdvanceWave();
+
 					MSG_STANDARDPARM sm;
 					memset(&sm, 0, sizeof(MSG_STANDARDPARM));
 
@@ -1096,6 +1104,12 @@ lbl_PST1:
 
 				if (GetUserInArea(1024, 256, 1152, 384, temp) > 0 && (when.tm_min == 9 && when.tm_sec == 0 || when.tm_min == 29 && when.tm_sec == 0 || when.tm_min == 49 && when.tm_sec == 0))
 				{
+					auto& nmMystic = wydm::DefaultNightmareSession(wydm::NightmareTier::Mystic);
+					if (!nmMystic.IsActive())
+						nmMystic.Start(static_cast<uint64_t>(time(NULL)));
+					else
+						nmMystic.AdvanceWave();
+
 					MSG_STANDARDPARM sm;
 					memset(&sm, 0, sizeof(MSG_STANDARDPARM));
 
@@ -1115,6 +1129,12 @@ lbl_PST1:
 
 				if (GetUserInArea(1280, 256, 1408, 384, temp) > 0 && (when.tm_min == 24 && when.tm_sec == 0 || when.tm_min == 44 && when.tm_sec == 0 || when.tm_min == 4 && when.tm_sec == 0))
 				{
+					auto& nmNormal = wydm::DefaultNightmareSession(wydm::NightmareTier::Normal);
+					if (!nmNormal.IsActive())
+						nmNormal.Start(static_cast<uint64_t>(time(NULL)));
+					else
+						nmNormal.AdvanceWave();
+
 					MSG_STANDARDPARM sm;
 					memset(&sm, 0, sizeof(MSG_STANDARDPARM));
 
@@ -1138,7 +1158,49 @@ lbl_PST1:
 #ifdef _MSC_VER
 #pragma region >> Pesadelo Reset
 #endif
-		wydm::DefaultKefraState().Tick(static_cast<uint64_t>(time(NULL)));
+		{
+			const uint64_t nowSec = static_cast<uint64_t>(time(NULL));
+			auto& kefraState = wydm::DefaultKefraState();
+			const bool kefraWasDead = kefraState.IsDead();
+			kefraState.Tick(nowSec);
+			if (kefraWasDead && !kefraState.IsDead())
+			{
+				KefraLive = 0;
+				wydm::SidecarClient::DefaultClient().PutKefraStateAsync(wydm::KefraStatePayload{});
+				GenerateMob(KEFRA_BOSS, 0, 0);
+				for (int xx = KEFRA_MOB_INITIAL; xx <= KEFRA_MOB_END; xx++)
+					GenerateMob(xx, 0, 0);
+			}
+
+			WydM_TickRoyalArena(nowSec);
+
+			static constexpr int kNightmareMapX[3] = {10, 8, 9};
+			static constexpr int kNightmareMapY[3] = {2, 2, 1};
+			const wydm::NightmareTier tiers[3] = {
+				wydm::NightmareTier::Normal,
+				wydm::NightmareTier::Mystic,
+				wydm::NightmareTier::Arcan
+			};
+			for (int t = 0; t < 3; ++t)
+			{
+				auto evicted = wydm::DefaultNightmareSession(tiers[t]).Tick(nowSec);
+				if (!evicted.empty())
+				{
+					PartyPesa[t] = 0;
+					for (int evictedConn : evicted)
+					{
+						if (evictedConn > 0 && evictedConn < MAX_USER && pUser[evictedConn].Mode == USER_PLAY)
+						{
+							if ((pMob[evictedConn].TargetX / 128) == kNightmareMapX[t] &&
+							    (pMob[evictedConn].TargetY / 128) == kNightmareMapY[t])
+							{
+								DoRecall(evictedConn);
+							}
+						}
+					}
+				}
+			}
+		}
 		if ((when.tm_min == 9 || when.tm_min == 29 || when.tm_min == 49) && when.tm_sec == 0)
 		{
 			DeleteMobMapa(9, 1);

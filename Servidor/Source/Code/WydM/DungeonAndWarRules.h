@@ -75,12 +75,23 @@ struct RoyalArenaSummary {
 class RoyalArenaMatch {
 public:
     bool Enqueue(int playerId, int rating);
+    bool RemoveDisconnected(int playerId, RoyalArenaSummary* outSettlement = nullptr);
     bool StartMatch();
     bool RecordKill(int killerId, int victimId);
     RoyalArenaSummary Finalize();
+    void Reset() noexcept;
 
+    bool IsStarted() const noexcept { return started_; }
+    bool IsFinished() const noexcept { return finished_; }
+    bool IsActive() const noexcept { return started_ && !finished_; }
+    bool IsParticipant(int playerId) const noexcept;
+    size_t QueueSize() const noexcept { return entries_.size(); }
+    size_t ActiveCount() const noexcept;
     size_t TeamSize(int teamIdx) const noexcept;
     int TeamOf(int playerId) const noexcept;
+    int TeamScore(int teamIdx) const noexcept;
+    std::vector<int> ActiveParticipants() const;
+    const RoyalArenaSummary& LastSummary() const noexcept { return lastSummary_; }
 
 private:
     struct Entry {
@@ -90,10 +101,13 @@ private:
         int kills = 0;
         int deaths = 0;
         int points = 0;
+        bool active = true;
     };
 
     bool started_ = false;
     bool finished_ = false;
+    int forfeitWinnerTeam_ = -2; // -2 = no forfeit override, -1 = draw, 0/1 = winning team
+    RoyalArenaSummary lastSummary_{};
     std::vector<Entry> entries_;
     std::unordered_map<int, size_t> playerIndex_;
 };
@@ -145,6 +159,7 @@ private:
 
 NightmareSession& DefaultNightmareSession(NightmareTier tier);
 KefraStateMachine& DefaultKefraState();
+RoyalArenaMatch& DefaultRoyalArenaMatch();
 KingdomAndSiegeController& DefaultSiegeController();
 
 } // namespace wydm

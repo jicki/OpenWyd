@@ -30,3 +30,12 @@ static_assert(offsetof(MSG_SeasonProgress, FreeClaimedBitmap) == 24,
 static_assert(offsetof(MSG_SeasonProgress, PremiumClaimedBitmap) == 32,
               "MSG_SeasonProgress::PremiumClaimedBitmap wire offset changed");
 static_assert(sizeof(MSG_SeasonClaim) == 20, "MSG_SeasonClaim wire layout changed");
+static_assert(sizeof(MSG_RoyalArenaQueue) == 32, "MSG_RoyalArenaQueue wire layout changed");
+static_assert(offsetof(MSG_RoyalArenaQueue, Action) == 12,
+              "MSG_RoyalArenaQueue::Action wire offset changed");
+static_assert(offsetof(MSG_RoyalArenaQueue, QueueCount) == 16,
+              "MSG_RoyalArenaQueue::QueueCount wire offset changed");
+static_assert(offsetof(MSG_RoyalArenaQueue, MvpPlayerId) == 24,
+              "MSG_RoyalArenaQueue::MvpPlayerId wire offset changed");
+static_assert(offsetof(MSG_RoyalArenaQueue, MatchId) == 28,
+              "MSG_RoyalArenaQueue::MatchId wire offset changed");

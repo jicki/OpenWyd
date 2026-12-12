@@ -1,9 +1,29 @@
 #include "test_runner.h"
 
+#include "Basedef.h"
 #include "WydM/DungeonAndWarRules.h"
+#include "WydM/SidecarClient.h"
+#include "WydM/WydMConfig.h"
 
 #include <array>
+#include <string>
 #include <vector>
+
+namespace {
+
+class StubWorldTransport final : public wydm::ISidecarTransport {
+public:
+    int nextStatus = 200;
+    std::string nextBody;
+    std::vector<wydm::SidecarHttpRequest> requests;
+
+    wydm::SidecarHttpResponse Send(const wydm::SidecarHttpRequest& req) override {
+        requests.push_back(req);
+        return wydm::SidecarHttpResponse{nextStatus, nextBody, ""};
+    }
+};
+
+} // namespace
 
 TEST_CASE(nightmare_session_entry_waves_and_timeout_eviction) {
     wydm::NightmareSession session(wydm::NightmareTier::Arcan, /*maxParties=*/2, /*durationSec=*/900);
@@ -136,4 +156,160 @@ TEST_CASE(kingdom_war_scoring_and_siege_lord_handover_clears_diplomacy_conflicts
 
     // Invalid zone index rejected.
     EXPECT_FALSE(ctrl.TransferZoneOwnership(5, 60, chargedGuilds));
+}
+
+TEST_CASE(royal_arena_disconnect_in_queue_and_active_match_prevents_deadlock) {
+    // 1. Disconnect while in queue removes player cleanly.
+    wydm::RoyalArenaMatch queued;
+    EXPECT_TRUE(queued.Enqueue(10, 1400));
+    EXPECT_TRUE(queued.Enqueue(20, 1300));
+    EXPECT_EQ(queued.QueueSize(), static_cast<size_t>(2));
+    EXPECT_TRUE(queued.RemoveDisconnected(10));
+    EXPECT_FALSE(queued.RemoveDisconnected(10)); // already removed
+    EXPECT_EQ(queued.QueueSize(), static_cast<size_t>(1));
+    EXPECT_FALSE(queued.StartMatch()); // only 1 player left
+
+    // 2. Disconnect during active 1v1 match triggers immediate settlement (no deadlock).
+    wydm::RoyalArenaMatch duel;
+    EXPECT_TRUE(duel.Enqueue(101, 1500));
+    EXPECT_TRUE(duel.Enqueue(202, 1450));
+    EXPECT_TRUE(duel.StartMatch());
+    EXPECT_TRUE(duel.IsActive());
+    EXPECT_FALSE(duel.IsFinished());
+
+    wydm::RoyalArenaSummary settlement{};
+    EXPECT_TRUE(duel.RemoveDisconnected(202, &settlement));
+    EXPECT_TRUE(duel.IsFinished());
+    EXPECT_FALSE(duel.IsActive());
+    EXPECT_TRUE(settlement.completed);
+    EXPECT_EQ(settlement.winnerTeam, duel.TeamOf(101));
+    EXPECT_EQ(settlement.mvpPlayerId, 101);
+    EXPECT_EQ(duel.ActiveCount(), static_cast<size_t>(1));
+
+    // 3. Disconnect during 2v2 match: 1st disconnect keeps match alive, 2nd on same team settles by forfeit.
+    wydm::RoyalArenaMatch match2v2;
+    EXPECT_TRUE(match2v2.Enqueue(1, 1600)); // Team 0
+    EXPECT_TRUE(match2v2.Enqueue(2, 1500)); // Team 1
+    EXPECT_TRUE(match2v2.Enqueue(3, 1400)); // Team 1
+    EXPECT_TRUE(match2v2.Enqueue(4, 1300)); // Team 0
+    EXPECT_TRUE(match2v2.StartMatch());
+
+    EXPECT_TRUE(match2v2.RecordKill(2, 1)); // Team 1 leads on points before forfeiting
+    wydm::RoyalArenaSummary mid{};
+    EXPECT_TRUE(match2v2.RemoveDisconnected(2, &mid));
+    EXPECT_FALSE(match2v2.IsFinished());
+    EXPECT_FALSE(mid.completed);
+    EXPECT_EQ(match2v2.TeamSize(1), static_cast<size_t>(1));
+
+    // Disconnected player cannot score kills anymore.
+    EXPECT_FALSE(match2v2.RecordKill(2, 4));
+
+    wydm::RoyalArenaSummary forfeit{};
+    EXPECT_TRUE(match2v2.RemoveDisconnected(3, &forfeit));
+    EXPECT_TRUE(match2v2.IsFinished());
+    EXPECT_TRUE(forfeit.completed);
+    EXPECT_EQ(forfeit.winnerTeam, 0); // Team 0 wins by forfeit even though Team 1 led on kills
+    EXPECT_EQ(match2v2.TeamSize(1), static_cast<size_t>(0));
+}
+
+TEST_CASE(kefra_and_royal_arena_sidecar_client_roundtrip) {
+    StubWorldTransport transport;
+    wydm::SidecarClient client(&transport);
+
+    // 1. Persist Kefra kill state via PUT /v1/world/kefra.
+    transport.nextStatus = 200;
+    transport.nextBody = R"({"status":"ok"})";
+    wydm::KefraStatePayload putPayload{};
+    putPayload.isDead = true;
+    putPayload.killedAtEpoch = 1000;
+    putPayload.resetAtEpoch = 87400;
+    putPayload.buffExpiresEpoch = 4600;
+    putPayload.killerGuildId = 77;
+    putPayload.buffActive = true;
+
+    auto putRes = client.PutKefraState(putPayload);
+    EXPECT_TRUE(putRes.ok);
+    EXPECT_EQ(transport.requests.size(), static_cast<size_t>(1));
+    EXPECT_EQ(transport.requests[0].method, std::string("PUT"));
+    EXPECT_EQ(transport.requests[0].path, std::string("/v1/world/kefra"));
+
+    // 2. Restore Kefra state via GET /v1/world/kefra and hydrate KefraStateMachine.
+    transport.nextStatus = 200;
+    transport.nextBody = R"({"is_dead":true,"killed_at_epoch":1000,"reset_at_epoch":87400,"buff_expires_epoch":4600,"killer_guild_id":77,"buff_active":true})";
+    auto getRes = client.GetKefraState();
+    EXPECT_TRUE(getRes.ok);
+    EXPECT_TRUE(getRes.state.isDead);
+    EXPECT_EQ(getRes.state.killerGuildId, 77);
+    EXPECT_EQ(getRes.state.killedAtEpoch, static_cast<int64_t>(1000));
+    EXPECT_EQ(getRes.state.resetAtEpoch, static_cast<int64_t>(87400));
+    EXPECT_EQ(getRes.state.buffExpiresEpoch, static_cast<int64_t>(4600));
+    EXPECT_TRUE(getRes.state.buffActive);
+
+    wydm::KefraStateMachine restored;
+    wydm::KefraSnapshot snap{};
+    snap.dead = getRes.state.isDead;
+    snap.killerGuild = static_cast<uint16_t>(getRes.state.killerGuildId);
+    snap.killedAtSec = static_cast<uint64_t>(getRes.state.killedAtEpoch);
+    snap.nextResetSec = static_cast<uint64_t>(getRes.state.resetAtEpoch);
+    snap.buffExpiresSec = static_cast<uint64_t>(getRes.state.buffExpiresEpoch);
+    restored.RestoreSnapshot(snap);
+    EXPECT_TRUE(restored.IsDead());
+    EXPECT_EQ(restored.KillerGuild(), static_cast<uint16_t>(77));
+    EXPECT_TRUE(restored.IsGlobalBuffActive(4599));
+    EXPECT_FALSE(restored.IsGlobalBuffActive(4600));
+
+    // 3. Record Royal Arena result (201 Created, then 409 duplicate).
+    wydm::RoyalArenaResultPayload arenaPayload{};
+    arenaPayload.matchId = "royal-arena-1-1000";
+    arenaPayload.winnerCharacterId = 5001;
+    arenaPayload.participantCount = 4;
+    arenaPayload.durationSec = 185;
+    arenaPayload.winnerTeam = 0;
+    arenaPayload.teamAScore = 70;
+    arenaPayload.teamBScore = 20;
+    arenaPayload.mvpPlayerId = 101;
+
+    transport.nextStatus = 201;
+    transport.nextBody = R"({"status":"created","id":1,"match_id":"royal-arena-1-1000"})";
+    auto arenaRes = client.RecordRoyalArenaResult(arenaPayload);
+    EXPECT_TRUE(arenaRes.ok);
+    EXPECT_FALSE(arenaRes.duplicateConflict);
+    EXPECT_EQ(transport.requests.back().method, std::string("POST"));
+    EXPECT_EQ(transport.requests.back().path, std::string("/v1/world/royal-arena/results"));
+
+    transport.nextStatus = 409;
+    transport.nextBody = R"({"error":"duplicate"})";
+    auto dupRes = client.RecordRoyalArenaResult(arenaPayload);
+    EXPECT_FALSE(dupRes.ok);
+    EXPECT_TRUE(dupRes.duplicateConflict);
+}
+
+TEST_CASE(royal_arena_wire_packet_0x4107_layout) {
+    EXPECT_EQ(wydm::kOpRoyalArenaQueue, static_cast<uint16_t>(0x4107u));
+    EXPECT_EQ(static_cast<uint16_t>(_MSG_RoyalArenaQueue), static_cast<uint16_t>(0x4107u));
+    EXPECT_EQ(sizeof(MSG_RoyalArenaQueue), static_cast<size_t>(32));
+}
+
+TEST_CASE(nightmare_full_wave_cycle_and_reentry_after_clear) {
+    wydm::NightmareSession session(wydm::NightmareTier::Normal, /*maxParties=*/3, /*durationSec=*/900);
+    session.Start(5000);
+    EXPECT_TRUE(session.TryEnter(11, true));
+    EXPECT_TRUE(session.TryEnter(12, true));
+    EXPECT_TRUE(session.TryEnter(13, true));
+    EXPECT_FALSE(session.TryEnter(14, true)); // capacity reached
+
+    EXPECT_TRUE(session.AdvanceWave()); // 2
+    EXPECT_TRUE(session.AdvanceWave()); // 3
+    EXPECT_FALSE(session.AdvanceWave());
+
+    auto evicted = session.Tick(5900);
+    EXPECT_EQ(evicted.size(), static_cast<size_t>(3));
+    EXPECT_FALSE(session.IsActive());
+    EXPECT_FALSE(session.TryEnter(14, true)); // inactive rejects entry
+
+    // Fresh cycle allows previous and new players to enter again.
+    session.Start(6000);
+    EXPECT_TRUE(session.TryEnter(11, true));
+    EXPECT_TRUE(session.TryEnter(14, true));
+    EXPECT_EQ(session.ParticipantCount(), static_cast<size_t>(2));
 }

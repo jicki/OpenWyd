@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
@@ -306,6 +307,146 @@ func NewSidecarHandlerWithAuthOptions(srv *Server, st Store, authOpts ...AuthOpt
 		})
 	})
 
+	mux.HandleFunc("GET /v1/seasons/active", func(w http.ResponseWriter, r *http.Request) {
+		cfg, err := st.GetActiveSeasonConfig(r.Context())
+		if errors.Is(err, store.ErrNotFound) {
+			writeJSON(w, http.StatusOK, seasonConfigPayload{
+				SeasonID: 1,
+				Name:     "Season 1",
+				Active:   true,
+				Default:  true,
+				Config: map[string]any{
+					"max_tier":        60,
+					"points_per_tier": 100,
+				},
+			})
+			return
+		}
+		if err != nil {
+			writeStoreError(w, err)
+			return
+		}
+		cfgMap := cfg.Config
+		if cfgMap == nil {
+			cfgMap = map[string]any{}
+		}
+		writeJSON(w, http.StatusOK, seasonConfigPayload{
+			SeasonID: cfg.SeasonID,
+			Name:     cfg.Name,
+			StartsAt: cfg.StartsAt.UTC().Format(time.RFC3339),
+			EndsAt:   cfg.EndsAt.UTC().Format(time.RFC3339),
+			Active:   cfg.Active,
+			Config:   cfgMap,
+		})
+	})
+
+	mux.HandleFunc("GET /v1/world/kefra", func(w http.ResponseWriter, r *http.Request) {
+		ks, err := st.GetKefraState(r.Context())
+		if err != nil {
+			writeStoreError(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, kefraStatePayload{
+			IsDead:           ks.IsDead,
+			KilledAtEpoch:    ks.KilledAtEpoch,
+			ResetAtEpoch:     ks.ResetAtEpoch,
+			BuffExpiresEpoch: ks.BuffExpiresEpoch,
+			KillerGuildID:    ks.KillerGuildID,
+			BuffActive:       ks.BuffActive,
+		})
+	})
+
+	mux.HandleFunc("PUT /v1/world/kefra", func(w http.ResponseWriter, r *http.Request) {
+		var req kefraStatePayload
+		if !decodeJSONBody(w, r, &req) {
+			return
+		}
+		err := st.UpsertKefraState(r.Context(), store.KefraState{
+			IsDead:           req.IsDead,
+			KilledAtEpoch:    req.KilledAtEpoch,
+			ResetAtEpoch:     req.ResetAtEpoch,
+			BuffExpiresEpoch: req.BuffExpiresEpoch,
+			KillerGuildID:    req.KillerGuildID,
+			BuffActive:       req.BuffActive,
+		})
+		if err != nil {
+			writeStoreError(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{
+			"status":             "ok",
+			"is_dead":            req.IsDead,
+			"killed_at_epoch":    req.KilledAtEpoch,
+			"reset_at_epoch":     req.ResetAtEpoch,
+			"buff_expires_epoch": req.BuffExpiresEpoch,
+			"killer_guild_id":    req.KillerGuildID,
+			"buff_active":        req.BuffActive,
+		})
+	})
+
+	mux.HandleFunc("POST /v1/world/royal-arena/results", func(w http.ResponseWriter, r *http.Request) {
+		var req royalArenaResultPayload
+		if !decodeJSONBody(w, r, &req) {
+			return
+		}
+		id, err := st.RecordRoyalArenaResult(r.Context(), store.RoyalArenaResult{
+			MatchID:           req.MatchID,
+			WinnerCharacterID: req.WinnerCharacterID,
+			ParticipantCount:  req.ParticipantCount,
+			DurationSec:       req.DurationSec,
+			Rewards:           req.RewardsJSON,
+		})
+		if err != nil {
+			writeStoreError(w, err)
+			return
+		}
+		writeJSON(w, http.StatusCreated, map[string]any{
+			"status":   "created",
+			"id":       id,
+			"match_id": req.MatchID,
+		})
+	})
+
+	mux.HandleFunc("GET /v1/world/royal-arena/results", func(w http.ResponseWriter, r *http.Request) {
+		limit := 50
+		if rawLim := r.URL.Query().Get("limit"); rawLim != "" {
+			if parsed, err := strconv.Atoi(rawLim); err == nil && parsed > 0 {
+				limit = parsed
+			}
+		}
+		if limit > maxEnhanceTransferLimit {
+			limit = maxEnhanceTransferLimit
+		}
+		records, err := st.ListRoyalArenaResults(r.Context(), limit)
+		if err != nil {
+			writeStoreError(w, err)
+			return
+		}
+		items := make([]royalArenaResultPayload, 0, len(records))
+		for _, rec := range records {
+			rewards := rec.Rewards
+			if rewards == nil {
+				rewards = map[string]any{}
+			}
+			completedAt := ""
+			if !rec.CompletedAt.IsZero() {
+				completedAt = rec.CompletedAt.UTC().Format(time.RFC3339)
+			}
+			items = append(items, royalArenaResultPayload{
+				ID:                rec.ID,
+				MatchID:           rec.MatchID,
+				WinnerCharacterID: rec.WinnerCharacterID,
+				ParticipantCount:  rec.ParticipantCount,
+				DurationSec:       rec.DurationSec,
+				RewardsJSON:       rewards,
+				CompletedAt:       completedAt,
+			})
+		}
+		writeJSON(w, http.StatusOK, map[string]any{
+			"results": items,
+		})
+	})
+
 	RegisterAuthRoutes(mux, st, authOpts...)
 
 	return mux
@@ -348,6 +489,35 @@ type seasonProgressPayload struct {
 	Tier           int32          `json:"tier"`
 	ClaimedRewards []string       `json:"claimed_rewards"`
 	ExtraData      map[string]any `json:"extra_data,omitempty"`
+}
+
+type kefraStatePayload struct {
+	IsDead           bool  `json:"is_dead"`
+	KilledAtEpoch    int64 `json:"killed_at_epoch"`
+	ResetAtEpoch     int64 `json:"reset_at_epoch"`
+	BuffExpiresEpoch int64 `json:"buff_expires_epoch"`
+	KillerGuildID    int32 `json:"killer_guild_id"`
+	BuffActive       bool  `json:"buff_active"`
+}
+
+type royalArenaResultPayload struct {
+	ID                int64          `json:"id,omitempty"`
+	MatchID           string         `json:"match_id"`
+	WinnerCharacterID int64          `json:"winner_character_id"`
+	ParticipantCount  int32          `json:"participant_count"`
+	DurationSec       int32          `json:"duration_sec"`
+	RewardsJSON       map[string]any `json:"rewards_json,omitempty"`
+	CompletedAt       string         `json:"completed_at,omitempty"`
+}
+
+type seasonConfigPayload struct {
+	SeasonID int32          `json:"season_id"`
+	Name     string         `json:"name"`
+	StartsAt string         `json:"starts_at,omitempty"`
+	EndsAt   string         `json:"ends_at,omitempty"`
+	Active   bool           `json:"active"`
+	Default  bool           `json:"default,omitempty"`
+	Config   map[string]any `json:"config_json"`
 }
 
 func decodeJSONBody(w http.ResponseWriter, r *http.Request, dst any) bool {

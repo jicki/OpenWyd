@@ -2859,6 +2859,22 @@ struct		 MSG_SeasonClaim
 	unsigned char ResultCode;
 };
 
+const short _MSG_RoyalArenaQueue			= static_cast<short>(0x4107);
+struct		 MSG_RoyalArenaQueue
+{
+	_MSG;
+	uint8_t  Action;      // 0 = Join, 1 = Leave, 2 = Query, 3 = MatchStart, 4 = MatchResult
+	uint8_t  State;       // 0 = Idle, 1 = Queued, 2 = Active, 3 = Settled
+	uint8_t  Team;        // 0 = Team A, 1 = Team B, 255 = Unassigned
+	uint8_t  ResultCode;  // 0 = OK, 1 = AlreadyQueued, 2 = NotQueued, 3 = MatchInProgress, 4 = InvalidAction
+	uint16_t QueueCount;
+	int16_t  WinnerTeam;  // -1 = Draw / N/A, 0 = Team A, 1 = Team B
+	int16_t  TeamAScore;
+	int16_t  TeamBScore;
+	int32_t  MvpPlayerId;
+	uint32_t MatchId;
+};
+
 
 typedef struct {
 	_MSG;

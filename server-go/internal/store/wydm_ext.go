@@ -63,6 +63,39 @@ type ResolvedSession struct {
 	SeasonProgress *SeasonProgress
 }
 
+// KefraState represents the persistent singleton Kefra world boss & buff state.
+type KefraState struct {
+	IsDead           bool
+	KilledAtEpoch    int64
+	ResetAtEpoch     int64
+	BuffExpiresEpoch int64
+	KillerGuildID    int32
+	BuffActive       bool
+	UpdatedAt        time.Time
+}
+
+// RoyalArenaResult represents a persisted Royal Arena match settlement record.
+type RoyalArenaResult struct {
+	ID                int64
+	MatchID           string
+	WinnerCharacterID int64
+	ParticipantCount  int32
+	DurationSec       int32
+	Rewards           map[string]any
+	CompletedAt       time.Time
+}
+
+// SeasonConfig represents a configured seasonal cycle in season_configs.
+type SeasonConfig struct {
+	SeasonID  int32
+	Name      string
+	StartsAt  time.Time
+	EndsAt    time.Time
+	Active    bool
+	Config    map[string]any
+	UpdatedAt time.Time
+}
+
 // UpsertSkillPreset inserts or updates a character's skill preset at preset.PresetIndex.
 // When preset.IsActive is true, all other presets for charID are atomically marked inactive.
 func (r *Repository) UpsertSkillPreset(ctx context.Context, charID int64, preset SkillPreset) error {
@@ -455,4 +488,151 @@ func (r *Repository) ResolveSession(ctx context.Context, username string, slot i
 		return nil, err
 	}
 	return &out, nil
+}
+
+// GetKefraState loads the singleton Kefra boss state (id = 1).
+// If no row exists yet, it returns the default alive state without error.
+func (r *Repository) GetKefraState(ctx context.Context) (*KefraState, error) {
+	var st KefraState
+	err := r.pool.QueryRow(ctx, `
+		SELECT is_dead, killed_at_epoch, reset_at_epoch, buff_expires_epoch,
+		       killer_guild_id, buff_active, updated_at
+		FROM kefra_state
+		WHERE id = 1
+	`).Scan(
+		&st.IsDead, &st.KilledAtEpoch, &st.ResetAtEpoch, &st.BuffExpiresEpoch,
+		&st.KillerGuildID, &st.BuffActive, &st.UpdatedAt,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return &KefraState{}, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("store: get kefra state: %w", err)
+	}
+	return &st, nil
+}
+
+// UpsertKefraState persists the singleton Kefra boss state (id = 1).
+func (r *Repository) UpsertKefraState(ctx context.Context, state KefraState) error {
+	if state.KilledAtEpoch < 0 || state.ResetAtEpoch < 0 || state.BuffExpiresEpoch < 0 || state.KillerGuildID < 0 {
+		return fmt.Errorf("%w: kefra epochs and killer_guild_id must be non-negative", ErrInvalidArgument)
+	}
+	_, err := r.pool.Exec(ctx, `
+		INSERT INTO kefra_state (
+			id, is_dead, killed_at_epoch, reset_at_epoch, buff_expires_epoch,
+			killer_guild_id, buff_active, updated_at
+		) VALUES (1, $1, $2, $3, $4, $5, $6, NOW())
+		ON CONFLICT (id) DO UPDATE SET
+			is_dead            = EXCLUDED.is_dead,
+			killed_at_epoch    = EXCLUDED.killed_at_epoch,
+			reset_at_epoch     = EXCLUDED.reset_at_epoch,
+			buff_expires_epoch = EXCLUDED.buff_expires_epoch,
+			killer_guild_id    = EXCLUDED.killer_guild_id,
+			buff_active        = EXCLUDED.buff_active,
+			updated_at         = NOW()
+	`, state.IsDead, state.KilledAtEpoch, state.ResetAtEpoch, state.BuffExpiresEpoch,
+		state.KillerGuildID, state.BuffActive)
+	if err != nil {
+		return fmt.Errorf("store: upsert kefra state: %w", err)
+	}
+	return nil
+}
+
+// RecordRoyalArenaResult inserts a Royal Arena match settlement idempotently by match_id.
+// Returns ErrDuplicateIdempotencyKey if match_id already exists.
+func (r *Repository) RecordRoyalArenaResult(ctx context.Context, rec RoyalArenaResult) (int64, error) {
+	matchID := strings.TrimSpace(rec.MatchID)
+	if matchID == "" {
+		return 0, fmt.Errorf("%w: match_id is required", ErrInvalidArgument)
+	}
+	if rec.WinnerCharacterID < 0 || rec.ParticipantCount < 0 || rec.DurationSec < 0 {
+		return 0, fmt.Errorf("%w: winner_character_id, participant_count, and duration_sec must be non-negative", ErrInvalidArgument)
+	}
+	rewardsJSON := []byte("{}")
+	if len(rec.Rewards) > 0 {
+		var err error
+		rewardsJSON, err = json.Marshal(rec.Rewards)
+		if err != nil {
+			return 0, fmt.Errorf("store: marshal royal arena rewards: %w", err)
+		}
+	}
+
+	var id int64
+	err := r.pool.QueryRow(ctx, `
+		INSERT INTO royal_arena_results (
+			match_id, winner_character_id, participant_count, duration_sec, rewards_json
+		) VALUES ($1, $2, $3, $4, $5)
+		ON CONFLICT (match_id) DO NOTHING
+		RETURNING id
+	`, matchID, rec.WinnerCharacterID, rec.ParticipantCount, rec.DurationSec, rewardsJSON).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, ErrDuplicateIdempotencyKey
+	}
+	if err != nil {
+		return 0, fmt.Errorf("store: insert royal arena result (%q): %w", matchID, err)
+	}
+	return id, nil
+}
+
+// ListRoyalArenaResults returns the most recent Royal Arena match results.
+func (r *Repository) ListRoyalArenaResults(ctx context.Context, limit int) ([]RoyalArenaResult, error) {
+	if limit <= 0 {
+		limit = 50
+	}
+	rows, err := r.pool.Query(ctx, `
+		SELECT id, match_id, winner_character_id, participant_count, duration_sec,
+		       rewards_json, completed_at
+		FROM royal_arena_results
+		ORDER BY completed_at DESC, id DESC
+		LIMIT $1
+	`, limit)
+	if err != nil {
+		return nil, fmt.Errorf("store: list royal arena results: %w", err)
+	}
+	defer rows.Close()
+
+	var results []RoyalArenaResult
+	for rows.Next() {
+		var rec RoyalArenaResult
+		var rewardsRaw []byte
+		if err := rows.Scan(
+			&rec.ID, &rec.MatchID, &rec.WinnerCharacterID, &rec.ParticipantCount,
+			&rec.DurationSec, &rewardsRaw, &rec.CompletedAt,
+		); err != nil {
+			return nil, fmt.Errorf("store: scan royal arena result: %w", err)
+		}
+		if len(rewardsRaw) > 0 && string(rewardsRaw) != "{}" {
+			_ = json.Unmarshal(rewardsRaw, &rec.Rewards)
+		}
+		results = append(results, rec)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("store: iterate royal arena results: %w", err)
+	}
+	return results, nil
+}
+
+// GetActiveSeasonConfig returns the currently active season configuration from season_configs.
+func (r *Repository) GetActiveSeasonConfig(ctx context.Context) (*SeasonConfig, error) {
+	var (
+		cfg    SeasonConfig
+		rawCfg []byte
+	)
+	err := r.pool.QueryRow(ctx, `
+		SELECT season_id, name, starts_at, ends_at, active, config_json, updated_at
+		FROM season_configs
+		WHERE active = TRUE
+		ORDER BY season_id DESC
+		LIMIT 1
+	`).Scan(&cfg.SeasonID, &cfg.Name, &cfg.StartsAt, &cfg.EndsAt, &cfg.Active, &rawCfg, &cfg.UpdatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("store: get active season config: %w", err)
+	}
+	if len(rawCfg) > 0 && string(rawCfg) != "{}" {
+		_ = json.Unmarshal(rawCfg, &cfg.Config)
+	}
+	return &cfg, nil
 }

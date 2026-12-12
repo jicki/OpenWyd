@@ -148,8 +148,8 @@ func TestMigrationsUpDownIdempotent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("AppliedVersions after Up: %v", err)
 	}
-	if len(versions) != 3 || versions[0] != 1 || versions[1] != 2 || versions[2] != 3 {
-		t.Fatalf("unexpected applied versions: %v, want [1 2 3]", versions)
+	if len(versions) != 4 || versions[0] != 1 || versions[1] != 2 || versions[2] != 3 || versions[3] != 4 {
+		t.Fatalf("unexpected applied versions: %v, want [1 2 3 4]", versions)
 	}
 
 	if err := migrations.ApplyDown(ctx, repo.Pool()); err != nil {
@@ -186,6 +186,9 @@ func TestMigrationsUpDownIdempotent(t *testing.T) {
 		"character_skill_presets",
 		"enhance_transfer_records",
 		"season_progress",
+		"kefra_state",
+		"royal_arena_results",
+		"season_configs",
 	}
 	for _, tbl := range expectedTables {
 		var rc *string

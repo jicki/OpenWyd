@@ -366,6 +366,7 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 #endif
 		if (target < MAX_USER && a_iConn < MAX_USER)
 		{
+			WydM_NotifyRoyalArenaKill(a_iConn, target);
 			if (pMob[target].TargetX >= AREA_RVR_MINX && pMob[target].TargetX <= AREA_RVR_MAXX &&
 				pMob[target].TargetY >= AREA_RVR_MINY && pMob[target].TargetY <= AREA_RVR_MAXY && g_pRvrWar.Status == 1)
 			{
