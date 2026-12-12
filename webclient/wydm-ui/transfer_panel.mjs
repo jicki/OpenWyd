@@ -256,7 +256,7 @@ export function createTransferPanel({
   statusLine.setAttribute("data-testid", "transfer-status");
   root.appendChild(statusLine);
 
-  function render() {
+  function render({ forceInputs = false } = {}) {
     const loc = getLocale();
     const validation = validateTransferPairing(state);
 
@@ -276,13 +276,13 @@ export function createTransferPanel({
     for (const { part, opt } of srcPartOptions) opt.textContent = t(loc, `part.${part}`);
     for (const { part, opt } of dstPartOptions) opt.textContent = t(loc, `part.${part}`);
 
-    srcSlotInput.value = String(state.sourceSlot);
+    if (forceInputs || doc.activeElement !== srcSlotInput) srcSlotInput.value = String(state.sourceSlot);
     srcPartSelect.value = state.sourcePart;
-    srcGradeInput.value = String(state.sourceGrade);
-    dstSlotInput.value = String(state.targetSlot);
+    if (forceInputs || doc.activeElement !== srcGradeInput) srcGradeInput.value = String(state.sourceGrade);
+    if (forceInputs || doc.activeElement !== dstSlotInput) dstSlotInput.value = String(state.targetSlot);
     dstPartSelect.value = state.targetPart;
-    dstGradeInput.value = String(state.targetGrade);
-    matInput.value = String(state.materialSlot);
+    if (forceInputs || doc.activeElement !== dstGradeInput) dstGradeInput.value = String(state.targetGrade);
+    if (forceInputs || doc.activeElement !== matInput) matInput.value = String(state.materialSlot);
 
     confirmBtn.disabled = !validation.valid;
     if (validation.valid) {
@@ -299,7 +299,7 @@ export function createTransferPanel({
     statusLine.className = `wydm-status is-${state.statusTone}`;
   }
 
-  function setState(patch = {}) {
+  function setState(patch = {}, { forceInputs = true } = {}) {
     if (patch.sourceSlot !== undefined) state.sourceSlot = clampInt(patch.sourceSlot, 0, 59, state.sourceSlot);
     if (patch.targetSlot !== undefined) state.targetSlot = clampInt(patch.targetSlot, 0, 59, state.targetSlot);
     if (patch.materialSlot !== undefined) state.materialSlot = clampInt(patch.materialSlot, 0, 59, state.materialSlot);
@@ -311,7 +311,7 @@ export function createTransferPanel({
     }
     if (patch.sourceGrade !== undefined) state.sourceGrade = clampInt(patch.sourceGrade, 1, 5, state.sourceGrade);
     if (patch.targetGrade !== undefined) state.targetGrade = clampInt(patch.targetGrade, 1, 5, state.targetGrade);
-    render();
+    render({ forceInputs });
   }
 
   function submitTransfer() {
@@ -345,16 +345,27 @@ export function createTransferPanel({
     return sent;
   }
 
-  srcSlotInput.addEventListener("input", () => setState({ sourceSlot: srcSlotInput.value }));
-  srcPartSelect.addEventListener("change", () => setState({ sourcePart: srcPartSelect.value }));
-  srcGradeInput.addEventListener("input", () => setState({ sourceGrade: srcGradeInput.value }));
-  dstSlotInput.addEventListener("input", () => setState({ targetSlot: dstSlotInput.value }));
-  dstPartSelect.addEventListener("change", () => setState({ targetPart: dstPartSelect.value }));
-  dstGradeInput.addEventListener("input", () => setState({ targetGrade: dstGradeInput.value }));
-  matInput.addEventListener("input", () => setState({ materialSlot: matInput.value }));
+  function bindNumericField(inputEl, key) {
+    inputEl.addEventListener("input", () => {
+      const trimmed = String(inputEl.value ?? "").trim();
+      if (trimmed === "") return;
+      setState({ [key]: trimmed }, { forceInputs: false });
+    });
+    const commit = () => setState({ [key]: inputEl.value }, { forceInputs: true });
+    inputEl.addEventListener("change", commit);
+    inputEl.addEventListener("blur", commit);
+  }
+
+  bindNumericField(srcSlotInput, "sourceSlot");
+  srcPartSelect.addEventListener("change", () => setState({ sourcePart: srcPartSelect.value }, { forceInputs: false }));
+  bindNumericField(srcGradeInput, "sourceGrade");
+  bindNumericField(dstSlotInput, "targetSlot");
+  dstPartSelect.addEventListener("change", () => setState({ targetPart: dstPartSelect.value }, { forceInputs: false }));
+  bindNumericField(dstGradeInput, "targetGrade");
+  bindNumericField(matInput, "materialSlot");
   confirmBtn.addEventListener("click", () => submitTransfer());
 
-  render();
+  render({ forceInputs: true });
 
   return {
     id: "transfer",

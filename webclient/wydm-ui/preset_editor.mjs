@@ -75,6 +75,7 @@ export function createPresetEditor({
   let activeIndex = 0;
   let statusText = "";
   let statusTone = "info";
+  let isComposingName = false;
 
   const root = doc.createElement("section");
   root.className = "wydm-panel wydm-preset-panel";
@@ -124,7 +125,14 @@ export function createPresetEditor({
     inp.min = "-1";
     inp.max = "32767";
     inp.setAttribute("data-testid", `preset-slot-${i}`);
-    inp.addEventListener("input", () => setSlotSkill(i, inp.value));
+    inp.addEventListener("input", () => {
+      const trimmed = String(inp.value ?? "").trim();
+      if (trimmed === "" || trimmed === "-") return;
+      setSlotSkill(i, trimmed, { forceInput: false });
+    });
+    const commitSlot = () => setSlotSkill(i, inp.value, { forceInput: true });
+    inp.addEventListener("change", commitSlot);
+    inp.addEventListener("blur", commitSlot);
     cell.appendChild(lbl);
     cell.appendChild(inp);
     slotControls.push({ lbl, inp });
@@ -151,7 +159,7 @@ export function createPresetEditor({
   statusLine.setAttribute("data-testid", "preset-status");
   root.appendChild(statusLine);
 
-  function render() {
+  function render({ forceInputs = false } = {}) {
     const loc = getLocale();
     const cur = presets[activeIndex];
 
@@ -159,7 +167,9 @@ export function createPresetEditor({
     subtitle.textContent = t(loc, "preset.subtitle");
     nameLabel.textContent = t(loc, "preset.nameLabel");
     nameInput.placeholder = t(loc, "preset.namePlaceholder");
-    nameInput.value = cur.name;
+    if (forceInputs || (!isComposingName && doc.activeElement !== nameInput)) {
+      nameInput.value = cur.name;
+    }
     saveBtn.textContent = t(loc, "preset.save");
     switchBtn.textContent = t(loc, "preset.switch");
 
@@ -171,7 +181,9 @@ export function createPresetEditor({
 
     slotControls.forEach(({ lbl, inp }, idx) => {
       lbl.textContent = t(loc, "preset.slotLabel", { num: idx + 1 });
-      inp.value = String(cur.slots[idx]);
+      if (forceInputs || doc.activeElement !== inp) {
+        inp.value = String(cur.slots[idx]);
+      }
     });
 
     statusLine.textContent = statusText;
@@ -181,19 +193,20 @@ export function createPresetEditor({
   function setActivePreset(index) {
     if (!Number.isInteger(index) || index < 0 || index >= PRESET_COUNT) return false;
     activeIndex = index;
-    render();
+    isComposingName = false;
+    render({ forceInputs: true });
     return true;
   }
 
-  function setPresetName(name) {
+  function setPresetName(name, { forceInput = true } = {}) {
     presets[activeIndex].name = truncateUtf8(name, 23);
-    render();
+    render({ forceInputs: forceInput });
   }
 
-  function setSlotSkill(slotIndex, skillId) {
+  function setSlotSkill(slotIndex, skillId, { forceInput = true } = {}) {
     if (!Number.isInteger(slotIndex) || slotIndex < 0 || slotIndex >= HOTBAR_SLOTS) return false;
     presets[activeIndex].slots[slotIndex] = clampSkillId(skillId);
-    render();
+    render({ forceInputs: forceInput });
     return true;
   }
 
@@ -226,15 +239,29 @@ export function createPresetEditor({
       statusText = t(loc, "app.commandFailed");
     }
     onStatus(statusText, statusTone);
-    render();
+    render({ forceInputs: true });
     return sent;
   }
 
-  nameInput.addEventListener("input", () => setPresetName(nameInput.value));
+  nameInput.addEventListener("compositionstart", () => {
+    isComposingName = true;
+  });
+  nameInput.addEventListener("compositionend", () => {
+    isComposingName = false;
+    setPresetName(nameInput.value, { forceInput: true });
+  });
+  nameInput.addEventListener("input", (e) => {
+    if (isComposingName || e?.isComposing) return;
+    setPresetName(nameInput.value, { forceInput: false });
+  });
+  nameInput.addEventListener("blur", () => {
+    isComposingName = false;
+    setPresetName(nameInput.value, { forceInput: true });
+  });
   saveBtn.addEventListener("click", () => saveActivePreset());
   switchBtn.addEventListener("click", () => switchActivePreset(activeIndex));
 
-  render();
+  render({ forceInputs: true });
 
   return {
     id: "presets",

@@ -140,12 +140,22 @@ function createFakeElement(tagName, ownerDocument) {
       const idx = list.indexOf(fn);
       if (idx >= 0) list.splice(idx, 1);
     },
+    focus() {
+      ownerDocument.activeElement = this;
+    },
+    blur() {
+      if (ownerDocument.activeElement === this) {
+        ownerDocument.activeElement = ownerDocument.body;
+      }
+    },
     dispatchEvent(event) {
       const ev = {
         type: event.type,
         target: event.target || this,
         currentTarget: this,
         key: event.key || "",
+        data: event.data || "",
+        isComposing: Boolean(event.isComposing),
         bubbles: event.bubbles !== false,
         defaultPrevented: false,
         propagationStopped: false,
@@ -214,10 +224,44 @@ function createFakeElement(tagName, ownerDocument) {
 }
 
 function createFakeDocument() {
+  const docListeners = new Map();
   const doc = {
     head: null,
     body: null,
     documentElement: null,
+    activeElement: null,
+    addEventListener(type, fn) {
+      if (!docListeners.has(type)) docListeners.set(type, []);
+      docListeners.get(type).push(fn);
+    },
+    removeEventListener(type, fn) {
+      const list = docListeners.get(type);
+      if (!list) return;
+      const idx = list.indexOf(fn);
+      if (idx >= 0) list.splice(idx, 1);
+    },
+    dispatchEvent(event) {
+      const ev = {
+        type: event.type,
+        target: event.target || doc,
+        currentTarget: doc,
+        key: event.key || "",
+        data: event.data || "",
+        isComposing: Boolean(event.isComposing),
+        bubbles: event.bubbles !== false,
+        defaultPrevented: false,
+        propagationStopped: false,
+        preventDefault() {
+          this.defaultPrevented = true;
+        },
+        stopPropagation() {
+          this.propagationStopped = true;
+        },
+      };
+      const list = docListeners.get(ev.type) || [];
+      for (const fn of [...list]) fn(ev);
+      return ev;
+    },
     createElement(tag) {
       return createFakeElement(tag, doc);
     },
@@ -249,6 +293,7 @@ function createFakeDocument() {
   doc.body = createFakeElement("body", doc);
   doc.documentElement.appendChild(doc.head);
   doc.documentElement.appendChild(doc.body);
+  doc.activeElement = doc.body;
   return doc;
 }
 
@@ -290,7 +335,13 @@ test("enhance_panel: pity progress calculation and _wyd_send_equip_enhance_v2 di
   assert.equal(mid.pityPercent, 50);
   assert.equal(mid.guaranteedNext, false);
 
-  const guaranteed = getEnhancePitySummary({ currentLevel: 12, pityCount: 9 });
+  const notYetGuaranteed = getEnhancePitySummary({ currentLevel: 12, pityCount: 9 });
+  assert.equal(notYetGuaranteed.canBreak, true);
+  assert.equal(notYetGuaranteed.pityMax, 10);
+  assert.equal(notYetGuaranteed.guaranteedNext, false);
+  assert.equal(notYetGuaranteed.effectiveRatePercent, 18);
+
+  const guaranteed = getEnhancePitySummary({ currentLevel: 12, pityCount: 10 });
   assert.equal(guaranteed.canBreak, true);
   assert.equal(guaranteed.pityMax, 10);
   assert.equal(guaranteed.guaranteedNext, true);
@@ -802,4 +853,105 @@ test("wasm memory marshalling: _malloc/_free/HEAPU8 and UTF8ToString work for re
 
   // Every allocated buffer was freed
   assert.equal(freed.length, 4);
+});
+
+test("panel_host regressions: Escape closes modal, composition events stop propagation, and focus blurs on close/dock clicks", () => {
+  const doc = createFakeDocument();
+  let bodyCompositionEvents = 0;
+  for (const type of ["compositionstart", "compositionupdate", "compositionend"]) {
+    doc.body.addEventListener(type, () => {
+      bodyCompositionEvents += 1;
+    });
+  }
+
+  const host = mountWydMPanels({
+    rootDocument: doc,
+    getModule: () => ({}),
+    locale: "en",
+  });
+
+  // Clicking non-opening dock toggle blurs focus back to document.body
+  const dockToggle = host.dock.querySelector('[data-testid="wydm-dock-toggle"]');
+  dockToggle.focus();
+  assert.equal(doc.activeElement, dockToggle);
+  dockToggle.click();
+  assert.equal(doc.activeElement, doc.body, "dock collapse toggle must release focus so game keyboard works");
+
+  // Clicking dock locale while modal closed also blurs focus
+  const dockZhBtn = host.dock.querySelector('[data-testid="wydm-locale-zh"]');
+  dockZhBtn.focus();
+  dockZhBtn.click();
+  assert.equal(doc.activeElement, doc.body, "dock locale button must release focus when modal is closed");
+
+  // Opening a panel focuses modal
+  host.openPanel("presets");
+  assert.equal(host.getActivePanel(), "presets");
+  assert.equal(doc.activeElement, host.modal, "openPanel() must focus modal");
+
+  // IME composition events inside modal must NOT bubble to body/window
+  for (const type of ["compositionstart", "compositionupdate", "compositionend"]) {
+    const ev = host.modal.dispatchEvent({ type, data: "测试", bubbles: true });
+    assert.equal(ev.propagationStopped, true, `${type} inside modal must stopPropagation`);
+  }
+  assert.equal(bodyCompositionEvents, 0, "Zero IME composition events may leak to document.body");
+
+  // Document-level Escape closes the open modal and blurs overlay focus
+  const escEv = doc.dispatchEvent({ type: "keydown", key: "Escape", bubbles: true });
+  assert.equal(escEv.defaultPrevented, true);
+  assert.equal(escEv.propagationStopped, true);
+  assert.equal(host.getActivePanel(), null, "Escape must close active modal");
+  assert.equal(doc.activeElement, doc.body, "closePanel() must blur focus out of overlay");
+
+  // Re-open and close via active dock button -> focus released
+  const dockPresetsBtn = host.dock.querySelector('[data-testid="wydm-dock-presets"]');
+  dockPresetsBtn.focus();
+  dockPresetsBtn.click();
+  assert.equal(host.getActivePanel(), "presets");
+  dockPresetsBtn.focus();
+  dockPresetsBtn.click();
+  assert.equal(host.getActivePanel(), null);
+  assert.equal(doc.activeElement, doc.body);
+
+  host.unmount();
+});
+
+test("input editing & CJK IME composition: focused inputs are not clobbered mid-edit", () => {
+  const doc = createFakeDocument();
+  const preset = createPresetEditor({ doc, getModule: () => ({}), getLocale: () => "zh" });
+  const nameInput = preset.element.querySelector('[data-testid="preset-name-input"]');
+
+  // Mid-IME composition should not overwrite nameInput.value or commit partial pinyin
+  nameInput.focus();
+  nameInput.dispatchEvent({ type: "compositionstart", bubbles: true });
+  nameInput.value = "ceshi";
+  nameInput.dispatchEvent({ type: "input", isComposing: true, bubbles: true });
+  assert.equal(nameInput.value, "ceshi");
+  assert.equal(preset.getState().presets[0].name, "PvE Farm");
+
+  // compositionend commits and normalizes
+  nameInput.value = "测试爆发";
+  nameInput.dispatchEvent({ type: "compositionend", data: "测试爆发", bubbles: true });
+  assert.equal(preset.getState().presets[0].name, "测试爆发");
+  assert.equal(nameInput.value, "测试爆发");
+
+  // Focused numeric slot input allows temporary "-" or "" without clobbering
+  const slot0 = preset.element.querySelector('[data-testid="preset-slot-0"]');
+  slot0.focus();
+  slot0.value = "-";
+  slot0.dispatchEvent({ type: "input", bubbles: true });
+  assert.equal(slot0.value, "-", "transient '-' while typing -1 must not be overwritten");
+  slot0.value = "-1";
+  slot0.dispatchEvent({ type: "input", bubbles: true });
+  assert.equal(preset.getState().presets[0].slots[0], -1);
+
+  // Enhance focused numeric input allows clearing before typing a new number
+  const enhance = createEnhancePanel({ doc, getModule: () => ({}), getLocale: () => "en" });
+  const carryInput = enhance.element.querySelector('[data-testid="enhance-slot-input"]');
+  carryInput.focus();
+  carryInput.value = "";
+  carryInput.dispatchEvent({ type: "input", bubbles: true });
+  assert.equal(carryInput.value, "", "clearing focused numeric input must not immediately rewrite value");
+  carryInput.value = "15";
+  carryInput.dispatchEvent({ type: "change", bubbles: true });
+  assert.equal(enhance.getState().carrySlot, 15);
 });

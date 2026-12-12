@@ -1180,6 +1180,13 @@
          typeof Module._wyd_text_input_active === 'function' &&
          Module._wyd_text_input_active());
     const syncTextInputFocus = () => {
+      if (document.body.classList.contains('wydm-panel-open') || isInsideOverlayUi(document.activeElement)) {
+        if (document.activeElement === textInputEl) {
+          textInputEl.value = '';
+          textInputEl.blur();
+        }
+        return;
+      }
       if (clientTextInputActive()) {
         if (document.activeElement !== textInputEl) {
           textInputEl.value = '';
@@ -1269,6 +1276,7 @@
     };
     textInputEl.addEventListener('compositionend', (event) => {
       textInputComposing = false;
+      if (document.body.classList.contains('wydm-panel-open') || isInsideOverlayUi(event.target)) return;
       const committed = event.data || '';
       dispatchImeCommit(committed);
       suppressCommittedText = committed;
@@ -1277,10 +1285,12 @@
     });
     window.addEventListener('compositionend', (event) => {
       if (event.target === textInputEl) return;
+      if (document.body.classList.contains('wydm-panel-open') || isInsideOverlayUi(event.target)) return;
       const committed = event.data || '';
       dispatchImeCommit(committed);
     });
     textInputEl.addEventListener('beforeinput', (event) => {
+      if (document.body.classList.contains('wydm-panel-open') || isInsideOverlayUi(event.target)) return;
       if (!clientTextInputActive()) return;
       const inputType = event.inputType || '';
       if (inputType === 'insertCompositionText' || textInputComposing) {
@@ -1301,6 +1311,7 @@
       syncTextInputFocus();
     });
     textInputEl.addEventListener('paste', (event) => {
+      if (document.body.classList.contains('wydm-panel-open') || isInsideOverlayUi(event.target)) return;
       if (!clientTextInputActive()) return;
       event.preventDefault();
       const pasted = event.clipboardData?.getData('text/plain') || '';

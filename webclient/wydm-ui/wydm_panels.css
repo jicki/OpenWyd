@@ -686,7 +686,7 @@ body:not(.play) .wydm-dock {
 
   .wydm-modal {
     width: min(660px, calc(100vw - 16px));
-    max-height: 92dvh;
+    max-height: 90dvh;
   }
 
   .wydm-modal-header {

@@ -23,6 +23,9 @@ export const ISOLATED_EVENTS = Object.freeze([
   "keydown",
   "keyup",
   "keypress",
+  "compositionstart",
+  "compositionupdate",
+  "compositionend",
 ]);
 
 const LOCALE_LABELS = Object.freeze({
@@ -111,6 +114,7 @@ export function mountWydMPanels({
     dockCollapsed = !dockCollapsed;
     dock.classList.toggle("is-collapsed", dockCollapsed);
     brandBtn.setAttribute("aria-expanded", dockCollapsed ? "false" : "true");
+    if (activePanelId === null) releaseOverlayFocus();
   });
   dock.appendChild(brandBtn);
 
@@ -136,7 +140,10 @@ export function mountWydMPanels({
     btn.className = "wydm-locale-btn";
     btn.textContent = LOCALE_LABELS[loc];
     btn.setAttribute("data-testid", `wydm-locale-${loc}`);
-    btn.addEventListener("click", () => setLocale(loc));
+    btn.addEventListener("click", () => {
+      setLocale(loc);
+      if (activePanelId === null) releaseOverlayFocus();
+    });
     dockLocaleBtns.set(loc, btn);
     dockLocaleGroup.appendChild(btn);
   }
@@ -155,6 +162,8 @@ export function mountWydMPanels({
 
   const modal = rootDocument.createElement("div");
   modal.className = "wydm-modal";
+  modal.tabIndex = -1;
+  modal.setAttribute("tabindex", "-1");
   modal.setAttribute("role", "dialog");
   modal.setAttribute("aria-modal", "true");
   modal.setAttribute("data-testid", "wydm-modal");
@@ -256,19 +265,60 @@ export function mountWydMPanels({
     rootDocument.body?.classList?.toggle("wydm-panel-open", Boolean(activePanelId));
   }
 
+  let escapeListenerAttached = false;
+
+  function releaseOverlayFocus() {
+    const active = rootDocument.activeElement;
+    if (active && root.contains(active) && typeof active.blur === "function") {
+      active.blur();
+    }
+  }
+
+  const onEscapeKeyDown = (e) => {
+    if (activePanelId !== null && e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      closePanel();
+    }
+  };
+
+  function attachEscapeListener() {
+    if (escapeListenerAttached) return;
+    escapeListenerAttached = true;
+    rootDocument.addEventListener?.("keydown", onEscapeKeyDown, true);
+    if (globalThis.window && globalThis.window !== rootDocument) {
+      globalThis.window.addEventListener?.("keydown", onEscapeKeyDown, true);
+    }
+  }
+
+  function detachEscapeListener() {
+    if (!escapeListenerAttached) return;
+    escapeListenerAttached = false;
+    rootDocument.removeEventListener?.("keydown", onEscapeKeyDown, true);
+    if (globalThis.window && globalThis.window !== rootDocument) {
+      globalThis.window.removeEventListener?.("keydown", onEscapeKeyDown, true);
+    }
+  }
+
   function openPanel(panelId) {
     if (!panelsById.has(panelId)) return false;
     activePanelId = panelId;
     const panel = panelsById.get(panelId);
     panel.refresh?.();
     syncChrome();
+    attachEscapeListener();
+    if (typeof modal.focus === "function") {
+      modal.focus({ preventScroll: true });
+    }
     return true;
   }
 
   function closePanel() {
     if (activePanelId === null) return false;
     activePanelId = null;
+    detachEscapeListener();
     syncChrome();
+    releaseOverlayFocus();
     return true;
   }
 
@@ -299,6 +349,8 @@ export function mountWydMPanels({
   }
 
   function unmount() {
+    detachEscapeListener();
+    releaseOverlayFocus();
     rootDocument.body?.classList?.remove("wydm-panel-open");
     root.remove();
     if (globalThis.window && globalThis.window.openwydPanels === api) {

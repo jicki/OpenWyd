@@ -33,7 +33,7 @@ export function getEnhancePitySummary({ currentLevel = 0, pityCount = 0 } = {}) 
   const row = ENHANCE_LEVEL_TABLE[lvl] || ENHANCE_LEVEL_TABLE[0];
   const pityMax = Math.max(1, row.pityMax);
   const clampedPity = clampInt(pityCount, 0, pityMax, 0);
-  const guaranteedNext = clampedPity >= Math.max(1, pityMax - 1) || row.rate >= 1.0;
+  const guaranteedNext = clampedPity >= pityMax || row.rate >= 1.0;
   const pityRatio = pityMax > 0 ? Math.min(1, clampedPity / pityMax) : 1;
   const baseRatePercent = Math.round(row.rate * 100);
   return {
@@ -234,7 +234,7 @@ export function createEnhancePanel({
   statusLine.setAttribute("data-testid", "enhance-status");
   root.appendChild(statusLine);
 
-  function render() {
+  function render({ forceInputs = false } = {}) {
     const loc = getLocale();
     const summary = getEnhancePitySummary({
       currentLevel: state.currentLevel,
@@ -253,10 +253,14 @@ export function createEnhancePanel({
     pityTitle.textContent = t(loc, "enhance.pityProgress");
     submitBtn.textContent = t(loc, "enhance.submit");
 
-    slotInput.value = String(state.carrySlot);
+    if (forceInputs || doc.activeElement !== slotInput) {
+      slotInput.value = String(state.carrySlot);
+    }
     lvlSelect.value = String(summary.currentLevel);
     pityInput.max = String(summary.pityMax);
-    pityInput.value = String(summary.pityCount);
+    if (forceInputs || doc.activeElement !== pityInput) {
+      pityInput.value = String(summary.pityCount);
+    }
     protCheckbox.checked = Boolean(state.useProtection);
 
     rateValue.textContent = `${summary.effectiveRatePercent}%`;
@@ -285,12 +289,12 @@ export function createEnhancePanel({
     statusLine.className = `wydm-status is-${state.statusTone}`;
   }
 
-  function setState(patch = {}) {
+  function setState(patch = {}, { forceInputs = true } = {}) {
     if (patch.carrySlot !== undefined) state.carrySlot = clampInt(patch.carrySlot, 0, 59, state.carrySlot);
     if (patch.currentLevel !== undefined) state.currentLevel = clampInt(patch.currentLevel, 0, ENHANCE_MAX_LEVEL - 1, state.currentLevel);
     if (patch.pityCount !== undefined) state.pityCount = clampInt(patch.pityCount, 0, 10, state.pityCount);
     if (patch.useProtection !== undefined) state.useProtection = Boolean(patch.useProtection);
-    render();
+    render({ forceInputs });
   }
 
   function submitEnhance() {
@@ -310,13 +314,25 @@ export function createEnhancePanel({
     return sent;
   }
 
-  slotInput.addEventListener("input", () => setState({ carrySlot: slotInput.value }));
-  lvlSelect.addEventListener("change", () => setState({ currentLevel: lvlSelect.value }));
-  pityInput.addEventListener("input", () => setState({ pityCount: pityInput.value }));
-  protCheckbox.addEventListener("change", () => setState({ useProtection: protCheckbox.checked }));
+  slotInput.addEventListener("input", () => {
+    const trimmed = String(slotInput.value ?? "").trim();
+    if (trimmed === "") return;
+    setState({ carrySlot: trimmed }, { forceInputs: false });
+  });
+  slotInput.addEventListener("change", () => setState({ carrySlot: slotInput.value }, { forceInputs: true }));
+  slotInput.addEventListener("blur", () => setState({ carrySlot: slotInput.value }, { forceInputs: true }));
+  lvlSelect.addEventListener("change", () => setState({ currentLevel: lvlSelect.value }, { forceInputs: true }));
+  pityInput.addEventListener("input", () => {
+    const trimmed = String(pityInput.value ?? "").trim();
+    if (trimmed === "") return;
+    setState({ pityCount: trimmed }, { forceInputs: false });
+  });
+  pityInput.addEventListener("change", () => setState({ pityCount: pityInput.value }, { forceInputs: true }));
+  pityInput.addEventListener("blur", () => setState({ pityCount: pityInput.value }, { forceInputs: true }));
+  protCheckbox.addEventListener("change", () => setState({ useProtection: protCheckbox.checked }, { forceInputs: false }));
   submitBtn.addEventListener("click", () => submitEnhance());
 
-  render();
+  render({ forceInputs: true });
 
   return {
     id: "enhance",
