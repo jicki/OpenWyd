@@ -841,4 +841,27 @@ func TestRegisterAccountAndChangePasswordPG(t *testing.T) {
 	if err != nil || !ok {
 		t.Fatalf("updated numeric_token_hash verify = (%v, %v), want (true, nil)", ok, err)
 	}
+
+	// UpdateNumericTokenHash updates numeric_token_hash atomically and survives stale SaveAccountSnapshot.
+	staleSnap, err := repo.LoadAccountSnapshot(ctx, "Hero_01")
+	if err != nil {
+		t.Fatalf("LoadAccountSnapshot: %v", err)
+	}
+	newNumHash, err := repo.UpdateNumericTokenHash(ctx, "Hero_01", "989898")
+	if err != nil {
+		t.Fatalf("UpdateNumericTokenHash: %v", err)
+	}
+	if !store.IsArgon2idHash(newNumHash) {
+		t.Fatalf("expected Argon2id hash from UpdateNumericTokenHash, got %q", newNumHash)
+	}
+	if err := repo.SaveAccountSnapshot(ctx, staleSnap); err != nil {
+		t.Fatalf("SaveAccountSnapshot(stale): %v", err)
+	}
+	rec, err = repo.GetAccountByUsername(ctx, "Hero_01")
+	if err != nil {
+		t.Fatalf("GetAccountByUsername after stale save: %v", err)
+	}
+	if ok, err := store.VerifyPasswordArgon2id(rec.NumericTokenHash, "989898"); err != nil || !ok {
+		t.Fatalf("numeric_token_hash reverted by stale save: (%v, %v)", ok, err)
+	}
 }

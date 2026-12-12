@@ -206,6 +206,27 @@ func (m *memStore) ChangePassword(_ context.Context, username, oldPassword, newP
 	return nil
 }
 
+func (m *memStore) UpdateNumericTokenHash(_ context.Context, username, numericPassword string) (string, error) {
+	username = strings.TrimSpace(username)
+	if username == "" || numericPassword == "" {
+		return "", store.ErrInvalidArgument
+	}
+	numericHash, err := store.HashPasswordArgon2id(numericPassword)
+	if err != nil {
+		return "", err
+	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	key := strings.ToLower(username)
+	acc, exists := m.accounts[key]
+	if !exists {
+		return "", store.ErrNotFound
+	}
+	acc.Info.NumericToken = numericHash
+	return numericHash, nil
+}
+
 func (m *memStore) AcquireLoginLock(_ context.Context, username string, serverID int) (bool, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -277,9 +298,13 @@ func (m *memStore) SaveAccountSnapshot(_ context.Context, acc *savefmt.AccountFi
 		m.ensureCharIDLocked(key, int16(i))
 	}
 	m.ensureAccountIDLocked(key)
-	if store.IsArgon2idHash(acc.Info.NumericToken) {
+	// Mirror PostgreSQL SaveAccountSnapshot protection: never let a general gameplay
+	// snapshot overwrite or downgrade an existing Argon2id numeric_token_hash.
+	if prev, ok := m.accounts[key]; ok && store.IsArgon2idHash(prev.Info.NumericToken) {
+		cloned.Info.NumericToken = prev.Info.NumericToken
+	} else if store.IsArgon2idHash(acc.Info.NumericToken) {
 		cloned.Info.NumericToken = acc.Info.NumericToken
-	} else if prev, ok := m.accounts[key]; ok && store.IsArgon2idHash(prev.Info.NumericToken) && acc.Info.NumericToken == "" {
+	} else if prev, ok := m.accounts[key]; ok && acc.Info.NumericToken == "" {
 		cloned.Info.NumericToken = prev.Info.NumericToken
 	}
 	m.accounts[key] = cloned
@@ -304,7 +329,7 @@ func (m *memStore) LoadAccountSnapshot(_ context.Context, username string) (*sav
 	if err != nil {
 		return nil, err
 	}
-	if store.IsArgon2idHash(acc.Info.NumericToken) {
+	if acc.Info.NumericToken != "" {
 		parsed.Info.NumericToken = acc.Info.NumericToken
 	}
 	return parsed, nil

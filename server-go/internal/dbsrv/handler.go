@@ -549,6 +549,7 @@ func (s *Server) handleAccountSecure(ctx context.Context, gc *gameConn, raw []by
 	}
 
 	s.mu.Lock()
+	accName := sess.account.Info.AccountName
 	curToken := sess.account.Info.NumericToken
 	secure := sess.securePass
 	s.mu.Unlock()
@@ -559,14 +560,18 @@ func (s *Server) handleAccountSecure(ctx context.Context, gc *gameConn, raw []by
 
 	// Initial numeric token definition (CFileDB checks NumericToken[0] == -1 / 0xFF or empty).
 	if curToken == "" || curToken[0] == 0xFF {
-		s.mu.Lock()
-		sess.account.Info.NumericToken = pkt.NumericToken
-		sess.securePass = 1
-		snapClone := cloneAccountFile(sess.account)
-		s.mu.Unlock()
-		if err := s.store.SaveAccountSnapshot(ctx, snapClone); err != nil {
+		if strings.TrimSpace(pkt.NumericToken) == "" {
+			return gc.sendRaw(protocol.EncodeStandard(protocol.Header{Type: protocol.OpAccountSecureFail, ID: pkt.Header.ID}))
+		}
+		hashedToken, err := s.store.UpdateNumericTokenHash(ctx, accName, pkt.NumericToken)
+		if err != nil {
+			_ = gc.sendRaw(protocol.EncodeStandard(protocol.Header{Type: protocol.OpAccountSecureFail, ID: pkt.Header.ID}))
 			return err
 		}
+		s.mu.Lock()
+		sess.account.Info.NumericToken = hashedToken
+		sess.securePass = 1
+		s.mu.Unlock()
 		if err := gc.sendRaw(protocol.EncodeStandard(protocol.Header{Type: protocol.OpAccountSecure, ID: pkt.Header.ID})); err != nil {
 			return err
 		}
@@ -584,13 +589,17 @@ func (s *Server) handleAccountSecure(ctx context.Context, gc *gameConn, raw []by
 	}
 
 	if pkt.ChangeNumeric == 1 && secure == 1 {
-		s.mu.Lock()
-		sess.account.Info.NumericToken = pkt.NumericToken
-		snapClone := cloneAccountFile(sess.account)
-		s.mu.Unlock()
-		if err := s.store.SaveAccountSnapshot(ctx, snapClone); err != nil {
+		if strings.TrimSpace(pkt.NumericToken) == "" {
+			return gc.sendRaw(protocol.EncodeStandard(protocol.Header{Type: protocol.OpAccountSecureFail, ID: pkt.Header.ID}))
+		}
+		hashedToken, err := s.store.UpdateNumericTokenHash(ctx, accName, pkt.NumericToken)
+		if err != nil {
+			_ = gc.sendRaw(protocol.EncodeStandard(protocol.Header{Type: protocol.OpAccountSecureFail, ID: pkt.Header.ID}))
 			return err
 		}
+		s.mu.Lock()
+		sess.account.Info.NumericToken = hashedToken
+		s.mu.Unlock()
 		return gc.sendRaw(protocol.EncodeStandard(protocol.Header{Type: protocol.OpAccountSecure, ID: pkt.Header.ID}))
 	}
 

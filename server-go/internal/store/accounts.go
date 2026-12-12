@@ -33,6 +33,10 @@ const (
 	// Byte offset and length of STRUCT_ACCOUNTINFO::NumericToken inside STRUCT_ACCOUNTFILE.
 	rawNumericTokenOffset = 202
 	rawNumericTokenEnd    = 208
+
+	// Precomputed dummy Argon2id hash (m=65536, t=1, p=4, 16-byte salt, 32-byte key)
+	// used to equalize failure latency when ChangePassword receives an unknown username.
+	dummyArgon2idHash = "$argon2id$v=19$m=65536,t=1,p=4$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
 )
 
 // AccountRecord represents normalized account metadata stored in PostgreSQL.
@@ -181,9 +185,72 @@ func (r *Repository) RegisterAccount(ctx context.Context, username, password, nu
 	return id, nil
 }
 
+// UpdateNumericTokenHash hashes numericPassword with Argon2id outside any DB transaction
+// and atomically updates accounts.numeric_token_hash while scrubbing any plaintext numeric
+// bytes from raw_compat_blob. Returns the newly stored Argon2id hash.
+func (r *Repository) UpdateNumericTokenHash(ctx context.Context, username, numericPassword string) (string, error) {
+	username = strings.TrimSpace(username)
+	if username == "" {
+		return "", fmt.Errorf("%w: empty username", ErrInvalidArgument)
+	}
+	if numericPassword == "" {
+		return "", fmt.Errorf("%w: empty numeric password", ErrInvalidArgument)
+	}
+	if r == nil || r.pool == nil {
+		return "", fmt.Errorf("%w: repository pool is nil", ErrInvalidArgument)
+	}
+
+	numericHash, err := HashPasswordArgon2id(numericPassword)
+	if err != nil {
+		return "", err
+	}
+
+	err = r.withTx(ctx, func(tx pgx.Tx) error {
+		var id int64
+		var rawBlob []byte
+		err := tx.QueryRow(ctx, `
+			SELECT id, raw_compat_blob
+			FROM accounts
+			WHERE LOWER(username) = LOWER($1)
+			FOR UPDATE
+		`, username).Scan(&id, &rawBlob)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return fmt.Errorf("store: lock account %q for numeric token update: %w", username, err)
+		}
+
+		if len(rawBlob) == savefmt.AccountFileSize {
+			scrubbed := make([]byte, len(rawBlob))
+			copy(scrubbed, rawBlob)
+			clear(scrubbed[rawNumericTokenOffset:rawNumericTokenEnd])
+			rawBlob = scrubbed
+		}
+
+		if _, err := tx.Exec(ctx, `
+			UPDATE accounts
+			SET numeric_token_hash = $2,
+			    raw_compat_blob = $3,
+			    updated_at = NOW()
+			WHERE id = $1
+		`, id, numericHash, rawBlob); err != nil {
+			return fmt.Errorf("store: update numeric token hash for %q: %w", username, err)
+		}
+		return nil
+	})
+	if err != nil {
+		return "", err
+	}
+	return numericHash, nil
+}
+
 // ChangePassword verifies oldPassword and atomically replaces the account's password_hash
 // with a new Argon2id hash (and optionally updates numeric_token_hash when numericPassword != "").
-// Returns ErrInvalidCredentials both when the account does not exist and when oldPassword fails.
+// Argon2id verification and hashing run outside DB transactions to avoid holding row locks
+// during CPU/memory-intensive KDF work, and unknown accounts run a dummy Argon2id check to
+// equalize failure latency. Returns ErrInvalidCredentials on unknown account, wrong oldPassword,
+// or concurrent password modification race.
 func (r *Repository) ChangePassword(ctx context.Context, username, oldPassword, newPassword, numericPassword string) error {
 	username = strings.TrimSpace(username)
 	if username == "" {
@@ -192,50 +259,70 @@ func (r *Repository) ChangePassword(ctx context.Context, username, oldPassword, 
 	if oldPassword == "" || newPassword == "" {
 		return fmt.Errorf("%w: old and new passwords are required", ErrInvalidArgument)
 	}
+	if r == nil || r.pool == nil {
+		return fmt.Errorf("%w: repository pool is nil", ErrInvalidArgument)
+	}
 
+	// Step 1: Read stored hash without holding a transaction/row lock.
+	var id int64
+	var storedHash string
+	var isLegacy bool
+	err := r.pool.QueryRow(ctx, `
+		SELECT id, password_hash, password_is_legacy
+		FROM accounts
+		WHERE LOWER(username) = LOWER($1)
+	`, username).Scan(&id, &storedHash, &isLegacy)
+	if errors.Is(err, pgx.ErrNoRows) {
+		// Equalize failure timing with a full Argon2id derivation.
+		_, _ = VerifyPasswordArgon2id(dummyArgon2idHash, oldPassword)
+		return ErrInvalidCredentials
+	}
+	if err != nil {
+		return fmt.Errorf("store: query account %q for password change: %w", username, err)
+	}
+
+	// Step 2: Verify oldPassword and compute new Argon2id hash(es) outside any DB transaction.
+	var matched bool
+	if !isLegacy && IsArgon2idHash(storedHash) {
+		matched, err = VerifyPasswordArgon2id(storedHash, oldPassword)
+		if err != nil {
+			return err
+		}
+	} else {
+		_, _ = VerifyPasswordArgon2id(dummyArgon2idHash, oldPassword)
+		matched = subtle.ConstantTimeCompare([]byte(storedHash), []byte(oldPassword)) == 1
+	}
+	if !matched {
+		return ErrInvalidCredentials
+	}
+
+	newHash, err := HashPasswordArgon2id(newPassword)
+	if err != nil {
+		return err
+	}
+
+	var newNumericHash string
+	if numericPassword != "" {
+		newNumericHash, err = HashPasswordArgon2id(numericPassword)
+		if err != nil {
+			return err
+		}
+	}
+
+	// Step 3: Short atomic CAS update guarding against concurrent password changes.
 	return r.withTx(ctx, func(tx pgx.Tx) error {
-		var id int64
-		var storedHash string
-		var isLegacy bool
 		var rawBlob []byte
-
 		err := tx.QueryRow(ctx, `
-			SELECT id, password_hash, password_is_legacy, raw_compat_blob
+			SELECT raw_compat_blob
 			FROM accounts
-			WHERE LOWER(username) = LOWER($1)
+			WHERE id = $1 AND password_hash = $2
 			FOR UPDATE
-		`, username).Scan(&id, &storedHash, &isLegacy, &rawBlob)
+		`, id, storedHash).Scan(&rawBlob)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrInvalidCredentials
 		}
 		if err != nil {
-			return fmt.Errorf("store: query account %q for password change: %w", username, err)
-		}
-
-		var matched bool
-		if !isLegacy && IsArgon2idHash(storedHash) {
-			matched, err = VerifyPasswordArgon2id(storedHash, oldPassword)
-			if err != nil {
-				return err
-			}
-		} else {
-			matched = subtle.ConstantTimeCompare([]byte(storedHash), []byte(oldPassword)) == 1
-		}
-		if !matched {
-			return ErrInvalidCredentials
-		}
-
-		newHash, err := HashPasswordArgon2id(newPassword)
-		if err != nil {
-			return err
-		}
-
-		var newNumericHash string
-		if numericPassword != "" {
-			newNumericHash, err = HashPasswordArgon2id(numericPassword)
-			if err != nil {
-				return err
-			}
+			return fmt.Errorf("store: lock account %q for password update: %w", username, err)
 		}
 
 		if len(rawBlob) == savefmt.AccountFileSize {
@@ -248,16 +335,20 @@ func (r *Repository) ChangePassword(ctx context.Context, username, oldPassword, 
 			rawBlob = scrubbed
 		}
 
-		if _, err := tx.Exec(ctx, `
+		tag, err := tx.Exec(ctx, `
 			UPDATE accounts
 			SET password_hash = $2,
 			    password_is_legacy = FALSE,
 			    raw_compat_blob = $3,
 			    numeric_token_hash = CASE WHEN $4 <> '' THEN $4 ELSE numeric_token_hash END,
 			    updated_at = NOW()
-			WHERE id = $1
-		`, id, newHash, rawBlob, newNumericHash); err != nil {
+			WHERE id = $1 AND password_hash = $5
+		`, id, newHash, rawBlob, newNumericHash, storedHash)
+		if err != nil {
 			return fmt.Errorf("store: update password hash for %q: %w", username, err)
+		}
+		if tag.RowsAffected() == 0 {
+			return ErrInvalidCredentials
 		}
 		return nil
 	})
@@ -538,8 +629,9 @@ func (r *Repository) SaveAccountSnapshot(ctx context.Context, acc *savefmt.Accou
 					ELSE EXCLUDED.password_is_legacy
 				END,
 				numeric_token_hash = CASE
-					WHEN accounts.numeric_token_hash LIKE '$argon2id$%' AND EXCLUDED.numeric_token_hash = '' THEN accounts.numeric_token_hash
-					ELSE EXCLUDED.numeric_token_hash
+					WHEN accounts.numeric_token_hash LIKE '$argon2id$%' THEN accounts.numeric_token_hash
+					WHEN EXCLUDED.numeric_token_hash <> '' THEN EXCLUDED.numeric_token_hash
+					ELSE accounts.numeric_token_hash
 				END,
 				real_name          = EXCLUDED.real_name,
 				ssn1               = EXCLUDED.ssn1,
@@ -777,7 +869,7 @@ func (r *Repository) LoadAccountSnapshot(ctx context.Context, username string) (
 			if err != nil {
 				return fmt.Errorf("store: parse raw_compat_blob for %q: %w", username, err)
 			}
-			if IsArgon2idHash(numericTokenHash) {
+			if numericTokenHash != "" {
 				acc.Info.NumericToken = numericTokenHash
 			}
 		} else {

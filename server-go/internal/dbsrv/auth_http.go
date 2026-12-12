@@ -14,18 +14,20 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"openwyd/server-go/internal/migrate"
+	"openwyd/server-go/internal/protocol"
 	"openwyd/server-go/internal/store"
 )
 
 const (
 	maxAuthBodyBytes     int64         = 16 << 10 // 16 KiB
 	minAuthPasswordLen                 = 8
-	maxAuthPasswordLen                 = 128
-	defaultAuthRatePerS  float64       = 0.5 // 30 requests/minute sustained per IP
+	maxAuthPasswordLen                 = protocol.AccountPassLength - 1 // 11 bytes (7.69 MSG_AccountLogin wire limit)
+	defaultAuthRatePerS  float64       = 0.5                            // 30 requests/minute sustained per IP
 	defaultAuthBurst                   = 10
 	defaultAuthMaxIPs                  = 10000
 	defaultAuthStaleTTL  time.Duration = 10 * time.Minute
@@ -177,6 +179,8 @@ func (l *authRateLimiter) evictLocked(now time.Time) {
 
 // extractClientIP safely extracts the caller's IP address. X-Forwarded-For is honored only
 // when RemoteAddr belongs to a loopback or private (RFC1918/ULA) trusted reverse proxy.
+// When honored, X-Forwarded-For is walked from right to left, skipping trusted proxy hops,
+// and returning the rightmost untrusted IP so spoofed leftmost entries cannot bypass limits.
 func extractClientIP(r *http.Request) string {
 	remoteHost := strings.TrimSpace(r.RemoteAddr)
 	if host, _, err := net.SplitHostPort(remoteHost); err == nil {
@@ -185,11 +189,18 @@ func extractClientIP(r *http.Request) string {
 	remoteAddr, err := netip.ParseAddr(remoteHost)
 	if err == nil && isTrustedProxyAddr(remoteAddr) {
 		if xff := strings.TrimSpace(r.Header.Get("X-Forwarded-For")); xff != "" {
-			for _, part := range strings.Split(xff, ",") {
-				candidate := strings.TrimSpace(part)
-				if addr, parseErr := netip.ParseAddr(candidate); parseErr == nil {
-					return addr.Unmap().String()
+			parts := strings.Split(xff, ",")
+			for i := len(parts) - 1; i >= 0; i-- {
+				candidate := strings.TrimSpace(parts[i])
+				addr, parseErr := netip.ParseAddr(candidate)
+				if parseErr != nil {
+					break
 				}
+				unmapped := addr.Unmap()
+				if isTrustedProxyAddr(unmapped) {
+					continue
+				}
+				return unmapped.String()
 			}
 		}
 		if xri := strings.TrimSpace(r.Header.Get("X-Real-IP")); xri != "" {
@@ -369,8 +380,8 @@ func validateAuthUsername(username string) error {
 }
 
 func validateAuthPassword(password string) error {
-	if len(password) < minAuthPasswordLen || len(password) > maxAuthPasswordLen {
-		return fmt.Errorf("password length must be between %d and %d characters", minAuthPasswordLen, maxAuthPasswordLen)
+	if len(password) < minAuthPasswordLen || len(password) > maxAuthPasswordLen || utf8.RuneCountInString(password) < minAuthPasswordLen {
+		return fmt.Errorf("password must be between %d and %d bytes (at least %d characters)", minAuthPasswordLen, maxAuthPasswordLen, minAuthPasswordLen)
 	}
 	if strings.TrimSpace(password) == "" {
 		return errors.New("password must not be whitespace only")
