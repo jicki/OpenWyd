@@ -40,6 +40,8 @@ EF_CLASS_WARRIOR = 0x10  # 16
 WARRIOR_BASE_SKILL_START = 120
 WARRIOR_BASE_SKILL_COUNT = 24
 WARRIOR_BASE_SKILL_END = WARRIOR_BASE_SKILL_START + WARRIOR_BASE_SKILL_COUNT - 1
+WARRIOR_SKILL_ITEM_START = 5460
+WARRIOR_SKILL_ITEM_COUNT = 24
 RESERVED_SEPHIRA_SLOTS = range(96, 103)
 
 SERVER_ITEM_FMT = "<64s8h24hi4h"
@@ -139,7 +141,7 @@ class WarriorSkillSpec:
     force_damage: int
 
 
-WARRIOR_ITEMS: tuple[WarriorItemSpec, ...] = (
+WARRIOR_EQUIP_ITEMS: tuple[WarriorItemSpec, ...] = (
     # Reserved Warrior Character Face (matches TMHuman.cpp sIndex==45 & TMSelectCharScene.cpp)
     WarriorItemSpec(
         item_id=45,
@@ -572,6 +574,45 @@ WARRIOR_SKILLS: tuple[WarriorSkillSpec, ...] = (
     WarriorSkillSpec(142, "WR_Valkyrie_Banner", 96, 0, 90, 15, 5, 0, 0, 0, 0, 2, 2, 60, _ACT_BUFF, _ACT_BUFF, 0, 0, 0, 13, 1, 0, 0, 0),
     WarriorSkillSpec(143, "WR_Conqueror_Wrath", 225, 6, 150, 9, 6, 1, 260, 0, 0, 0, 0, 0, _ACT_SPIN, _ACT_RUSH, 0, 0, 1, 13, 0, 0, 0, 1),
 )
+
+_WARRIOR_SKILL_TIER_REQ_LVL = (0, 10, 28, 48, 68, 95, 135, 219)
+_WARRIOR_SKILL_TIER_REQ_MASTERY = (0, 0, 20, 45, 75, 110, 150, 200)
+
+
+def _build_warrior_skill_items() -> tuple[WarriorItemSpec, ...]:
+    items: list[WarriorItemSpec] = []
+    for bit, skill in enumerate(WARRIOR_SKILLS):
+        line = bit // 8
+        tier = bit % 8
+        req_lvl = _WARRIOR_SKILL_TIER_REQ_LVL[tier]
+        req_mastery = _WARRIOR_SKILL_TIER_REQ_MASTERY[tier]
+        req_int = req_mastery if line == 0 else 0
+        req_dex = req_mastery if line == 1 else 0
+        req_con = req_mastery if line == 2 else 0
+        items.append(
+            WarriorItemSpec(
+                item_id=WARRIOR_SKILL_ITEM_START + bit,
+                name=skill.name,
+                mesh=-1,
+                texture=skill.skill_id,
+                req_lvl=req_lvl,
+                req_str=0,
+                req_int=req_int,
+                req_dex=req_dex,
+                req_con=req_con,
+                unique=0,
+                price=0,
+                n_pos=0,
+                extra=0,
+                grade=0,
+                effects=(("EF_CLASS", EF_CLASS_WARRIOR),),
+            )
+        )
+    return tuple(items)
+
+
+WARRIOR_SKILL_ITEMS: tuple[WarriorItemSpec, ...] = _build_warrior_skill_items()
+WARRIOR_ITEMS: tuple[WarriorItemSpec, ...] = WARRIOR_EQUIP_ITEMS + WARRIOR_SKILL_ITEMS
 
 WARRIOR_ITEMS_BY_ID: dict[int, WarriorItemSpec] = {it.item_id: it for it in WARRIOR_ITEMS}
 WARRIOR_SKILLS_BY_ID: dict[int, WarriorSkillSpec] = {sk.skill_id: sk for sk in WARRIOR_SKILLS}

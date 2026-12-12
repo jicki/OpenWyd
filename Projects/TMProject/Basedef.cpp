@@ -1182,12 +1182,18 @@ int IsSkill(int nSkillIndex)
         return 1;
     if (nSkillIndex >= 5400 && nSkillIndex <= 5447)
         return 1;
+    if (nSkillIndex >= kClientWarriorSkillItemStart &&
+        nSkillIndex < kClientWarriorSkillItemStart + kClientWarriorSkillItemCount)
+        return 1;
 
     return 0;
 }
 
 int GetSkillIndex(int nSkillIndex)
 {
+    if (nSkillIndex >= kClientWarriorSkillItemStart &&
+        nSkillIndex < kClientWarriorSkillItemStart + kClientWarriorSkillItemCount)
+        return 120 + (nSkillIndex - kClientWarriorSkillItemStart);
     if (nSkillIndex >= 5400)
         nSkillIndex -= 5200;
     else if (nSkillIndex >= 5000)
@@ -1212,6 +1218,8 @@ int IsValidSkill(int nSkillIndex)
     }
     else if (nSkillIndex >= 120 && nSkillIndex < 144)
     {
+        if ((unsigned __int8)g_pObjectManager->m_stMobData.Class != 4)
+            return 0;
         if (!((1 << (nSkillIndex % 24)) & g_pObjectManager->m_stMobData.LearnedSkill[0]))
             return 0;
         return 1;
@@ -3279,10 +3287,9 @@ bool BASE_CanRefine(STRUCT_ITEM* item)
 
 int IsPassiveSkill(int nSkillIndex)
 {
-    if (nSkillIndex >= 5400)
-        nSkillIndex -= 5200;
-    else if (nSkillIndex >= 5000)
-        nSkillIndex -= 5000;
+    nSkillIndex = GetSkillIndex(nSkillIndex);
+    if (nSkillIndex < 0 || nSkillIndex >= MAX_SPELL_LIST)
+        return 0;
 
     return g_pSpell[nSkillIndex].Passive == 1;
 }

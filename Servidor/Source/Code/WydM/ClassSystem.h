@@ -29,6 +29,8 @@ constexpr int kMaxWarriorMeleeDamage = 1000000;
 // 24-aligned unused slots 120..143 (120 % 24 == 0, strictly below MAX_SKILLINDEX=248).
 constexpr int kWarriorBaseSkillStart = 120;
 constexpr int kWarriorBaseSkillCount = 24;
+constexpr int kWarriorSkillItemStart = 5460;
+constexpr int kWarriorSkillItemCount = 24;
 constexpr int kWarriorFaceItemIndex = 45;
 
 bool IsValidClass(int cls) noexcept;
@@ -40,6 +42,7 @@ int ClassBaseSkillStart(int cls) noexcept;
 bool IsClassBaseSkill(int cls, int skillId) noexcept;
 bool IsAnyClassBaseSkill(int skillId) noexcept;
 bool CanClassCastSkill(int mobClass, int skillId) noexcept;
+int DecodeLearnSkillDetailToSkillIndex(int detail) noexcept;
 int ResolveLearnSkillIndex(int mobClass, int detail) noexcept;
 bool CanEquipItemEntry(const STRUCT_ITEMLIST& itemDef,
                        const STRUCT_SCORE& score,

@@ -148,6 +148,17 @@ class TestBuildWydmTables(unittest.TestCase):
         self.assertGreaterEqual(len(weapons), 3, "Need starter, mid-tier, and endgame Warrior weapons")
         self.assertGreaterEqual(len(armors), 12, "Need starter, mid-tier, and endgame Warrior armor sets")
 
+        # Must cover all 24 Warrior skill-icon ItemList entries (5460..5483) without Rune/Celestial collisions
+        self.assertEqual(len(bwt.WARRIOR_SKILL_ITEMS), 24)
+        for bit, sk_item in enumerate(bwt.WARRIOR_SKILL_ITEMS):
+            self.assertEqual(sk_item.item_id, bwt.WARRIOR_SKILL_ITEM_START + bit)
+            self.assertEqual(sk_item.mesh, -1)
+            self.assertEqual(sk_item.texture, bwt.WARRIOR_BASE_SKILL_START + bit)
+            self.assertEqual(sk_item.name, bwt.WARRIOR_SKILLS[bit].name)
+            self.assertEqual(dict(sk_item.effects).get("EF_CLASS"), 0x10)
+            self.assertNotIn(sk_item.item_id, range(5110, 5138))
+            self.assertNotIn(sk_item.item_id, range(5400, 5460))
+
     def test_warrior_skills_cover_24_slots_without_sephira_collision(self) -> None:
         self.assertEqual(len(bwt.WARRIOR_SKILLS), 24)
         self.assertEqual(bwt.WARRIOR_BASE_SKILL_START % 24, 0)

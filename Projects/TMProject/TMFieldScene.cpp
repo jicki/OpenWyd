@@ -5528,9 +5528,10 @@ int TMFieldScene::OnControlEvent(unsigned int idwControlID, unsigned int idwEven
 				return 1;
 
 			int Special = m_pMyHuman->m_stScore.Level;
-			if (ClientIsClassBaseSkill(skillId))
+			const int mobClass = static_cast<unsigned char>(g_pObjectManager->m_stMobData.Class);
+			if (ClientIsClassBaseSkill(mobClass, skillId))
 				Special = g_pObjectManager->m_stMobData.CurrentScore.Special[
-					ClientSkillMasteryIndex(skillId, static_cast<unsigned char>(g_pObjectManager->m_stMobData.Class))];
+					ClientSkillMasteryIndex(skillId, mobClass)];
 
 			if (BASE_GetManaSpent(skillId, g_pObjectManager->m_stMobData.SaveMana, Special) > g_pObjectManager->m_stMobData.CurrentScore.Mp)
 			{
@@ -7852,11 +7853,11 @@ int TMFieldScene::FrameMove(unsigned int dwServerTime)
 	int nSkill2 = -1;
 	int nSkill3 = -1;
 
+	const int mobClass = static_cast<unsigned char>(g_pObjectManager->m_stMobData.Class);
 	for (size_t nShort = 0; nShort < 20; ++nShort)
 	{
-		char cSkillIndex = g_pObjectManager->m_cShortSkill[nShort];
-		if ((unsigned char)cSkillIndex >= 105)
-			cSkillIndex += 95;
+		char cSkillIndex = static_cast<char>(
+			ClientResolveHotbarSkillIndex(mobClass, static_cast<unsigned char>(g_pObjectManager->m_cShortSkill[nShort])));
 
 		unsigned int dwSub = dwServerTime - m_dwSkillLastTime[(unsigned char)cSkillIndex];
 		if (nShort >= 10)
@@ -7891,7 +7892,7 @@ int TMFieldScene::FrameMove(unsigned int dwServerTime)
 				
 				if (pItem2)
 				{
-					int idx = (unsigned char)cSkillIndex < 200 ? (unsigned char)cSkillIndex + 5000 : (unsigned char)cSkillIndex + 5200;
+					int idx = ClientSkillIndexToItemIndex(mobClass, static_cast<unsigned char>(cSkillIndex));
 					if (pItem2->m_pItem->sIndex == idx)
 						pItem2->m_fTimer = fTime;
 				}
@@ -8329,9 +8330,9 @@ int TMFieldScene::SkillUse(int nX, int nY, D3DXVECTOR3 vec, unsigned int dwServe
 
 	m_pTargetHuman = nullptr;
 
-	char cSkillIndex = g_pObjectManager->m_cShortSkill[g_pObjectManager->m_cSelectShortSkill];
-	if ((unsigned char)cSkillIndex > 104)
-		cSkillIndex += 95;
+	const int mobClass = static_cast<unsigned char>(g_pObjectManager->m_stMobData.Class);
+	char cSkillIndex = static_cast<char>(
+		ClientResolveHotbarSkillIndex(mobClass, static_cast<unsigned char>(g_pObjectManager->m_cShortSkill[g_pObjectManager->m_cSelectShortSkill])));
 
 	if (pOver && cSkillIndex == 6 && pOver->m_nClass == 66)
 		return 0;
@@ -8474,7 +8475,7 @@ int TMFieldScene::SkillUse(int nX, int nY, D3DXVECTOR3 vec, unsigned int dwServe
 			g_pSpell[(unsigned char)cSkillIndex].TargetType == 6))
 	{
 		int nSpecial = m_pMyHuman->m_stScore.Level;
-		if (ClientIsClassBaseSkill((unsigned char)cSkillIndex))
+		if (ClientIsClassBaseSkill((unsigned char)g_pObjectManager->m_stMobData.Class, (unsigned char)cSkillIndex))
 			nSpecial = g_pObjectManager->m_stMobData.CurrentScore.Special[
 				ClientSkillMasteryIndex((unsigned char)cSkillIndex, (unsigned char)g_pObjectManager->m_stMobData.Class)];
 
@@ -9434,7 +9435,7 @@ int TMFieldScene::SkillUse(int nX, int nY, D3DXVECTOR3 vec, unsigned int dwServe
 		return 1;
 
 	int Special = m_pMyHuman->m_stScore.Level;
-	if (ClientIsClassBaseSkill((unsigned char)cSkillIndex))
+	if (ClientIsClassBaseSkill((unsigned char)g_pObjectManager->m_stMobData.Class, (unsigned char)cSkillIndex))
 		Special = g_pObjectManager->m_stMobData.CurrentScore.Special[
 			ClientSkillMasteryIndex((unsigned char)cSkillIndex, (unsigned char)g_pObjectManager->m_stMobData.Class)];
 
@@ -9915,9 +9916,10 @@ int TMFieldScene::AutoSkillUse(int nX, int nY, D3DXVECTOR3 vec, unsigned int dwS
 	if (pOver->m_cShadow == 1 && pOver->m_nClass == 66 && !m_pMyHuman->m_JewelGlasses)
 		return 0;
 
-	char cSkillIndex = g_pObjectManager->m_cShortSkill[g_pObjectManager->m_cSelectShortSkill];
-	if ((unsigned char)cSkillIndex > 104)
-		cSkillIndex += 95;
+	char cSkillIndex = static_cast<char>(
+		ClientResolveHotbarSkillIndex(
+			static_cast<unsigned char>(g_pObjectManager->m_stMobData.Class),
+			static_cast<unsigned char>(g_pObjectManager->m_cShortSkill[g_pObjectManager->m_cSelectShortSkill])));
 	if (cSkillIndex == 86)
 	{
 		if (pTarget->m_dwID > 0 && pTarget->m_dwID < 1000)
@@ -9957,7 +9959,7 @@ int TMFieldScene::AutoSkillUse(int nX, int nY, D3DXVECTOR3 vec, unsigned int dwS
 	if (!TarType || TarType == 3 || TarType == 4 || TarType == 5 || TarType == 6)
 	{
 		int nSpecial = m_pMyHuman->m_stScore.Level;
-		if (ClientIsClassBaseSkill((unsigned char)cSkillIndex))
+		if (ClientIsClassBaseSkill((unsigned char)g_pObjectManager->m_stMobData.Class, (unsigned char)cSkillIndex))
 			nSpecial = g_pObjectManager->m_stMobData.CurrentScore.Special[
 				ClientSkillMasteryIndex((unsigned char)cSkillIndex, (unsigned char)g_pObjectManager->m_stMobData.Class)];
 
@@ -10607,7 +10609,7 @@ int TMFieldScene::AutoSkillUse(int nX, int nY, D3DXVECTOR3 vec, unsigned int dwS
 		return 0;
 
 	int Special = m_pMyHuman->m_stScore.Level;
-	if (ClientIsClassBaseSkill((unsigned char)cSkillIndex))
+	if (ClientIsClassBaseSkill((unsigned char)g_pObjectManager->m_stMobData.Class, (unsigned char)cSkillIndex))
 		Special = g_pObjectManager->m_stMobData.CurrentScore.Special[
 			ClientSkillMasteryIndex((unsigned char)cSkillIndex, (unsigned char)g_pObjectManager->m_stMobData.Class)];
 
@@ -13680,7 +13682,8 @@ void TMFieldScene::UpdateScoreUI(unsigned int unFlag)
 				}
 
 				auto pSkillItem = m_pSkillSecGrid[i]->GetItem(0, 0);
-				sIndex = ClientClassBaseSkillStart(static_cast<unsigned char>(pMobData->Class)) + i + 5000;
+				const int mobClass = static_cast<unsigned char>(pMobData->Class);
+				sIndex = ClientSkillIndexToItemIndex(mobClass, ClientClassBaseSkillStart(mobClass) + i);
 
 				if (pSkillItem)
 				{
@@ -13708,7 +13711,7 @@ void TMFieldScene::UpdateScoreUI(unsigned int unFlag)
 			// Skill bar 2
 			for (int i = 0; i < 12; ++i)
 			{
-				if (!m_pSkillSecGrid2)
+				if (!m_pSkillSecGrid2 || static_cast<unsigned char>(pMobData->Class) >= 4)
 					continue;
 
 				if (((1 << i) & pMobData->LearnedSkill[1]) != 1 << i)
@@ -14141,10 +14144,9 @@ void TMFieldScene::UpdateSkillBelt()
 			auto pStructItem2 = new STRUCT_ITEM;
 			memset(pStructItem2, 0, sizeof(STRUCT_ITEM));
 
+			const int mobClass = static_cast<unsigned char>(g_pObjectManager->m_stMobData.Class);
 			const unsigned char uSkill2 = static_cast<unsigned char>(g_pObjectManager->m_cShortSkill[i]);
-			pStructItem2->sIndex = (uSkill2 < 105 || (uSkill2 >= 120 && uSkill2 < 144))
-				? (uSkill2 + 5000)
-				: (uSkill2 + 5295);
+			pStructItem2->sIndex = ClientSkillIndexToItemIndex(mobClass, uSkill2);
 			
 			auto pSkillItem = new SGridControlItem(0, pStructItem2, 0.0f, 0.0f);
 
@@ -14169,10 +14171,9 @@ void TMFieldScene::UpdateSkillBelt()
 			auto pStructItem3 = new STRUCT_ITEM;
 			memset(pStructItem3, 0, sizeof(STRUCT_ITEM));
 
+			const int mobClass = static_cast<unsigned char>(g_pObjectManager->m_stMobData.Class);
 			const unsigned char uSkill3 = static_cast<unsigned char>(g_pObjectManager->m_cShortSkill[i + 10]);
-			pStructItem3->sIndex = (uSkill3 < 105 || (uSkill3 >= 120 && uSkill3 < 144))
-				? (uSkill3 + 5000)
-				: (uSkill3 + 5295);
+			pStructItem3->sIndex = ClientSkillIndexToItemIndex(mobClass, uSkill3);
 
 			auto pSkillItem = new SGridControlItem(0, pStructItem3, 0.0f, 0.0f);
 
@@ -17494,9 +17495,10 @@ int TMFieldScene::OnKeyShortSkill(char iCharCode, int lParam)
 		}
 	}
 
-	int cSkillIndex = g_pObjectManager->m_cShortSkill[g_pObjectManager->m_cSelectShortSkill];
-	if (cSkillIndex >= 105)
-		cSkillIndex += 95;
+	const int mobClass = static_cast<unsigned char>(g_pObjectManager->m_stMobData.Class);
+	int cSkillIndex = ClientResolveHotbarSkillIndex(
+		mobClass,
+		static_cast<unsigned char>(g_pObjectManager->m_cShortSkill[g_pObjectManager->m_cSelectShortSkill]));
 	if (cSkillIndex >= 0 && cSkillIndex < 248)
 	{
 		SetMyHumanMagic();

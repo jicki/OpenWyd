@@ -92,8 +92,19 @@ bool CanClassCastSkill(int mobClass, int skillId) noexcept {
     return true;
 }
 
+int DecodeLearnSkillDetailToSkillIndex(int detail) noexcept {
+    if (detail >= kWarriorSkillItemStart && detail < kWarriorSkillItemStart + kWarriorSkillItemCount) {
+        return kWarriorBaseSkillStart + (detail - kWarriorSkillItemStart);
+    }
+    const int offset = detail - 5000;
+    if (IsAnyClassBaseSkill(offset)) {
+        return offset;
+    }
+    return -1;
+}
+
 int ResolveLearnSkillIndex(int mobClass, int detail) noexcept {
-    const int skillIndex = detail - 5000;
+    const int skillIndex = DecodeLearnSkillDetailToSkillIndex(detail);
     if (!IsClassBaseSkill(mobClass, skillIndex)) {
         return -1;
     }

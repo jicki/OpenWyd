@@ -2942,14 +2942,19 @@ bool BASE_CanRefine(STRUCT_ITEM* item);
 
 int IsPassiveSkill(int nSkillIndex);
 
+constexpr int kClientWarriorSkillItemStart = 5460;
+constexpr int kClientWarriorSkillItemCount = 24;
+
 inline int ClientClassBaseSkillStart(int cls)
 {
 	return (cls == 4) ? 120 : (24 * cls);
 }
 
-inline bool ClientIsClassBaseSkill(int skillId)
+inline bool ClientIsClassBaseSkill(int cls, int skillId)
 {
-	return (skillId >= 0 && skillId < 96) || (skillId >= 120 && skillId < 144);
+	if (cls == 4)
+		return skillId >= 120 && skillId < 144;
+	return skillId >= 0 && skillId < 96;
 }
 
 inline int ClientSkillMasteryIndex(int skillId, int cls)
@@ -2957,9 +2962,29 @@ inline int ClientSkillMasteryIndex(int skillId, int cls)
 	const int offset = skillId - ClientClassBaseSkillStart(cls);
 	if (offset >= 0 && offset < 24)
 		return (offset / 8) + 1;
-	if (ClientIsClassBaseSkill(skillId))
+	if (skillId >= 0 && skillId < 96)
 		return ((skillId % 24) / 8) + 1;
 	return 0;
+}
+
+inline int ClientSkillIndexToItemIndex(int cls, int skillIndex)
+{
+	if (cls == 4 && skillIndex >= 120 && skillIndex < 144)
+		return kClientWarriorSkillItemStart + (skillIndex - 120);
+	if (skillIndex >= 200 && skillIndex < 248)
+		return 5200 + skillIndex;
+	if (skillIndex < 105)
+		return 5000 + skillIndex;
+	return 5295 + skillIndex;
+}
+
+inline int ClientResolveHotbarSkillIndex(int cls, unsigned char raw)
+{
+	if (cls == 4 && raw >= 120 && raw < 144)
+		return static_cast<int>(raw);
+	if (raw >= 105 && raw < 153)
+		return static_cast<int>(raw) + 95;
+	return static_cast<int>(raw);
 }
 
 inline char ClientEncodeShortSkillByte(char localSkill, int cls)

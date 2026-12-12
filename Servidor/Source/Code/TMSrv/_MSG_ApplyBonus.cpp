@@ -116,7 +116,7 @@ void Exec_MSG_ApplyBonus(int conn, char *pMsg)
 	else if (m->BonusType == 2)
 	{
 		int MobClass = pMob[conn].MOB.Class;
-		int rawSkillIndex = m->Detail - 5000;
+		int rawSkillIndex = wydm::DecodeLearnSkillDetailToSkillIndex(m->Detail);
 		int skillpos = (rawSkillIndex >= 0) ? (rawSkillIndex % 24) : -1;
 		int MobTarget = m->TargetID;
 
@@ -186,7 +186,7 @@ void Exec_MSG_ApplyBonus(int conn, char *pMsg)
 						else
 						{
 							const int reqItemIndex = (MobClass == static_cast<int>(wydm::CharacterClass::WR))
-								? (5000 + skillpos)
+								? (wydm::kWarriorSkillItemStart + skillpos)
 								: m->Detail;
 							int reqlv = pMob[conn].Extra.ClassMaster == MORTAL || pMob[conn].Extra.ClassMaster == ARCH ? g_pItemList[reqItemIndex].ReqLvl : 0;
 							if (pMob[conn].MOB.CurrentScore.Level >= reqlv)

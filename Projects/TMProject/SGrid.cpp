@@ -3174,10 +3174,11 @@ int SGridControl::MouseOver(int nCellX, int nCellY, int bPtInRect)
 		else
 		{
 			int manaSpent = 0;
-			if (ClientIsClassBaseSkill(SkillNumber))
+			const int mobClass = static_cast<unsigned char>(mob->Class);
+			if (ClientIsClassBaseSkill(mobClass, SkillNumber))
 			{
 				int Special = g_pObjectManager->m_stMobData.CurrentScore.Special[
-					ClientSkillMasteryIndex(SkillNumber, static_cast<unsigned char>(mob->Class))];
+					ClientSkillMasteryIndex(SkillNumber, mobClass)];
 				manaSpent = BASE_GetManaSpent(SkillNumber, g_pObjectManager->m_stMobData.SaveMana, Special);
 			}
 
@@ -3269,15 +3270,27 @@ int SGridControl::MouseOver(int nCellX, int nCellY, int bPtInRect)
 					dwColor = 0xFFFF0000;
 
 				int itemId = pItem->m_pItem->sIndex;
-				if (itemId >= 5400)
-					itemId = (itemId - 5400) / 4;
-				else if (itemId >= 5000)
+				if (itemId >= kClientWarriorSkillItemStart &&
+					itemId < kClientWarriorSkillItemStart + kClientWarriorSkillItemCount)
 				{
-					itemId = (itemId - 5000) / 8;
-					itemId /= 2;
+					static const char* kWarriorMasteries[3] = { "Berserker", "Vanguard", "Warlord" };
+					const int lineIdx = (itemId - kClientWarriorSkillItemStart) / 8;
+					sprintf(szDesc, g_pMessageStringTable[53], kWarriorMasteries[lineIdx % 3], reqScore);
 				}
+				else
+				{
+					if (itemId >= 5400)
+						itemId = (itemId - 5400) / 4;
+					else if (itemId >= 5000)
+					{
+						itemId = (itemId - 5000) / 8;
+						itemId /= 2;
+					}
+					if (itemId < 0 || itemId >= 12)
+						itemId = 0;
 
-				sprintf(szDesc, g_pMessageStringTable[53], requirements[itemId], reqScore);
+					sprintf(szDesc, g_pMessageStringTable[53], requirements[itemId], reqScore);
+				}
 
 				pFScene->m_pParamText[nLineId]->SetText(szDesc, 0);
 				pFScene->m_pParamText[nLineId]->SetTextColor(dwColor);
@@ -3296,17 +3309,18 @@ int SGridControl::MouseOver(int nCellX, int nCellY, int bPtInRect)
 				if (req == 255)
 					continue;
 
-				static const char* classRequirements[4] = {
+				static const char* classRequirements[5] = {
 					g_pMessageStringTable[121],
 					g_pMessageStringTable[122],
 					g_pMessageStringTable[123],
-					g_pMessageStringTable[124]
+					g_pMessageStringTable[124],
+					"Warrior"
 				};
 
 				auto mob = &g_pObjectManager->m_stMobData;
 				sprintf(szDesc, "%s : ", SGridControl::m_szParamString[l]);
 
-				for (int n = 0; n < 4; ++n)
+				for (int n = 0; n < 5; ++n)
 				{
 					if ((req & (1 << n)) == (1 << n))
 					{
@@ -4277,9 +4291,10 @@ void SGridControl::RButton(int nCellX, int nCellY, int bPtInRect)
 				return;
 
 			int nSpecial = pMyHuman->m_stScore.Level;
-			if (ClientIsClassBaseSkill(static_cast<unsigned char>(cSkillIndex)))
+			const int mobClass = static_cast<unsigned char>(g_pObjectManager->m_stMobData.Class);
+			if (ClientIsClassBaseSkill(mobClass, static_cast<unsigned char>(cSkillIndex)))
 				nSpecial = g_pObjectManager->m_stMobData.CurrentScore.Special[
-					ClientSkillMasteryIndex(static_cast<unsigned char>(cSkillIndex), static_cast<unsigned char>(g_pObjectManager->m_stMobData.Class))];
+					ClientSkillMasteryIndex(static_cast<unsigned char>(cSkillIndex), mobClass)];
 
 			if (BASE_GetManaSpent(cSkillIndex, g_pObjectManager->m_stMobData.SaveMana, nSpecial) <=
 				g_pObjectManager->m_stMobData.CurrentScore.Mp)
@@ -4377,9 +4392,10 @@ void SGridControl::RButton(int nCellX, int nCellY, int bPtInRect)
 		int nType = BASE_GetItemAbility(pItem->m_pItem, 38);
 		int nItemSIndex = pItem->m_pItem->sIndex;
 
-		int skillId = g_pObjectManager->m_cShortSkill[g_pObjectManager->m_cSelectShortSkill];
-		if (skillId >= 105)
-			skillId += 95;
+		const int mobClass = static_cast<unsigned char>(g_pObjectManager->m_stMobData.Class);
+		int skillId = ClientResolveHotbarSkillIndex(
+			mobClass,
+			static_cast<unsigned char>(g_pObjectManager->m_cShortSkill[g_pObjectManager->m_cSelectShortSkill]));
 
 		if (skillId == 83 && pFScene->m_eSceneType == ESCENE_TYPE::ESCENE_FIELD)
 		{
@@ -5243,8 +5259,10 @@ SGridControlItem::SGridControlItem(SGridControl* pParent, STRUCT_ITEM* pItem, fl
 		m_nWidth = BASE_ScreenResize((float)SControl::m_nGridCellSize);
 		m_nHeight = BASE_ScreenResize((float)SControl::m_nGridCellSize);
 
-		if (m_pItem->sIndex >= 5000 && m_pItem->sIndex <= 5102
-			|| m_pItem->sIndex >= 5400 && m_pItem->sIndex <= 5447)
+		if ((m_pItem->sIndex >= 5000 && m_pItem->sIndex <= 5102)
+			|| (m_pItem->sIndex >= 5400 && m_pItem->sIndex <= 5447)
+			|| (m_pItem->sIndex >= kClientWarriorSkillItemStart &&
+				m_pItem->sIndex < kClientWarriorSkillItemStart + kClientWarriorSkillItemCount))
 		{
 			m_GCObj.eRenderType = RENDERCTRLTYPE::RENDER_IMAGE_STRETCH;
 			m_GCObj.nTextureSetIndex = 199;

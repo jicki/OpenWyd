@@ -163,18 +163,24 @@ TEST_CASE(phase09_warrior_skill_slot_mapping_preserves_sephira) {
         EXPECT_TRUE(wydm::CanClassCastSkill(sid / 24, sid));
     }
 
-    // Skill learning (MSG_ApplyBonus BonusType=2): Warrior learns 5120..5143 -> 120..143.
+    // Skill learning (MSG_ApplyBonus BonusType=2):
+    // Warrior learns via canonical skill item IDs 5460..5483 (and legacy 5120..5143) -> 120..143.
     for (int bit = 0; bit < 24; ++bit) {
+        const int canonicalDetail = wydm::kWarriorSkillItemStart + bit;
+        EXPECT_EQ(wydm::DecodeLearnSkillDetailToSkillIndex(canonicalDetail), 120 + bit);
+        EXPECT_EQ(wydm::ResolveLearnSkillIndex(4, canonicalDetail), 120 + bit);
         EXPECT_EQ(wydm::ResolveLearnSkillIndex(4, 5120 + bit), 120 + bit);
-        EXPECT_EQ(wydm::ResolveLearnSkillIndex(0, 5120 + bit), -1);
-        EXPECT_EQ(wydm::ResolveLearnSkillIndex(1, 5120 + bit), -1);
-        EXPECT_EQ(wydm::ResolveLearnSkillIndex(2, 5120 + bit), -1);
-        EXPECT_EQ(wydm::ResolveLearnSkillIndex(3, 5120 + bit), -1);
+        for (int otherCls = 0; otherCls < 4; ++otherCls) {
+            EXPECT_EQ(wydm::ResolveLearnSkillIndex(otherCls, canonicalDetail), -1);
+            EXPECT_EQ(wydm::ResolveLearnSkillIndex(otherCls, 5120 + bit), -1);
+        }
         EXPECT_EQ(wydm::ResolveLearnSkillIndex(4, 5000 + bit), -1);
         EXPECT_EQ(wydm::ResolveLearnSkillIndex(0, 5000 + bit), bit);
     }
     EXPECT_EQ(wydm::ResolveLearnSkillIndex(4, 5096), -1);
     EXPECT_EQ(wydm::ResolveLearnSkillIndex(4, 5144), -1);
+    EXPECT_EQ(wydm::ResolveLearnSkillIndex(4, 5459), -1);
+    EXPECT_EQ(wydm::ResolveLearnSkillIndex(4, 5484), -1);
 
     auto wrAllBase = wydm::LearnedSkillSet::FromMobBitmasks(0x00FFFFFFu, 0u, 4);
     for (int sid = 120; sid < 144; ++sid) {
@@ -248,6 +254,22 @@ TEST_CASE(phase09_warrior_itemlist_binary_parity_and_equip_rules) {
         EXPECT_EQ(sItem.nPos, static_cast<short>(cItem.nPos));
         EXPECT_EQ(sItem.ReqLvl, cItem.nReqLvl);
         EXPECT_EQ(sItem.nUnique, cItem.nUnique);
+        EXPECT_EQ(FindStaticEffect(sItem, EF_CLASS), 0x10);
+        EXPECT_EQ(FindClientStaticEffect(cItem, EF_CLASS), 0x10);
+    }
+
+    // Verify all 24 Warrior skill-icon ItemList entries (5460..5483) in both 140B server and 164B client BINs
+    for (int bit = 0; bit < wydm::kWarriorSkillItemCount; ++bit) {
+        const int id = wydm::kWarriorSkillItemStart + bit;
+        const STRUCT_ITEMLIST sItem = readSrv(id);
+        const ClientItemListRecord cItem = readCli(id);
+
+        EXPECT_NE(std::strlen(sItem.Name), static_cast<size_t>(0));
+        EXPECT_EQ(std::string(sItem.Name), std::string(cItem.Name));
+        EXPECT_EQ(sItem.IndexMesh, static_cast<short>(-1));
+        EXPECT_EQ(cItem.nIndexMesh, static_cast<int16_t>(-1));
+        EXPECT_EQ(sItem.IndexTexture, static_cast<short>(wydm::kWarriorBaseSkillStart + bit));
+        EXPECT_EQ(cItem.nIndexTexture, static_cast<int16_t>(wydm::kWarriorBaseSkillStart + bit));
         EXPECT_EQ(FindStaticEffect(sItem, EF_CLASS), 0x10);
         EXPECT_EQ(FindClientStaticEffect(cItem, EF_CLASS), 0x10);
     }
