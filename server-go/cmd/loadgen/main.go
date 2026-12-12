@@ -29,29 +29,32 @@ import (
 // Client <-> GameServer 7.69 and WYD M opcodes verified against Servidor/Source/Code/Basedef.h
 // and Servidor/Source/Compat/layout_asserts.cpp.
 const (
-	opMessagePanel       uint16 = 0x0101 // 1  | FLAG_GAME2CLIENT
-	opCNFAccountLogin    uint16 = 0x010A // 10 | FLAG_GAME2CLIENT
-	opCreateCharacter    uint16 = 0x020F // 15 | FLAG_CLIENT2GAME
-	opCNFNewCharacter    uint16 = 0x0110 // 16 | FLAG_GAME2CLIENT
-	opCharacterLogin     uint16 = 0x0213 // 19 | FLAG_CLIENT2GAME
-	opCNFCharacterLogin  uint16 = 0x0114 // 20 | FLAG_GAME2CLIENT
-	opCharacterLoginFail uint16 = 0x0119 // 25 | FLAG_GAME2CLIENT
-	opNewCharacterFail   uint16 = 0x011A // 26 | FLAG_GAME2CLIENT
-	opAlreadyPlaying     uint16 = 0x011C // 28 | FLAG_GAME2CLIENT
-	opStillPlaying       uint16 = 0x011D // 29 | FLAG_GAME2CLIENT
+	opMessagePanel       uint16 = 0x0101 // 1   | FLAG_GAME2CLIENT
+	opCNFAccountLogin    uint16 = 0x010A // 10  | FLAG_GAME2CLIENT
+	opCreateCharacter    uint16 = 0x020F // 15  | FLAG_CLIENT2GAME
+	opCNFNewCharacter    uint16 = 0x0110 // 16  | FLAG_GAME2CLIENT
+	opCharacterLogin     uint16 = 0x0213 // 19  | FLAG_CLIENT2GAME
+	opCNFCharacterLogin  uint16 = 0x0114 // 20  | FLAG_GAME2CLIENT
+	opCharacterLoginFail uint16 = 0x0119 // 25  | FLAG_GAME2CLIENT
+	opNewCharacterFail   uint16 = 0x011A // 26  | FLAG_GAME2CLIENT
+	opAlreadyPlaying     uint16 = 0x011C // 28  | FLAG_GAME2CLIENT
+	opStillPlaying       uint16 = 0x011D // 29  | FLAG_GAME2CLIENT
+	opAction             uint16 = 0x036C // 108 | FLAG_GAME2CLIENT | FLAG_CLIENT2GAME
 
 	opSkillPresetSync uint16 = 0x4101 // WYD M Skill Preset Save/Switch
 	opSeasonProgress  uint16 = 0x4105 // WYD M Season Pass Progress Query
 	opRoyalArenaQueue uint16 = 0x4107 // WYD M Royal Arena Queue / Status
 	opAutoHuntConfig  uint16 = 0x4108 // WYD M Auto-Hunt Config
 
+	actionPacketSize    = 52
 	skillPresetSyncSize = 72
 	seasonProgressSize  = 40
 	royalArenaQueueSize = 32
 	autoHuntConfigSize  = 24
 
-	clientVersion769 int32  = 1059
-	skipCheckTick    uint32 = 0x0E0A1ACA
+	maxAccountPrefixLen        = 11 // %s%04d must fit in 15 chars + NUL (AccountNameLength = 16)
+	clientVersion769    int32  = 1059
+	skipCheckTick       uint32 = 0x0E0A1ACA
 )
 
 // Config controls multi-bot load generation and SLO gate thresholds.
@@ -81,6 +84,15 @@ type LatencyStats struct {
 	Max   float64 `json:"max"`
 }
 
+// StageSuccessRates captures per-stage success ratios in [0.0, 1.0].
+type StageSuccessRates struct {
+	Connect      float64 `json:"connect"`
+	Login        float64 `json:"login"`
+	CharCreate   float64 `json:"char_create"`
+	Move         float64 `json:"move"`
+	PresetSwitch float64 `json:"preset_switch"`
+}
+
 // SLOResult captures the SLO gate decision and any violated constraints.
 type SLOResult struct {
 	Passed       bool     `json:"passed"`
@@ -91,25 +103,35 @@ type SLOResult struct {
 
 // Report is the structured JSON load test summary emitted on completion.
 type Report struct {
-	Target             string           `json:"target"`
-	BotsRequested      int              `json:"bots_requested"`
-	DurationSec        float64          `json:"duration_sec"`
-	ElapsedSec         float64          `json:"elapsed_sec"`
-	BotsConnected      int              `json:"bots_connected"`
-	BotsLoggedIn       int              `json:"bots_logged_in"`
-	BotsTokenUnlocked  int              `json:"bots_token_unlocked"`
-	CharsCreated       int              `json:"chars_created"`
-	WarriorBotsCreated int              `json:"warrior_bots_created"`
-	BotsEnteredWorld   int              `json:"bots_entered_world"`
-	TotalRequests      int64            `json:"total_requests"`
-	SuccessRequests    int64            `json:"success_requests"`
-	ErrorCount         int64            `json:"error_count"`
-	ErrorRate          float64          `json:"error_rate"`
-	ThroughputRPS      float64          `json:"throughput_rps"`
-	LatencyMs          LatencyStats     `json:"latency_ms"`
-	OpcodeCounts       map[string]int64 `json:"opcode_counts"`
-	SLOGate            SLOResult        `json:"slo_gate"`
-	SampleErrors       []string         `json:"sample_errors,omitempty"`
+	Target                  string            `json:"target"`
+	BotsRequested           int               `json:"bots_requested"`
+	DurationSec             float64           `json:"duration_sec"`
+	ElapsedSec              float64           `json:"elapsed_sec"`
+	BotsConnected           int               `json:"bots_connected"`
+	BotsLoggedIn            int               `json:"bots_logged_in"`
+	BotsTokenUnlocked       int               `json:"bots_token_unlocked"`
+	CharCreateAttempted     int               `json:"char_create_attempted"`
+	CharsCreated            int               `json:"chars_created"`
+	WarriorBotsCreated      int               `json:"warrior_bots_created"`
+	BotsEnteredWorld        int               `json:"bots_entered_world"`
+	BotsDisconnectedEarly   int               `json:"bots_disconnected_early"`
+	MovesAttempted          int64             `json:"moves_attempted"`
+	MovesSucceeded          int64             `json:"moves_succeeded"`
+	PresetSwitchesAttempted int64             `json:"preset_switches_attempted"`
+	PresetSwitchesSucceeded int64             `json:"preset_switches_succeeded"`
+	StageSuccessRates       StageSuccessRates `json:"stage_success_rates"`
+	TotalRequests           int64             `json:"total_requests"`
+	SuccessRequests         int64             `json:"success_requests"`
+	ErrorCount              int64             `json:"error_count"`
+	ErrorRate               float64           `json:"error_rate"`
+	ThroughputRPS           float64           `json:"throughput_rps"`
+	LatencyMs               LatencyStats      `json:"latency_ms"`
+	OpcodeCounts            map[string]int64  `json:"opcode_counts"`
+	SLOGate                 SLOResult         `json:"slo_gate"`
+	SampleErrors            []string          `json:"sample_errors,omitempty"`
+
+	// Unexported exact p99 for unrounded SLO comparison.
+	rawP99Ms float64
 }
 
 // CheckEnvGuard refuses execution when OPENWYD_ENV is set to production.
@@ -122,9 +144,14 @@ func CheckEnvGuard(env string) error {
 
 // ComputeLatencyStats computes nearest-rank min/mean/p50/p95/p99/max over millisecond samples.
 func ComputeLatencyStats(samples []float64) LatencyStats {
+	st, _ := computeLatencyStatsExact(samples)
+	return st
+}
+
+func computeLatencyStatsExact(samples []float64) (LatencyStats, float64) {
 	n := len(samples)
 	if n == 0 {
-		return LatencyStats{}
+		return LatencyStats{}, 0
 	}
 	sorted := make([]float64, n)
 	copy(sorted, samples)
@@ -135,7 +162,7 @@ func ComputeLatencyStats(samples []float64) LatencyStats {
 		sum += v
 	}
 
-	pct := func(p float64) float64 {
+	rawPct := func(p float64) float64 {
 		idx := int(math.Ceil(p*float64(n))) - 1
 		if idx < 0 {
 			idx = 0
@@ -143,22 +170,27 @@ func ComputeLatencyStats(samples []float64) LatencyStats {
 		if idx >= n {
 			idx = n - 1
 		}
-		return round3(sorted[idx])
+		return sorted[idx]
 	}
 
+	rawP99 := rawPct(0.99)
 	return LatencyStats{
 		Count: n,
 		Min:   round3(sorted[0]),
 		Mean:  round3(sum / float64(n)),
-		P50:   pct(0.50),
-		P95:   pct(0.95),
-		P99:   pct(0.99),
+		P50:   round3(rawPct(0.50)),
+		P95:   round3(rawPct(0.95)),
+		P99:   round3(rawP99),
 		Max:   round3(sorted[n-1]),
-	}
+	}, rawP99
 }
 
 func round3(v float64) float64 {
 	return math.Round(v*1000) / 1000
+}
+
+func round6(v float64) float64 {
+	return math.Round(v*1e6) / 1e6
 }
 
 // EvaluateSLO checks all hard SLO gates and returns an error if any gate fails.
@@ -178,11 +210,38 @@ func sloViolations(rep Report, maxP99Ms, maxErrorRate float64) []string {
 	if rep.TotalRequests == 0 {
 		v = append(v, "total_requests == 0")
 	}
-	if rep.ErrorRate > maxErrorRate {
-		v = append(v, fmt.Sprintf("error_rate %.6f > max %.6f", rep.ErrorRate, maxErrorRate))
+
+	errRate := rep.ErrorRate
+	if rep.TotalRequests > 0 {
+		errRate = float64(rep.ErrorCount) / float64(rep.TotalRequests)
 	}
-	if rep.LatencyMs.P99 > maxP99Ms {
-		v = append(v, fmt.Sprintf("p99_ms %.3f > max %.3f", rep.LatencyMs.P99, maxP99Ms))
+	if errRate > maxErrorRate {
+		v = append(v, fmt.Sprintf("error_rate %.6f > max %.6f", errRate, maxErrorRate))
+	}
+
+	if rep.BotsRequested > 0 {
+		failedEnter := rep.BotsRequested - rep.BotsEnteredWorld
+		if failedEnter < 0 {
+			failedEnter = 0
+		}
+		lifecycleFailRate := float64(failedEnter) / float64(rep.BotsRequested)
+		if lifecycleFailRate > maxErrorRate {
+			v = append(v, fmt.Sprintf("bot_lifecycle_failure_rate %.6f > max %.6f (%d/%d failed)",
+				lifecycleFailRate, maxErrorRate, failedEnter, rep.BotsRequested))
+		}
+		disconnectRate := float64(rep.BotsDisconnectedEarly) / float64(rep.BotsRequested)
+		if disconnectRate > maxErrorRate {
+			v = append(v, fmt.Sprintf("bot_early_disconnect_rate %.6f > max %.6f (%d/%d disconnected)",
+				disconnectRate, maxErrorRate, rep.BotsDisconnectedEarly, rep.BotsRequested))
+		}
+	}
+
+	p99 := rep.LatencyMs.P99
+	if rep.rawP99Ms > 0 {
+		p99 = rep.rawP99Ms
+	}
+	if p99 > maxP99Ms {
+		v = append(v, fmt.Sprintf("p99_ms %.3f > max %.3f", p99, maxP99Ms))
 	}
 	return v
 }
@@ -190,12 +249,14 @@ func sloViolations(rep Report, maxP99Ms, maxErrorRate float64) []string {
 // botConn bridges either WebSocket binary frames (ws://) or raw TCP (tcp://)
 // into a continuous byte stream compatible with protocol.StreamReader.
 type botConn struct {
-	ws      *gateway.WSConn
-	tcp     net.Conn
-	readBuf bytes.Buffer
-	sr      *protocol.StreamReader
-	keyIdx  byte
-	tickSeq uint32
+	ws         *gateway.WSConn
+	tcp        net.Conn
+	readBuf    bytes.Buffer
+	sr         *protocol.StreamReader
+	keyIdx     byte
+	tickSeq    uint32
+	serverTick uint32
+	closed     atomic.Bool
 }
 
 func dialTarget(ctx context.Context, target string, timeout time.Duration) (*botConn, error) {
@@ -273,11 +334,31 @@ func (c *botConn) SetWriteDeadline(t time.Time) error {
 	return c.ws.SetWriteDeadline(t)
 }
 
-func (c *botConn) Close() error {
+// CloseImmediate tears down the underlying socket without sending a WS Close frame,
+// ensuring forced context cancellation never blocks on a congested write buffer.
+func (c *botConn) CloseImmediate() error {
+	if !c.closed.CompareAndSwap(false, true) {
+		return nil
+	}
 	if c.tcp != nil {
 		return c.tcp.Close()
 	}
 	if c.ws != nil {
+		return c.ws.Close()
+	}
+	return nil
+}
+
+// Close performs a bounded graceful close (max 100ms write deadline for WS Close frame).
+func (c *botConn) Close() error {
+	if !c.closed.CompareAndSwap(false, true) {
+		return nil
+	}
+	if c.tcp != nil {
+		return c.tcp.Close()
+	}
+	if c.ws != nil {
+		_ = c.ws.SetWriteDeadline(time.Now().Add(100 * time.Millisecond))
 		_ = c.ws.WriteClose()
 		return c.ws.Close()
 	}
@@ -296,6 +377,12 @@ func (c *botConn) nextTick() uint32 {
 		c.tickSeq++
 	}
 	return c.tickSeq
+}
+
+func (c *botConn) observeServerTick(tick uint32) {
+	if tick != 0 && tick != skipCheckTick {
+		c.serverTick = tick
+	}
 }
 
 func (c *botConn) sendInitAndPacket(plain []byte, timeout time.Duration) error {
@@ -335,6 +422,7 @@ func (c *botConn) readPacket(timeout time.Duration) ([]byte, protocol.Header, er
 	if err != nil {
 		return nil, protocol.Header{}, err
 	}
+	c.observeServerTick(hdr.ClientTick)
 	return raw, hdr, nil
 }
 
@@ -374,6 +462,24 @@ func encodeCharacterLogin(clientID uint16, tick uint32, slot int32) []byte {
 		ClientTick: tick,
 	})
 	binary.LittleEndian.PutUint32(buf[12:16], uint32(slot))
+	return buf
+}
+
+func encodeAction(clientID uint16, tick uint32, posX, posY, targetX, targetY int16, route string) []byte {
+	buf := make([]byte, actionPacketSize)
+	_ = protocol.EncodeHeader(buf, protocol.Header{
+		Size:       actionPacketSize,
+		Type:       opAction,
+		ID:         clientID,
+		ClientTick: tick,
+	})
+	binary.LittleEndian.PutUint16(buf[12:14], uint16(posX))
+	binary.LittleEndian.PutUint16(buf[14:16], uint16(posY))
+	binary.LittleEndian.PutUint32(buf[16:20], 0) // Effect: 0 = walking
+	binary.LittleEndian.PutUint32(buf[20:24], 1) // Speed: 1 (always <= AttackRun & 0xF)
+	protocol.EncodeWin1252CStringNULSafe(buf[24:48], route)
+	binary.LittleEndian.PutUint16(buf[48:50], uint16(targetX))
+	binary.LittleEndian.PutUint16(buf[50:52], uint16(targetY))
 	return buf
 }
 
@@ -436,6 +542,34 @@ func encodeAutoHuntConfig(clientID uint16, tick uint32) []byte {
 	return buf
 }
 
+func validateSteadyResponse(opcode uint16, raw []byte) error {
+	switch opcode {
+	case opSeasonProgress:
+		if len(raw) < seasonProgressSize {
+			return fmt.Errorf("short 0x4105 reply: got %d, want >= %d", len(raw), seasonProgressSize)
+		}
+	case opRoyalArenaQueue:
+		if len(raw) < royalArenaQueueSize {
+			return fmt.Errorf("short 0x4107 reply: got %d, want >= %d", len(raw), royalArenaQueueSize)
+		}
+		if rc := raw[15]; rc != 0 {
+			return fmt.Errorf("0x4107 rejected: result_code=%d", rc)
+		}
+	case opAutoHuntConfig:
+		if len(raw) < autoHuntConfigSize {
+			return fmt.Errorf("short 0x4108 reply: got %d, want >= %d", len(raw), autoHuntConfigSize)
+		}
+		if rc := raw[21]; rc > 1 {
+			return fmt.Errorf("0x4108 rejected: result_code=%d", rc)
+		}
+	case opAction:
+		if len(raw) < actionPacketSize {
+			return fmt.Errorf("short 0x036c reply: got %d, want >= %d", len(raw), actionPacketSize)
+		}
+	}
+	return nil
+}
+
 func makeCharName(prefix string, botIdx int, mobClass int32) string {
 	var clean strings.Builder
 	for _, r := range strings.ToUpper(prefix) {
@@ -454,15 +588,21 @@ func makeCharName(prefix string, botIdx int, mobClass int32) string {
 }
 
 type metricsCollector struct {
-	connected      atomic.Int64
-	loggedIn       atomic.Int64
-	tokenUnlocked  atomic.Int64
-	charsCreated   atomic.Int64
-	warriorsCreate atomic.Int64
-	enteredWorld   atomic.Int64
-	totalRequests  atomic.Int64
-	successReqs    atomic.Int64
-	errorCount     atomic.Int64
+	connected         atomic.Int64
+	loggedIn          atomic.Int64
+	tokenUnlocked     atomic.Int64
+	charCreateAttempt atomic.Int64
+	charsCreated      atomic.Int64
+	warriorsCreate    atomic.Int64
+	enteredWorld      atomic.Int64
+	disconnectedEarly atomic.Int64
+	movesAttempted    atomic.Int64
+	movesSucceeded    atomic.Int64
+	presetsAttempted  atomic.Int64
+	presetsSucceeded  atomic.Int64
+	totalRequests     atomic.Int64
+	successReqs       atomic.Int64
+	errorCount        atomic.Int64
 
 	mu           sync.Mutex
 	latenciesMs  []float64
@@ -506,6 +646,7 @@ func (m *metricsCollector) recordError(err error) {
 }
 
 func (m *metricsCollector) recordSetupError(err error) {
+	m.totalRequests.Add(1)
 	m.errorCount.Add(1)
 	if err == nil {
 		return
@@ -517,7 +658,14 @@ func (m *metricsCollector) recordSetupError(err error) {
 	m.mu.Unlock()
 }
 
-func waitForOpcode(ctx context.Context, conn *botConn, timeout time.Duration, want uint16, failOps map[uint16]string) ([]byte, protocol.Header, error) {
+func waitForOpcode(
+	ctx context.Context,
+	conn *botConn,
+	timeout time.Duration,
+	want uint16,
+	failOps map[uint16]string,
+	onSidePacket func(raw []byte, hdr protocol.Header) error,
+) ([]byte, protocol.Header, error) {
 	deadline := time.Now().Add(timeout)
 	var lastNotice string
 	for {
@@ -549,6 +697,11 @@ func waitForOpcode(ctx context.Context, conn *botConn, timeout time.Duration, wa
 		if label, isFail := failOps[hdr.Type]; isFail {
 			return raw, hdr, fmt.Errorf("%s (0x%04x)", label, hdr.Type)
 		}
+		if onSidePacket != nil {
+			if err := onSidePacket(raw, hdr); err != nil {
+				return raw, hdr, err
+			}
+		}
 		// Ignore unrelated broadcasts/welcome notices/world sync packets while waiting for want.
 	}
 }
@@ -577,7 +730,7 @@ func runBot(ctx context.Context, cfg Config, botIdx int, m *metricsCollector) {
 	defer conn.Close()
 
 	stopCloser := context.AfterFunc(ctx, func() {
-		_ = conn.Close()
+		_ = conn.CloseImmediate()
 	})
 	defer stopCloser()
 
@@ -608,7 +761,7 @@ func runBot(ctx context.Context, cfg Config, botIdx int, m *metricsCollector) {
 	loginResp, _, err := waitForOpcode(ctx, conn, cfg.Timeout, opCNFAccountLogin, map[uint16]string{
 		opAlreadyPlaying: "account already playing",
 		opStillPlaying:   "account still playing",
-	})
+	}, nil)
 	if err != nil {
 		if ctx.Err() == nil {
 			m.recordSetupError(fmt.Errorf("bot %d login(%s): %w", botIdx, accountName, err))
@@ -635,7 +788,7 @@ func runBot(ctx context.Context, cfg Config, botIdx int, m *metricsCollector) {
 		}
 		_, hdr, err := waitForOpcode(ctx, conn, cfg.Timeout, protocol.OpAccountSecure, map[uint16]string{
 			protocol.OpAccountSecureFail: "numeric token rejected",
-		})
+		}, nil)
 		if err == nil {
 			unlocked = true
 			break
@@ -656,6 +809,7 @@ func runBot(ctx context.Context, cfg Config, botIdx int, m *metricsCollector) {
 
 	// Create character in slot 0 if empty, rotating classes 0..4 (including Warrior = 4).
 	if strings.TrimSpace(selChar.MobName[0]) == "" {
+		m.charCreateAttempt.Add(1)
 		mobClass := int32(botIdx % 5)
 		charName := makeCharName(cfg.AccountPrefix, botIdx, mobClass)
 		createPkt := encodeCreateCharacter(0, conn.nextTick(), 0, charName, mobClass)
@@ -667,7 +821,7 @@ func runBot(ctx context.Context, cfg Config, botIdx int, m *metricsCollector) {
 		}
 		_, _, err := waitForOpcode(ctx, conn, cfg.Timeout, opCNFNewCharacter, map[uint16]string{
 			opNewCharacterFail: "create character failed",
-		})
+		}, nil)
 		if err != nil {
 			if ctx.Err() == nil {
 				m.recordSetupError(fmt.Errorf("bot %d create char(%s, class=%d): %w", botIdx, charName, mobClass, err))
@@ -690,7 +844,7 @@ func runBot(ctx context.Context, cfg Config, botIdx int, m *metricsCollector) {
 	}
 	worldResp, _, err := waitForOpcode(ctx, conn, cfg.Timeout, opCNFCharacterLogin, map[uint16]string{
 		opCharacterLoginFail: "character login failed",
-	})
+	}, nil)
 	if err != nil {
 		if ctx.Err() == nil {
 			m.recordSetupError(fmt.Errorf("bot %d enter world: %w", botIdx, err))
@@ -701,6 +855,15 @@ func runBot(ctx context.Context, cfg Config, botIdx int, m *metricsCollector) {
 		m.recordSetupError(fmt.Errorf("bot %d short 0x0114 response (%d bytes)", botIdx, len(worldResp)))
 		return
 	}
+	spawnX := int16(binary.LittleEndian.Uint16(worldResp[12:14]))
+	spawnY := int16(binary.LittleEndian.Uint16(worldResp[14:16]))
+	if spawnX <= 1 || spawnX >= 4094 {
+		spawnX = 2100
+	}
+	if spawnY <= 1 || spawnY >= 4094 {
+		spawnY = 2100
+	}
+	curX, curY := spawnX, spawnY
 	clientID := binary.LittleEndian.Uint16(worldResp[1058:1060])
 	m.enteredWorld.Add(1)
 
@@ -718,15 +881,25 @@ func runBot(ctx context.Context, cfg Config, botIdx int, m *metricsCollector) {
 		}
 	}
 
-	// Steady-state encrypted WYD M round-trip loop.
+	var (
+		lastMoveTick uint32
+		moveDirRight = true
+	)
+
+	// Steady-state encrypted 7.69 movement + WYD M round-trip loop.
 	for iter := 0; ctx.Err() == nil; iter++ {
 		var (
-			opLabel string
-			wantOp  uint16
-			sendFn  func() error
+			opLabel        string
+			wantOp         uint16
+			sendFn         func() error
+			onSide         func(raw []byte, hdr protocol.Header) error
+			isMoveStep     bool
+			isPresetStep   bool
+			plannedTargetX int16
+			plannedTargetY int16
 		)
 
-		switch iter % 4 {
+		switch iter % 5 {
 		case 0:
 			opLabel = "0x4105"
 			wantOp = opSeasonProgress
@@ -739,8 +912,9 @@ func runBot(ctx context.Context, cfg Config, botIdx int, m *metricsCollector) {
 			// server processing round-trip without timing out.
 			opLabel = "0x4101"
 			wantOp = opSeasonProgress
-			action := byte((iter / 4) % 2)
-			presetIdx := byte((iter / 4) % 3)
+			isPresetStep = true
+			action := byte((iter / 5) % 2)
+			presetIdx := byte((iter / 5) % 3)
 			sendFn = func() error {
 				if err := conn.sendPacket(encodeSkillPresetSync(clientID, conn.nextTick(), action, presetIdx, "LoadPreset"), cfg.Timeout); err != nil {
 					return err
@@ -748,12 +922,55 @@ func runBot(ctx context.Context, cfg Config, botIdx int, m *metricsCollector) {
 				return conn.sendPacket(encodeSeasonProgress(clientID, conn.nextTick()), cfg.Timeout)
 			}
 		case 2:
+			// Short 1-tile walkable step oscillating between spawnX and spawnX+1.
+			// Synchronize ClientTick with server CurrentTime so TMSrv _MSG_Action anti-cheat accepts every step.
+			opLabel = "0x036C"
+			wantOp = opSeasonProgress
+			isMoveStep = true
+			route := "6" // +X step
+			plannedTargetX = spawnX + 1
+			if !moveDirRight {
+				route = "4" // -X step back to spawn
+				plannedTargetX = spawnX
+			}
+			plannedTargetY = spawnY
+			moveTick := conn.serverTick
+			if moveTick == 0 {
+				moveTick = conn.nextTick()
+			}
+			if lastMoveTick != 0 && moveTick < lastMoveTick+1000 {
+				moveTick = lastMoveTick + 1000
+			}
+			if moveTick == skipCheckTick {
+				moveTick++
+			}
+			lastMoveTick = moveTick
+
+			fromX, fromY := curX, curY
+			toX, toY := plannedTargetX, plannedTargetY
+			onSide = func(raw []byte, hdr protocol.Header) error {
+				if hdr.Type == opAction && hdr.ID == clientID {
+					if err := validateSteadyResponse(opAction, raw); err != nil {
+						return err
+					}
+					curX = int16(binary.LittleEndian.Uint16(raw[48:50]))
+					curY = int16(binary.LittleEndian.Uint16(raw[50:52]))
+				}
+				return nil
+			}
+			sendFn = func() error {
+				if err := conn.sendPacket(encodeAction(clientID, moveTick, fromX, fromY, toX, toY, route), cfg.Timeout); err != nil {
+					return err
+				}
+				return conn.sendPacket(encodeSeasonProgress(clientID, conn.nextTick()), cfg.Timeout)
+			}
+		case 3:
 			opLabel = "0x4107"
 			wantOp = opRoyalArenaQueue
 			sendFn = func() error {
 				return conn.sendPacket(encodeRoyalArenaQuery(clientID, conn.nextTick()), cfg.Timeout)
 			}
-		case 3:
+		case 4:
 			opLabel = "0x4108"
 			wantOp = opAutoHuntConfig
 			sendFn = func() error {
@@ -761,26 +978,47 @@ func runBot(ctx context.Context, cfg Config, botIdx int, m *metricsCollector) {
 			}
 		}
 
+		if isMoveStep {
+			m.movesAttempted.Add(1)
+		}
+		if isPresetStep {
+			m.presetsAttempted.Add(1)
+		}
+
 		start := time.Now()
 		if err := sendFn(); err != nil {
 			if ctx.Err() != nil {
 				return
 			}
+			m.disconnectedEarly.Add(1)
 			m.recordError(fmt.Errorf("bot %d send %s: %w", botIdx, opLabel, err))
 			return
 		}
-		_, _, err := waitForOpcode(ctx, conn, cfg.Timeout, wantOp, nil)
+		respRaw, _, err := waitForOpcode(ctx, conn, cfg.Timeout, wantOp, nil, onSide)
 		if err != nil {
 			if ctx.Err() != nil {
 				return
 			}
+			m.disconnectedEarly.Add(1)
 			m.recordError(fmt.Errorf("bot %d recv %s: %w", botIdx, opLabel, err))
+			return
+		}
+		if err := validateSteadyResponse(wantOp, respRaw); err != nil {
+			m.disconnectedEarly.Add(1)
+			m.recordError(fmt.Errorf("bot %d validate %s: %w", botIdx, opLabel, err))
 			return
 		}
 		elapsed := time.Since(start)
 		m.recordSuccess(opLabel, elapsed)
-		if opLabel == "0x4101" {
+		if isPresetStep {
+			m.presetsSucceeded.Add(1)
 			m.recordOpcodeOnly("0x4105")
+		}
+		if isMoveStep {
+			m.movesSucceeded.Add(1)
+			m.recordOpcodeOnly("0x4105")
+			curX, curY = plannedTargetX, plannedTargetY
+			moveDirRight = !moveDirRight
 		}
 
 		if cfg.Interval > 0 {
@@ -795,8 +1033,18 @@ func runBot(ctx context.Context, cfg Config, botIdx int, m *metricsCollector) {
 	}
 }
 
+func safeRatio(num, den int64) float64 {
+	if den <= 0 {
+		return 0
+	}
+	return round6(float64(num) / float64(den))
+}
+
 // Run executes the multi-bot load test against cfg.Target and returns the structured report.
 func Run(ctx context.Context, cfg Config) (Report, error) {
+	if err := CheckEnvGuard(os.Getenv("OPENWYD_ENV")); err != nil {
+		return Report{}, err
+	}
 	if cfg.Bots <= 0 {
 		return Report{}, errors.New("bots must be > 0")
 	}
@@ -808,6 +1056,10 @@ func Run(ctx context.Context, cfg Config) (Report, error) {
 	}
 	if cfg.AccountPrefix == "" {
 		cfg.AccountPrefix = "demolgb"
+	}
+	if len(cfg.AccountPrefix) > maxAccountPrefixLen {
+		return Report{}, fmt.Errorf("account-prefix %q exceeds max length %d (must leave room for 4-digit bot id + NUL in 16-byte account name)",
+			cfg.AccountPrefix, maxAccountPrefixLen)
 	}
 	if cfg.Password == "" {
 		cfg.Password = "loadtest1"
@@ -850,34 +1102,66 @@ func Run(ctx context.Context, cfg Config) (Report, error) {
 	sampleErrs := append([]string(nil), collector.sampleErrors...)
 	collector.mu.Unlock()
 
+	connected := collector.connected.Load()
+	loggedIn := collector.loggedIn.Load()
+	charAttempted := collector.charCreateAttempt.Load()
+	charsCreated := collector.charsCreated.Load()
+	enteredWorld := collector.enteredWorld.Load()
+	disconnectedEarly := collector.disconnectedEarly.Load()
+	movesAttempted := collector.movesAttempted.Load()
+	movesSucceeded := collector.movesSucceeded.Load()
+	presetsAttempted := collector.presetsAttempted.Load()
+	presetsSucceeded := collector.presetsSucceeded.Load()
 	totalReqs := collector.totalRequests.Load()
 	successReqs := collector.successReqs.Load()
 	errCount := collector.errorCount.Load()
 
 	var errRate float64
-	if denom := successReqs + errCount; denom > 0 {
-		errRate = float64(errCount) / float64(denom)
+	if totalReqs > 0 {
+		errRate = float64(errCount) / float64(totalReqs)
 	}
 
+	charCreateRate := safeRatio(charsCreated, charAttempted)
+	if charAttempted == 0 && enteredWorld > 0 {
+		// All bots reused pre-existing slot-0 characters with zero creation failures.
+		charCreateRate = 1.0
+	}
+
+	latStats, rawP99 := computeLatencyStatsExact(latCopy)
+
 	rep := Report{
-		Target:             cfg.Target,
-		BotsRequested:      cfg.Bots,
-		DurationSec:        round3(cfg.Duration.Seconds()),
-		ElapsedSec:         round3(elapsedSec),
-		BotsConnected:      int(collector.connected.Load()),
-		BotsLoggedIn:       int(collector.loggedIn.Load()),
-		BotsTokenUnlocked:  int(collector.tokenUnlocked.Load()),
-		CharsCreated:       int(collector.charsCreated.Load()),
-		WarriorBotsCreated: int(collector.warriorsCreate.Load()),
-		BotsEnteredWorld:   int(collector.enteredWorld.Load()),
-		TotalRequests:      totalReqs,
-		SuccessRequests:    successReqs,
-		ErrorCount:         errCount,
-		ErrorRate:          math.Round(errRate*1e6) / 1e6,
-		ThroughputRPS:      round3(float64(successReqs) / elapsedSec),
-		LatencyMs:          ComputeLatencyStats(latCopy),
-		OpcodeCounts:       opCounts,
-		SampleErrors:       sampleErrs,
+		Target:                  cfg.Target,
+		BotsRequested:           cfg.Bots,
+		DurationSec:             round3(cfg.Duration.Seconds()),
+		ElapsedSec:              round3(elapsedSec),
+		BotsConnected:           int(connected),
+		BotsLoggedIn:            int(loggedIn),
+		BotsTokenUnlocked:       int(collector.tokenUnlocked.Load()),
+		CharCreateAttempted:     int(charAttempted),
+		CharsCreated:            int(charsCreated),
+		WarriorBotsCreated:      int(collector.warriorsCreate.Load()),
+		BotsEnteredWorld:        int(enteredWorld),
+		BotsDisconnectedEarly:   int(disconnectedEarly),
+		MovesAttempted:          movesAttempted,
+		MovesSucceeded:          movesSucceeded,
+		PresetSwitchesAttempted: presetsAttempted,
+		PresetSwitchesSucceeded: presetsSucceeded,
+		StageSuccessRates: StageSuccessRates{
+			Connect:      safeRatio(connected, int64(cfg.Bots)),
+			Login:        safeRatio(loggedIn, connected),
+			CharCreate:   charCreateRate,
+			Move:         safeRatio(movesSucceeded, movesAttempted),
+			PresetSwitch: safeRatio(presetsSucceeded, presetsAttempted),
+		},
+		TotalRequests:   totalReqs,
+		SuccessRequests: successReqs,
+		ErrorCount:      errCount,
+		ErrorRate:       round6(errRate),
+		ThroughputRPS:   round3(float64(successReqs) / elapsedSec),
+		LatencyMs:       latStats,
+		OpcodeCounts:    opCounts,
+		SampleErrors:    sampleErrs,
+		rawP99Ms:        rawP99,
 	}
 
 	violations := sloViolations(rep, cfg.MaxP99Ms, cfg.MaxErrorRate)
@@ -912,7 +1196,7 @@ func main() {
 	flag.DurationVar(&cfg.Timeout, "timeout", 10*time.Second, "Per-request network read/write timeout")
 	flag.Float64Var(&cfg.MaxP99Ms, "max-p99-ms", 250.0, "Maximum allowed p99 latency in milliseconds")
 	flag.Float64Var(&cfg.MaxErrorRate, "max-error-rate", 0.005, "Maximum allowed error rate (0.005 = 0.5%)")
-	flag.StringVar(&cfg.AccountPrefix, "account-prefix", "demolgb", "Account username prefix (default demolgb for public-demo auto-provisioning)")
+	flag.StringVar(&cfg.AccountPrefix, "account-prefix", "demolgb", "Account username prefix (<= 11 chars; default demolgb for public-demo auto-provisioning)")
 	flag.StringVar(&cfg.Password, "password", "loadtest1", "Bot account password")
 	flag.StringVar(&cfg.NumericToken, "numeric-token", "123456", "6-digit numeric token for 0xFDE unlock")
 	flag.StringVar(&cfg.ReportOut, "report-out", "", "Optional file path to write JSON report")
