@@ -55,12 +55,10 @@ function resolveInitialLocale(explicitLocale) {
     if (qLang) return normalizeLocale(qLang);
     const saved = globalThis.window?.localStorage?.getItem(LOCALE_STORAGE_KEY);
     if (saved) return normalizeLocale(saved);
-    const navLang = globalThis.navigator?.language;
-    if (navLang) return normalizeLocale(navLang);
   } catch {
-    // Fallback to English if storage/location is unavailable.
+    // Fallback to Simplified Chinese if storage/location is unavailable.
   }
-  return "en";
+  return "zh";
 }
 
 export function mountWydMPanels({

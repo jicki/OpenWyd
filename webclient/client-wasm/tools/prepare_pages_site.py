@@ -21,11 +21,11 @@ STATIC_RUNTIME_FILES = (
 LOADING_ART_NAME = "openwyd_loading.png"
 
 INDEX_HTML = """<!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>OpenWyd</title>
+  <title>OpenWyd — WYD M 中文版</title>
   <script>
     (() => {
       const resolutionKey = 'openwyd.displayResolution.v1';
@@ -85,7 +85,7 @@ INDEX_HTML = """<!doctype html>
   </noscript>
 </head>
 <body>
-  <p>Opening OpenWyd...</p>
+  <p>正在进入 OpenWyd...</p>
 </body>
 </html>
 """

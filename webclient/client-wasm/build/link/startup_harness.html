@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="preload" as="image" href="./openwyd_loading.png" fetchpriority="high" />
   <link rel="icon" href="data:," />
-  <title>WYD TMProject WASM Startup Harness</title>
+  <title>OpenWyd — WYD M 中文版</title>
   <style>
     :root {
       --panel-bg: #141414;
@@ -364,31 +364,31 @@
   </style>
 </head>
 <body>
-  <details id="display-controls" class="display-controls" aria-label="Opções de exibição">
-    <summary>Exibição &#9881;</summary>
+  <details id="display-controls" class="display-controls" aria-label="显示设置">
+    <summary>显示设置 &#9881;</summary>
     <div class="display-settings">
-      <label>Modo
+      <label>显示模式
         <select id="display-mode">
-          <option value="optimized">Otimizado</option>
-          <option value="legacy">Legado</option>
+          <option value="optimized">高清优化</option>
+          <option value="legacy">经典 800×600</option>
         </select>
       </label>
       <div id="optimized-display-settings" class="display-section">
-        <label>Qualidade
+        <label>画质
           <select id="optimized-quality">
-            <option value="auto">Automática</option>
-            <option value="performance">Desempenho</option>
-            <option value="quality">Qualidade</option>
-            <option value="maximum">Máxima</option>
+            <option value="auto">自动</option>
+            <option value="performance">性能优先</option>
+            <option value="quality">均衡</option>
+            <option value="maximum">高清</option>
           </select>
         </label>
-        <label>Interface
+        <label>界面缩放
           <input id="optimized-ui-scale" type="range" min="80" max="100" step="5" value="100" />
           <span id="optimized-ui-scale-value">100%</span>
         </label>
-        <label>FPS
+        <label>帧率
           <select id="optimized-fps">
-            <option value="auto">Automático</option>
+            <option value="auto">自动</option>
             <option value="60">60</option>
             <option value="75">75</option>
             <option value="120">120</option>
@@ -398,7 +398,7 @@
         <div id="optimized-metrics" aria-live="polite"></div>
       </div>
       <div id="legacy-display-settings" class="display-section">
-        <label>Resolução
+        <label>分辨率
           <select id="display-resolution">
             <option value="640x480">640×480</option>
             <option value="800x600">800×600</option>
@@ -407,14 +407,14 @@
             <option value="1600x1200">1600×1200</option>
           </select>
         </label>
-        <label>Exibição
+        <label>画面适配
           <select id="display-fit">
-            <option value="actual">Tamanho original</option>
-            <option value="contain">Ampliar mantendo proporção</option>
+            <option value="actual">原始尺寸</option>
+            <option value="contain">等比缩放适配</option>
           </select>
         </label>
       </div>
-      <button id="fullscreen-btn" type="button">Tela cheia</button>
+      <button id="fullscreen-btn" type="button">全屏</button>
     </div>
   </details>
   <div class="layout">
@@ -469,15 +469,15 @@
         autocorrect="off" spellcheck="false" tabindex="-1"></textarea>
       <div id="loading-overlay" class="loading-overlay" role="status" aria-live="polite">
         <div class="loading-panel">
-          <div id="loading-message" class="loading-message">Preparando o mundo de OpenWyd...</div>
+          <div id="loading-message" class="loading-message">正在准备初始场景...</div>
           <div id="loading-progress" class="loading-progress" role="progressbar"
-            aria-label="Carregamento" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            aria-label="加载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
             <span id="loading-progress-fill" class="loading-progress-fill"></span>
           </div>
-          <div id="loading-detail" class="loading-detail">Verificando arquivos salvos...</div>
+          <div id="loading-detail" class="loading-detail">正在检查本地缓存资源...</div>
           <div id="loading-actions" class="loading-actions">
-            <button id="loading-retry-btn" type="button">Tentar novamente</button>
-            <button id="loading-reload-btn" type="button">Recarregar</button>
+            <button id="loading-retry-btn" type="button">重试</button>
+            <button id="loading-reload-btn" type="button">刷新页面</button>
           </div>
         </div>
       </div>
@@ -520,6 +520,15 @@
     const debugAccountInput = document.getElementById('debug-account');
     const debugPasswordInput = document.getElementById('debug-password');
     const dummyLoginBtn = document.getElementById('dummy-login-btn');
+    const isInsideOverlayUi = (target) =>
+      Boolean(target && typeof target.closest === 'function' && target.closest('#openwyd-mobile-hud, #openwyd-wydm-panels'));
+    const canFocusCanvas = () =>
+      !document.body.classList.contains('wydm-panel-open') && !isInsideOverlayUi(document.activeElement);
+    const focusCanvasSafely = () => {
+      if (canFocusCanvas()) {
+        canvasEl.focus({ preventScroll: true });
+      }
+    };
     const MAX_LOG_LINES = 800;
     let lineCount = 0;
     let autoTickRunning = false;
@@ -582,7 +591,7 @@
         return;
       }
       if (tieredState.activeError) {
-        pill.textContent = `Asset streaming error: ${tieredState.activeError}`;
+        pill.textContent = `资源加载异常：${tieredState.activeError}`;
         pill.classList.add('is-visible');
         return;
       }
@@ -590,7 +599,7 @@
         const pct = tieredState.tier1Bytes > 0
           ? Math.min(99, Math.round((tieredState.tier1LoadedBytes * 100) / tieredState.tier1Bytes))
           : 0;
-        pill.textContent = `Streaming Armia assets (Tier 1)... ${pct}%`;
+        pill.textContent = `正在流式加载阿米亚场景资源 (Tier 1)... ${pct}%`;
         pill.classList.add('is-visible');
         return;
       }
@@ -598,7 +607,7 @@
         const pct = tieredState.tier2Bytes > 0
           ? Math.min(99, Math.round((tieredState.tier2LoadedBytes * 100) / tieredState.tier2Bytes))
           : 0;
-        pill.textContent = `Preloading world assets (Tier 2)... ${pct}%`;
+        pill.textContent = `正在后台预加载世界资源 (Tier 2)... ${pct}%`;
         pill.classList.add('is-visible');
         return;
       }
@@ -669,10 +678,10 @@
           : 5;
         loadingPercent = 0;
         setLoadingProgress(Math.max(5, pct));
-        loadingMessageEl.textContent = 'Carregando cenário de Armia (Tier 1)...';
+        loadingMessageEl.textContent = '正在加载阿米亚主城场景...';
         loadingDetailEl.textContent = tieredState.tier1Bytes > 0
-          ? `${formatLoadingBytes(tieredState.tier1LoadedBytes)} de ${formatLoadingBytes(tieredState.tier1Bytes)} · ${pct}%`
-          : 'Montando terreno, modelos e texturas de Armia...';
+          ? `${formatLoadingBytes(tieredState.tier1LoadedBytes)} / ${formatLoadingBytes(tieredState.tier1Bytes)} · ${pct}%`
+          : '正在加载阿米亚地形、模型与贴图资源...';
       }
       updateTierStatusPill();
     };
@@ -681,8 +690,8 @@
       tieredState.fieldGateWaiting = true;
       if (loadingOverlayEl) {
         document.body.classList.add('loading');
-        loadingMessageEl.textContent = 'Falha ao carregar cenário de Armia (Tier 1)';
-        loadingDetailEl.textContent = String(errorText || tieredState.activeError || 'Erro de rede ao baixar recursos.');
+        loadingMessageEl.textContent = '加载阿米亚主城场景失败 (Tier 1)';
+        loadingDetailEl.textContent = String(errorText || tieredState.activeError || '下载游戏资源时发生网络错误。');
       }
       if (loadingActionsEl) loadingActionsEl.classList.add('is-visible');
       updateTierStatusPill();
@@ -709,34 +718,29 @@
       }
       if (reason === 'context-lost') {
         if (loadingMessageEl) {
-          loadingMessageEl.textContent =
-            'WebGL 渲染上下文已丢失 · WebGL Context Lost · Contexto WebGL perdido';
+          loadingMessageEl.textContent = 'WebGL 渲染上下文已丢失';
         }
         if (loadingDetailEl) {
-          loadingDetailEl.textContent = [
-            '【中文】浏览器 GPU 进程或显卡驱动发生重置，导致画面中断。请点击下方按钮重新加载，或在 chrome://gpu 检查图形加速状态。',
-            '【EN】The browser GPU process or graphics driver reset interrupted rendering. Click Retry / Reload below, or check chrome://gpu.',
-            '【PT】O processo de GPU ou driver gráfico reiniciou e interrompeu a renderização. Clique em Recarregar abaixo ou verifique chrome://gpu.'
-          ].join('\n\n');
+          loadingDetailEl.textContent =
+            '浏览器 GPU 进程或显卡驱动发生重置，导致画面中断。请点击下方按钮重试或刷新页面，或在 chrome://gpu 检查图形加速状态。';
         }
       } else {
         if (loadingMessageEl) {
-          loadingMessageEl.textContent =
-            '无法启动 3D 渲染（WebGL 已禁用或受阻） · WebGL Unavailable · WebGL indisponível';
+          loadingMessageEl.textContent = '无法启动 3D 渲染（WebGL 已禁用或受阻）';
         }
         if (loadingDetailEl) {
-          loadingDetailEl.textContent = [
-            '【中文】当前浏览器未能创建 WebGL 图形上下文，游戏无法渲染画面：\n1. 在 Chrome / Edge 地址栏打开 chrome://settings/system → 开启“使用图形加速功能”并重启浏览器。\n2. 打开 chrome://gpu 确认 WebGL / WebGL2 状态未显示为 Disabled。\n3. 如使用隐私/防指纹插件或远程桌面，请为本站允许 WebGL 后点击重试。',
-            '【EN】Your browser could not create a WebGL graphics context:\n1. Open chrome://settings/system → enable "Use graphics acceleration when available" and relaunch.\n2. Open chrome://gpu and verify WebGL / WebGL2 is not Disabled.\n3. Allow WebGL for this site in any privacy/anti-fingerprinting extensions, then click Retry.',
-            '【PT】O navegador não conseguiu criar um contexto gráfico WebGL:\n1. Abra chrome://settings/system → ative "Usar aceleração gráfica quando disponível" e reinicie.\n2. Verifique em chrome://gpu se WebGL / WebGL2 não está desativado.\n3. Permita WebGL para este site em extensões de privacidade e clique em Tentar novamente.'
-          ].join('\n\n');
+          loadingDetailEl.textContent =
+            '当前浏览器未能创建 WebGL 图形上下文，游戏无法渲染画面：\n' +
+            '1. 在 Chrome / Edge 地址栏打开 chrome://settings/system → 开启“使用图形加速功能”并重启浏览器。\n' +
+            '2. 打开 chrome://gpu 确认 WebGL / WebGL2 状态未显示为 Disabled。\n' +
+            '3. 如使用隐私/防指纹插件或远程桌面，请为本站允许 WebGL 后点击重试。';
         }
       }
       if (loadingRetryBtn) {
-        loadingRetryBtn.textContent = '重试 · Retry · Tentar novamente';
+        loadingRetryBtn.textContent = '重试';
       }
       if (loadingReloadBtn) {
-        loadingReloadBtn.textContent = '重新加载 · Reload · Recarregar';
+        loadingReloadBtn.textContent = '刷新页面';
       }
       if (loadingActionsEl) {
         loadingActionsEl.classList.add('is-visible');
@@ -853,6 +857,8 @@
     let demoLoginSubmitted = false;
     let demoLoginSubmittedFrame = 0;
     let demoSelectionUnlocked = false;
+    let demoReadyApplied = false;
+    window.__openwydDemoSelectionUnlocked = false;
     const screenStates = {
       none: -1,
       field: 0,
@@ -996,7 +1002,7 @@
     if (publicPlayMode) {
       document.body.classList.add('play', 'loading');
       document.body.classList.toggle('optimized', autoConfig.displayMode === 'optimized');
-      document.title = publicDemoMode ? 'OpenWyd Demo' : 'OpenWyd Field Preview';
+      document.title = 'OpenWyd — WYD M 中文版';
     } else if (autoConfig.layout === 'capture') {
       document.body.classList.add('capture');
     }
@@ -1026,14 +1032,14 @@
           ? 1 - loadingDependencyCount / loadingDependencyMaximum
           : 0;
         setLoadingProgress(94 + completed * 4);
-        loadingMessageEl.textContent = 'Montando o mundo de OpenWyd...';
-        loadingDetailEl.textContent = `${loadingDependencyCount} componentes restantes`;
+        loadingMessageEl.textContent = '正在准备初始场景...';
+        loadingDetailEl.textContent = `剩余 ${loadingDependencyCount} 个组件`;
         return;
       }
 
       setLoadingProgress(98);
-      loadingMessageEl.textContent = 'Iniciando o cliente...';
-      loadingDetailEl.textContent = 'Aguarde só mais um instante.';
+      loadingMessageEl.textContent = '正在启动客户端...';
+      loadingDetailEl.textContent = '请稍候片刻...';
     };
 
     const formatLoadingBytes = (bytes) => {
@@ -1059,10 +1065,10 @@
         const total = Number(window.__openwydAssetDataBytes) || reportedTotal;
         const percent = total > 0 ? loaded * 94 / total : 2;
         setLoadingProgress(percent);
-        loadingMessageEl.textContent = 'Baixando os arquivos do mundo...';
+        loadingMessageEl.textContent = '正在下载游戏资源...';
         loadingDetailEl.textContent = total > 0
-          ? `${formatLoadingBytes(loaded)} de ${formatLoadingBytes(total)} · ${Math.round(loaded * 100 / total)}%`
-          : 'Conectando ao servidor de arquivos...';
+          ? `${formatLoadingBytes(loaded)} / ${formatLoadingBytes(total)} · ${Math.round(loaded * 100 / total)}%`
+          : '正在连接资源服务器...';
         if (total > 0 && loaded >= total) {
           loadingDownloadComplete = true;
           setLoadingDependencies(loadingDependencyCount);
@@ -1075,15 +1081,15 @@
         if (fromCache) {
           loadingDownloadComplete = true;
           setLoadingProgress(loadingDependencyCount > 0 ? 94 : 98);
-          loadingMessageEl.textContent = 'Carregando os arquivos salvos neste navegador...';
-          loadingDetailEl.textContent = 'Cache local encontrado; nenhum download completo é necessário.';
+          loadingMessageEl.textContent = '正在读取浏览器本地缓存...';
+          loadingDetailEl.textContent = '已命中本地缓存，无需重新完整下载。';
           if (loadingDependencyCount > 0) setLoadingDependencies(loadingDependencyCount);
         } else if (loadingDownloadComplete) {
           setLoadingDependencies(loadingDependencyCount);
         } else {
           setLoadingProgress(Math.max(loadingPercent, 2));
-          loadingMessageEl.textContent = 'Preparando os arquivos do mundo...';
-          loadingDetailEl.textContent = 'O primeiro acesso pode levar um pouco mais de tempo.';
+          loadingMessageEl.textContent = '正在下载游戏资源...';
+          loadingDetailEl.textContent = '首次加载可能需要较长时间，请耐心等待。';
         }
         return;
       }
@@ -1092,15 +1098,21 @@
         setLoadingDependencies(Number(dependencies[1]));
         return;
       }
-      if (/Criando sua conta/.test(raw)) {
+      if (/正在创建体验账号|Criando sua conta/.test(raw)) {
         setLoadingProgress(98);
-        loadingMessageEl.textContent = 'Criando sua conta de demonstração...';
-        loadingDetailEl.textContent = 'Preparando seus personagens e equipamentos.';
+        loadingMessageEl.textContent = '正在创建体验账号...';
+        loadingDetailEl.textContent = '正在准备您的角色与装备...';
+        return;
+      }
+      if (/正在进入游戏|Entrando na demonstração/.test(raw)) {
+        setLoadingProgress(99);
+        loadingMessageEl.textContent = '正在进入游戏...';
+        loadingDetailEl.textContent = '正在准备初始场景...';
         return;
       }
       setLoadingProgress(96);
-      loadingMessageEl.textContent = 'Iniciando o cliente...';
-      loadingDetailEl.textContent = 'Aguarde só mais um instante.';
+      loadingMessageEl.textContent = '正在启动客户端...';
+      loadingDetailEl.textContent = '请稍候片刻...';
     };
 
     const hideLoadingOverlay = () => {
@@ -1262,7 +1274,7 @@
       window.history.replaceState(null, '', target.toString());
       window.__wydHarnessConfig.fit = fit;
       syncCanvasSize();
-      canvasEl.focus({ preventScroll: true });
+      focusCanvasSafely();
     });
 
     optimizedQualityEl.addEventListener('change', () => {
@@ -1273,7 +1285,7 @@
       adaptiveResolutionScale = 1;
       writeDisplayPreference(OPTIMIZED_QUALITY_STORAGE_KEY, profile);
       scheduleCanvasResize();
-      canvasEl.focus({ preventScroll: true });
+      focusCanvasSafely();
     });
 
     optimizedUiScaleEl.addEventListener('input', () => {
@@ -1297,10 +1309,10 @@
         write(`fullscreen failed: ${error?.message || error}`, 'err');
       }
       scheduleCanvasResize();
-      canvasEl.focus({ preventScroll: true });
+      focusCanvasSafely();
     });
     document.addEventListener('fullscreenchange', () => {
-      fullscreenBtn.textContent = document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia';
+      fullscreenBtn.textContent = document.fullscreenElement ? '退出全屏' : '全屏';
       scheduleCanvasResize();
     });
 
@@ -1463,8 +1475,6 @@
     canvasEl.addEventListener('mousemove', (event) => {
       sendMouseEvent(WM_MOUSEMOVE, event);
     });
-    const isInsideOverlayUi = (target) =>
-      Boolean(target && typeof target.closest === 'function' && target.closest('#openwyd-mobile-hud, #openwyd-wydm-panels'));
     window.addEventListener('mousemove', (event) => {
       if (event.target === canvasEl || !event.buttons || isInsideOverlayUi(event.target)) return;
       sendMouseEvent(WM_MOUSEMOVE, event);
@@ -1473,7 +1483,7 @@
       if (isInsideOverlayUi(event.target) || document.body.classList.contains('wydm-panel-open')) return;
       event.preventDefault();
       resumeClientAudio();
-      canvasEl.focus({ preventScroll: true });
+      focusCanvasSafely();
       sendMouseEvent(mouseMsgForButton(event.button, true, event.detail), event);
       queueMicrotask(syncTextInputFocus);
     });
@@ -1534,7 +1544,7 @@
       } else if (document.activeElement === textInputEl) {
         textInputEl.value = '';
         textInputEl.blur();
-        canvasEl.focus({ preventScroll: true });
+        focusCanvasSafely();
       }
     };
     const routeKeyboardToClient = () => {
@@ -1815,7 +1825,7 @@
       };
       optimizedMetricsEl.textContent =
         `${targetFps} FPS · ${p95TickMs.toFixed(1)} ms · ` +
-        `${canvasEl.width}×${canvasEl.height} · mundo ${Math.round(optimizedWorldScale() * 100)}%`;
+        `${canvasEl.width}×${canvasEl.height} · 场景 ${Math.round(optimizedWorldScale() * 100)}%`;
       schedulerTickDurations.length = 0;
       schedulerFrameDeltas.length = 0;
       schedulerLastEvaluation = now;
@@ -1897,26 +1907,33 @@
           if (!demoSelectionUnlocked &&
               typeof Module._wyd_public_demo_unlock_select_character === 'function') {
             demoSelectionUnlocked = Module._wyd_public_demo_unlock_select_character() === 1;
+            window.__openwydDemoSelectionUnlocked = demoSelectionUnlocked;
           }
-          if (demoSelectionUnlocked) {
+          if (demoSelectionUnlocked && !demoReadyApplied) {
+            demoReadyApplied = true;
             hideLoadingOverlay();
-            canvasEl.focus();
-            setStatus('demo account ready');
+            focusCanvasSafely();
+            setStatus('演示账号已就绪');
           }
-        } else if (!demoLoginSubmitted &&
-                   info.gameState === screenStates.selectserver &&
-                   (autoTickFrames % 15) === 1) {
-          const loginResult = window.runDummyLogin();
-          if (loginResult) {
-            demoLoginSubmitted = true;
-            demoLoginSubmittedFrame = autoTickFrames;
-            setLoadingStatus('Entrando na demonstração...');
+        } else {
+          if (!demoSelectionUnlocked) {
+            demoReadyApplied = false;
           }
-        } else if (demoLoginSubmitted &&
-                   info.gameState === screenStates.selectserver &&
-                   autoTickFrames - demoLoginSubmittedFrame > 600) {
-          window.location.reload();
-          return;
+          if (!demoLoginSubmitted &&
+              info.gameState === screenStates.selectserver &&
+              (autoTickFrames % 15) === 1) {
+            const loginResult = window.runDummyLogin();
+            if (loginResult) {
+              demoLoginSubmitted = true;
+              demoLoginSubmittedFrame = autoTickFrames;
+              setLoadingStatus('正在进入游戏...');
+            }
+          } else if (demoLoginSubmitted &&
+                     info.gameState === screenStates.selectserver &&
+                     autoTickFrames - demoLoginSubmittedFrame > 600) {
+            window.location.reload();
+            return;
+          }
         }
       }
       if ((autoTickFrames % 120) === 0) {
@@ -1977,6 +1994,11 @@
             write(`tier1_armia load failed before field entry: ${err?.message || err}`, 'err');
           });
           return;
+        }
+        if (requested === screenStates.selectserver) {
+          demoSelectionUnlocked = false;
+          demoReadyApplied = false;
+          window.__openwydDemoSelectionUnlocked = false;
         }
         const ret = Module._wyd_set_game_state(requested);
         screenSelect.value = String(requested);
@@ -2199,8 +2221,8 @@
             const pct = denom > 0 ? Math.min(99, Math.round((tieredState.tier1LoadedBytes * 100) / denom)) : 5;
             setLoadingProgress(Math.max(5, pct));
             loadingDetailEl.textContent = denom > 0
-              ? `${formatLoadingBytes(tieredState.tier1LoadedBytes)} de ${formatLoadingBytes(denom)} · ${pct}%`
-              : 'Montando cenário de Armia...';
+              ? `${formatLoadingBytes(tieredState.tier1LoadedBytes)} / ${formatLoadingBytes(denom)} · ${pct}%`
+              : '正在加载阿米亚主城场景...';
           }
         } else if (tierName === 'tier2_ondemand') {
           tieredState.tier2LoadedBytes = Math.max(tieredState.tier2LoadedBytes, safeLoaded);
@@ -2332,9 +2354,9 @@
               typeof Module._wyd_d3d9_is_webgl2 === 'function' &&
               Module._wyd_d3d9_is_webgl2() !== 1) {
             loadingMessageEl.textContent =
-              'WebGL2 不可用，正在切换到兼容模式... · WebGL2 não está disponível neste navegador.';
+              '当前浏览器不支持 WebGL2，正在切换到经典兼容模式...';
             loadingDetailEl.textContent =
-              'Switching to compatible Legacy mode... · Abrindo o modo legado compatível...';
+              '即将自动打开经典 800×600 模式...';
             setTimeout(() => {
               const target = new URL(window.location.href);
               target.searchParams.set('displayMode', 'legacy');
@@ -2370,7 +2392,7 @@
           if (autoConfig.autostart) {
             window.startAutoTick();
             if (publicDemoMode) {
-              setLoadingStatus('Criando sua conta de demonstração...');
+              setLoadingStatus('正在创建体验账号...');
             } else {
               hideLoadingOverlay();
             }
@@ -2473,7 +2495,7 @@
       if (detail && detail.connected === false) {
         const delayMs = Math.max(500, Number(detail.backoffMs) || 500);
         const secs = (delayMs / 1000).toFixed(1);
-        bannerEl.textContent = `Connection lost — reconnecting (attempt #${detail.attempt || 1} in ${secs}s)...`;
+        bannerEl.textContent = `网络连接已断开，正在重连（第 ${detail.attempt || 1} 次尝试，${secs} 秒后重试）...`;
         bannerEl.classList.add('is-visible');
         cancelReconnectTimer();
         reconnectTimer = setTimeout(() => {

@@ -1237,3 +1237,25 @@ test("panel_host: mounts account panel in dock and modal tabs across en/zh/pt", 
 
   host.unmount();
 });
+
+test("panel_host: defaults to zh locale when unset and preserves native input focus on mousedown/pointerdown", () => {
+  const doc = createFakeDocument();
+  const host = mountWydMPanels({ rootDocument: doc, getModule: () => ({}) });
+  assert.equal(host.getLocale(), "zh", "default locale without ?lang/localStorage must be zh");
+
+  host.openPanel("account");
+  assert.equal(doc.body.classList.contains("wydm-panel-open"), true);
+  assert.equal(doc.activeElement, host.modal);
+
+  const userInput = host.modal.querySelector('[data-testid="auth-reg-username"]');
+  assert.ok(userInput, "auth-reg-username input must exist");
+  for (const type of ["pointerdown", "mousedown"]) {
+    const ev = userInput.dispatchEvent({ type, bubbles: true });
+    assert.equal(ev.propagationStopped, true, `${type} inside input must stopPropagation`);
+    assert.equal(ev.defaultPrevented, false, `${type} inside input must NOT preventDefault`);
+  }
+  userInput.focus();
+  assert.equal(doc.activeElement, userInput, "input inside account modal must retain focus");
+
+  host.unmount();
+});
