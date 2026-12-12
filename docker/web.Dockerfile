@@ -13,11 +13,13 @@ RUN apt-get update \
 
 COPY v769ClientRelease /src/v769ClientRelease
 COPY webclient/client-wasm/config/startup-preload-manifest.txt \
-    /src/webclient/client-wasm/config/startup-preload-manifest.txt
+    webclient/client-wasm/config/mobile-tier-budget.json \
+    /src/webclient/client-wasm/config/
 COPY webclient/client-wasm/tools/build_wasm_asset_bundle.py \
     webclient/client-wasm/tools/build_gdi_font_atlas.py \
     webclient/client-wasm/tools/convert_wyt_to_png.py \
     webclient/client-wasm/tools/preload_manifest.py \
+    webclient/client-wasm/tools/split_asset_tiers.py \
     webclient/client-wasm/tools/generate_gdi_font_atlas.cpp \
     /src/webclient/client-wasm/tools/
 COPY webclient/client-wasm/assets/gdi-font /tmp/openwyd-gdi-font
@@ -33,14 +35,17 @@ RUN --mount=type=cache,id=openwyd-emscripten-system-${TARGETARCH},target=/emsdk/
         /src/webclient/client-wasm/build/generated/gdi-font/ \
     && python3 webclient/client-wasm/tools/build_wasm_asset_bundle.py \
         --repo-root /src \
+    && python3 webclient/client-wasm/tools/build_wasm_asset_bundle.py \
+        --repo-root /src \
+        --tiered \
     && python3 webclient/client-wasm/tools/convert_wyt_to_png.py \
         /src/v769ClientRelease/UI/newtitle.wyt \
         /src/webclient/client-wasm/build/generated/openwyd_loading.png \
     && find /src/webclient/client-wasm/build/link -type f \
-        \( -name 'openwyd_*.data' -o -name 'openwyd_*.js' \) \
+        \( -name 'openwyd_assets*.data' -o -name 'openwyd_assets*.js' \) \
         -exec gzip -6 -k -f '{}' \; \
     && find /src/webclient/client-wasm/build/link -type f \
-        \( -name 'openwyd_*.data' -o -name 'openwyd_*.js' \) \
+        \( -name 'openwyd_assets*.data' -o -name 'openwyd_assets*.js' \) \
         -exec brotli -f -q 8 '{}' \;
 
 FROM emscripten/emsdk:${EMSCRIPTEN_VERSION} AS wasm-build
@@ -74,7 +79,7 @@ RUN --mount=type=cache,id=openwyd-wasm-objects-${TARGETARCH},target=/src/webclie
     && python3 webclient/client-wasm/tools/prepare_pages_site.py \
         --link-dir /src/webclient/client-wasm/build/link \
         --out-dir /src/webclient/client-wasm/build/site \
-        --max-bytes 2400000000 \
+        --max-bytes 2800000000 \
         --loading-art /src/webclient/client-wasm/build/generated/openwyd_loading.png \
     && find /src/webclient/client-wasm/build/site -type f \
         \( -name '*.wasm' -o -name 'tmproject_startup.*.js' \) \

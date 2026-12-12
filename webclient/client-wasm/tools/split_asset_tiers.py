@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -37,13 +38,123 @@ TIER0_ROOT_EXACT = {
     "/fontnanum.ttf",
     "/nanumbarungothic.ttf",
     "/attributemap.dat",
-    "/heightmap.dat",
     "/minimap.dat",
 }
 
+# Bulky non-boot UI assets (poker mini-game, NewUI sheets, duplicate fonts, rating banners)
+# that are not required for boot, select-server, or select-character scenes.
+TIER0_BULKY_UI_EXCLUDE = (
+    "/ui/image/",
+    "/ui/pck_",
+    "/ui/ci.wyt",
+    "/ui/gamegrade2.wyt",
+    "/ui/gamegrade3.wyt",
+    "/ui/gamegrade4.wyt",
+    "/ui/gamegrade5.wyt",
+    "/ui/nanumbarungothic.ttf",
+    "/ui/fontnanum.ttf",
+    "/ui/newtitle.wyt",
+)
+
+# Unused giant .bon payloads not referenced by Mesh/BoneAni4.txt during boot.
+TIER0_UNUSED_BONES = {
+    "/mesh/tn.bon",
+    "/mesh/ed.bon",
+    "/mesh/tw.bon",
+}
+
+# SelectServer and SelectChar scene terrain, effects, and stage meshes required before Tier 1 mounts.
+TIER0_SCENE_ENVS = {
+    "/env/field0813.dat",
+    "/env/field0813.trn",
+    "/env/field1616.dat",
+    "/env/field1616.trn",
+    "/env/field2723.dat",
+    "/env/field2723.trn",
+    "/env/field2922.dat",
+    "/env/field2922.trn",
+    "/env/mtile09090.wys",
+    "/env/tile20200.wys",
+    "/env/tile20201.wys",
+    "/env/tile20230.wys",
+    "/env/tile20231.wys",
+    "/env/tile20232.wys",
+    "/env/tile23230.wys",
+    "/env/tile23231.wys",
+}
+
+TIER0_SCENE_EFFECTS = {
+    "/effect/shadow01.wys",
+    "/effect/dlight.msa",
+    "/effect/dlight.wys",
+    "/effect/lightmap.wys",
+    "/effect/bright.wys",
+    "/effect/rain02.wys",
+    "/effect/blue009.wys",
+    "/effect/multi009.wys",
+    "/effect/glevelup.wys",
+    "/effect/pattern03.wys",
+}
+
+TIER0_SEL_MESH_PREFIXES = (
+    "/mesh/charsele.",
+    "/mesh/sele",
+    "/mesh/sky0",
+    "/mesh/win0",
+    "/mesh/wis032.",
+    "/mesh/aaw",
+    "/mesh/bow01.",
+    "/mesh/sword01.",
+    "/mesh/bnsh",
+    "/mesh/sgate",
+    "/mesh/even01.",
+    "/mesh/aef0",
+    "/mesh/fl0101",
+    "/mesh/fs0101",
+    "/mesh/lf0101",
+    "/mesh/wf01",
+    "/mesh/hs00",
+    "/mesh/etc0",
+    "/mesh/hs0231.",
+)
+
+RE_UI_ZONE_MINIMAP = re.compile(r"^/ui/m[0-9]{4}\.wyt$")
+TIER0_ARMIA_MINIMAPS = {"/ui/m1615.wyt", "/ui/m1616.wyt", "/ui/m1716.wyt"}
+RE_TIER0_SEL_CHAR_MESH = re.compile(
+    r"^/mesh/ch0[12]0[1-6](01|02|21|22|41|46|61|66)\.(msh|wys)$"
+)
+RE_CLASSIC_CHAR_MESH = re.compile(r"^/mesh/ch0[12]0[1-6][0-9]{2}\.(msh|wys|msa)$")
+
+TIER1_ARMIA_MESH_PREFIXES = (
+    "/mesh/hs0",
+    "/mesh/hs1",
+    "/mesh/wp01",
+    "/mesh/mt01",
+    "/mesh/ahs",
+    "/mesh/dwal",
+    "/mesh/wall",
+    "/mesh/etc",
+    "/mesh/tr0",
+    "/mesh/dston",
+    "/mesh/dun",
+    "/mesh/ds0",
+    "/mesh/cas0",
+    "/mesh/kso",
+    "/mesh/kwa",
+    "/mesh/khe",
+    "/mesh/wat",
+    "/mesh/ste",
+    "/mesh/bf0",
+    "/mesh/pot",
+    "/mesh/scr",
+    "/mesh/wea",
+    "/mesh/inv",
+    "/mesh/men",
+)
+
 
 def normalize_wasm_path(wasm_path: str) -> str:
-    norm = wasm_path.replace("\\", "/").strip()
+    norm = re.sub(r"/+", "/", wasm_path.replace("\\", "/").strip())
     if not norm.startswith("/"):
         norm = "/" + norm
     return norm
@@ -52,29 +163,54 @@ def normalize_wasm_path(wasm_path: str) -> str:
 def classify_wasm_path(wasm_path: str) -> str:
     low = normalize_wasm_path(wasm_path).lower()
 
-    # Tier 0: mandatory boot tables, texture catalogs, root config/shaders/fonts, UI/NUI/Lang, and select-char env.
-    if low in REQUIRED_TIER0_PATHS or low in TIER0_ROOT_EXACT:
+    # Tier 0: mandatory boot tables, texture catalogs, root config/shaders/fonts,
+    # BoneAni4 skeletons/animations, and SelectServer/SelectChar UI & stage assets.
+    if low in REQUIRED_TIER0_PATHS:
         return "tier0_boot"
-    if low.count("/") == 1:
+    if low == "/heightmap.dat":
+        return "tier1_armia"
+    if low in TIER0_ROOT_EXACT or low.count("/") == 1:
         return "tier0_boot"
     if (
-        low.startswith("/ui/")
-        or low.startswith("/nui/")
+        low.startswith("/nui/")
         or low.startswith("/lang/")
         or low.startswith("/shader/")
     ):
         return "tier0_boot"
-    if low.startswith("/env/character.") or low.startswith("/env/sel"):
+    if low.startswith("/ui/"):
+        if any(low.startswith(ex) for ex in TIER0_BULKY_UI_EXCLUDE):
+            return "tier2_ondemand"
+        if RE_UI_ZONE_MINIMAP.match(low) and low not in TIER0_ARMIA_MINIMAPS:
+            return "tier1_armia"
         return "tier0_boot"
-    if low.startswith("/mesh/") and (
-        low.endswith(".txt")
-        or low.endswith(".bin")
-        or low.endswith("kk01bon")
-        or (low.endswith(".bon") and (low.startswith("/mesh/ch") or low.startswith("/mesh/kk")))
+    if (
+        low.startswith("/env/character.")
+        or low.startswith("/env/sel")
+        or low in TIER0_SCENE_ENVS
     ):
         return "tier0_boot"
+    if (
+        low in TIER0_SCENE_EFFECTS
+        or low.startswith("/effect/campfire")
+        or low.startswith("/effect/gfire")
+    ):
+        return "tier0_boot"
+    if low.startswith("/mesh/"):
+        if (
+            low.endswith(".txt")
+            or low.endswith(".bin")
+            or low.endswith("kk01bon")
+        ):
+            return "tier0_boot"
+        if (low.endswith(".bon") or low.endswith(".ani")) and low not in TIER0_UNUSED_BONES:
+            return "tier0_boot"
+        if RE_TIER0_SEL_CHAR_MESH.match(low) or any(
+            low.startswith(prefix) for prefix in TIER0_SEL_MESH_PREFIXES
+        ):
+            return "tier0_boot"
 
-    # Tier 1: Armia/Field terrain maps & tile textures, core player character meshes, and combat effect textures.
+    # Tier 1: Armia/Field terrain maps & tile textures, starter town architecture/props,
+    # core player character meshes, and combat effect textures.
     if (
         low.startswith("/env/field")
         or low.startswith("/env/armia")
@@ -84,16 +220,14 @@ def classify_wasm_path(wasm_path: str) -> str:
         or low.endswith(".map")
     ):
         return "tier1_armia"
-    if (
-        low.startswith("/mesh/ch01")
-        or low.startswith("/mesh/hs01")
-        or low.startswith("/mesh/wp01")
-    ):
-        return "tier1_armia"
     if low.startswith("/effect/"):
         return "tier1_armia"
+    if RE_CLASSIC_CHAR_MESH.match(low) or any(
+        low.startswith(prefix) for prefix in TIER1_ARMIA_MESH_PREFIXES
+    ):
+        return "tier1_armia"
 
-    # Tier 2: On-demand zones, remaining meshes/textures, offline HD packs, and non-boot sounds.
+    # Tier 2: On-demand zones, endgame meshes/textures, offline HD packs, and non-boot sounds.
     return "tier2_ondemand"
 
 

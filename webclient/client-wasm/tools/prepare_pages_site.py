@@ -98,6 +98,27 @@ def _read_runtime_name(state_path: Path, key: str) -> str:
     return name
 
 
+def _read_tiered_runtime_files(manifest_path: Path) -> set[str]:
+    if not manifest_path.is_file():
+        return set()
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    tiers = manifest.get("tiers")
+    if not isinstance(tiers, dict):
+        raise SystemExit(f"{manifest_path.name} missing 'tiers' object")
+    files = {manifest_path.name}
+    for tier_name, tier_info in tiers.items():
+        if not isinstance(tier_info, dict):
+            raise SystemExit(f"{manifest_path.name} has invalid tier entry {tier_name!r}")
+        for key in ("loader", "data"):
+            name = tier_info.get(key)
+            if not isinstance(name, str) or not name or Path(name).name != name:
+                raise SystemExit(
+                    f"{manifest_path.name} tier {tier_name!r} has invalid {key!r}"
+                )
+            files.add(name)
+    return files
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--link-dir", type=Path, default=Path("webclient/client-wasm/build/link"))
@@ -114,12 +135,14 @@ def main() -> int:
     out_dir = args.out_dir.resolve()
     startup_state = link_dir / "tmproject_startup.state.json"
     asset_state = link_dir / "openwyd_assets.state.json"
+    tiered_manifest = link_dir / "tiered_asset_manifest.json"
     runtime_files = {
         *STATIC_RUNTIME_FILES,
         _read_runtime_name(startup_state, "javascript"),
         _read_runtime_name(startup_state, "wasm"),
         _read_runtime_name(asset_state, "loader"),
         _read_runtime_name(asset_state, "data"),
+        *_read_tiered_runtime_files(tiered_manifest),
     }
     missing = [
         name for name in sorted(runtime_files)
