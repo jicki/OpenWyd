@@ -13,6 +13,7 @@ namespace wydm {
 constexpr uint16_t kMaxSeasonConfigTier = 60;
 constexpr int kMaxSeasonItemId = 6500;          // Matches MAX_ITEMLIST in Basedef.h
 constexpr int32_t kMaxSeasonRewardItemCount = 120; // Matches WYD stack cap (unsigned char cValue)
+constexpr int64_t kMaxSeasonRewardGold = 2000000000; // Matches MAX_COIN in Basedef.h
 
 enum class SeasonMissionType : uint8_t {
     MobKill = 0,

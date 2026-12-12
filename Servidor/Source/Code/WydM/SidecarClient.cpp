@@ -751,7 +751,17 @@ SidecarResult SidecarClient::SyncSeasonProgress(const SeasonProgressSyncPayload&
         json << "\"" << EscapeJson(payload.claimedRewards[i]) << "\"";
     }
     json << "],\"extra_data\":{\"premium_unlocked\":"
-         << (payload.premiumUnlocked ? "true" : "false") << "}}";
+         << (payload.premiumUnlocked ? "true" : "false")
+         << "},\"mission_caps\":{\"mission_day_key\":" << payload.missionDayKey
+         << ",\"daily_mission_points\":[";
+    for (size_t i = 0; i < payload.dailyMissionPoints.size(); ++i) {
+        if (i > 0) {
+            json << ",";
+        }
+        json << payload.dailyMissionPoints[i];
+    }
+    json << "],\"mission_week_key\":" << payload.missionWeekKey
+         << ",\"weekly_points_awarded\":" << payload.weeklyPointsAwarded << "}}";
 
     SidecarHttpRequest req{
         "PUT",
@@ -1063,6 +1073,37 @@ bool SidecarClient::ParseHydratedSessionJson(const std::string& json, HydratedSe
             extraVal != nullptr && extraVal->type == JsonValue::Type::Object) {
             if (const JsonValue* premVal = extraVal->Find("premium_unlocked")) {
                 (void)premVal->AsBool(parsed.seasonPremiumUnlocked);
+            }
+        }
+        if (const JsonValue* capsVal = seasonVal->Find("mission_caps");
+            capsVal != nullptr && capsVal->type == JsonValue::Type::Object) {
+            if (const JsonValue* dayVal = capsVal->Find("mission_day_key")) {
+                int64_t v = 0;
+                if (dayVal->AsInt64(v) && v >= 0 && v <= std::numeric_limits<int32_t>::max()) {
+                    parsed.missionDayKey = static_cast<int32_t>(v);
+                }
+            }
+            if (const JsonValue* dailyVal = capsVal->Find("daily_mission_points");
+                dailyVal != nullptr && dailyVal->type == JsonValue::Type::Array) {
+                const size_t count = std::min(dailyVal->arrayVal.size(), parsed.dailyMissionPoints.size());
+                for (size_t i = 0; i < count; ++i) {
+                    int64_t v = 0;
+                    if (dailyVal->arrayVal[i].AsInt64(v) && v >= 0 && v <= std::numeric_limits<int32_t>::max()) {
+                        parsed.dailyMissionPoints[i] = static_cast<int32_t>(v);
+                    }
+                }
+            }
+            if (const JsonValue* weekVal = capsVal->Find("mission_week_key")) {
+                int64_t v = 0;
+                if (weekVal->AsInt64(v) && v >= 0 && v <= std::numeric_limits<int32_t>::max()) {
+                    parsed.missionWeekKey = static_cast<int32_t>(v);
+                }
+            }
+            if (const JsonValue* weeklyVal = capsVal->Find("weekly_points_awarded")) {
+                int64_t v = 0;
+                if (weeklyVal->AsInt64(v) && v >= 0 && v <= std::numeric_limits<int32_t>::max()) {
+                    parsed.weeklyPointsAwarded = static_cast<int32_t>(v);
+                }
             }
         }
     }

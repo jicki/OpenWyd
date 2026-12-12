@@ -52,7 +52,7 @@ bool ExtractString(const json& obj, const char* key, std::string& out) {
 }
 
 bool IsValidRewardSpec(const SeasonRewardSpec& spec) noexcept {
-    if (spec.gold < 0) {
+    if (spec.gold < 0 || spec.gold > kMaxSeasonRewardGold) {
         return false;
     }
     if (spec.itemIndex < 0 || spec.itemIndex >= kMaxSeasonItemId) {

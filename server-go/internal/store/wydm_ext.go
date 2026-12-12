@@ -49,6 +49,7 @@ type SeasonProgress struct {
 	Tier           int32
 	ClaimedRewards []string
 	ExtraData      map[string]any
+	MissionCaps    map[string]any
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
 }
@@ -321,19 +322,27 @@ func (r *Repository) UpsertSeasonProgress(ctx context.Context, prog SeasonProgre
 			return fmt.Errorf("store: marshal extra_data: %w", err)
 		}
 	}
+	missionCapsJSON := []byte("{}")
+	if len(prog.MissionCaps) > 0 {
+		missionCapsJSON, err = json.Marshal(prog.MissionCaps)
+		if err != nil {
+			return fmt.Errorf("store: marshal mission_caps: %w", err)
+		}
+	}
 
 	_, err = r.pool.Exec(ctx, `
 		INSERT INTO season_progress (
-			season_id, account_id, character_id, points, tier, claimed_rewards, extra_data
-		) VALUES ($1, $2, $3, $4, $5, $6, $7)
+			season_id, account_id, character_id, points, tier, claimed_rewards, extra_data, mission_caps
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 		ON CONFLICT (season_id, account_id) DO UPDATE SET
 			character_id    = EXCLUDED.character_id,
 			points          = EXCLUDED.points,
 			tier            = EXCLUDED.tier,
 			claimed_rewards = EXCLUDED.claimed_rewards,
 			extra_data      = EXCLUDED.extra_data,
+			mission_caps    = EXCLUDED.mission_caps,
 			updated_at      = NOW()
-	`, prog.SeasonID, prog.AccountID, prog.CharacterID, prog.Points, prog.Tier, rewardsJSON, extraJSON)
+	`, prog.SeasonID, prog.AccountID, prog.CharacterID, prog.Points, prog.Tier, rewardsJSON, extraJSON, missionCapsJSON)
 	if err != nil {
 		return fmt.Errorf("store: upsert season progress (%s, %d): %w", prog.SeasonID, prog.AccountID, err)
 	}
@@ -346,18 +355,19 @@ func (r *Repository) GetSeasonProgress(ctx context.Context, seasonID string, acc
 		return nil, fmt.Errorf("%w: season_id and account_id are required", ErrInvalidArgument)
 	}
 	var (
-		prog       SeasonProgress
-		rewardsRaw []byte
-		extraRaw   []byte
+		prog           SeasonProgress
+		rewardsRaw     []byte
+		extraRaw       []byte
+		missionCapsRaw []byte
 	)
 	err := r.pool.QueryRow(ctx, `
 		SELECT id, season_id, account_id, character_id, points, tier,
-		       claimed_rewards, extra_data, created_at, updated_at
+		       claimed_rewards, extra_data, mission_caps, created_at, updated_at
 		FROM season_progress
 		WHERE season_id = $1 AND account_id = $2
 	`, seasonID, accountID).Scan(
 		&prog.ID, &prog.SeasonID, &prog.AccountID, &prog.CharacterID,
-		&prog.Points, &prog.Tier, &rewardsRaw, &extraRaw, &prog.CreatedAt, &prog.UpdatedAt,
+		&prog.Points, &prog.Tier, &rewardsRaw, &extraRaw, &missionCapsRaw, &prog.CreatedAt, &prog.UpdatedAt,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
@@ -370,6 +380,9 @@ func (r *Repository) GetSeasonProgress(ctx context.Context, seasonID string, acc
 	}
 	if len(extraRaw) > 0 && string(extraRaw) != "{}" {
 		_ = json.Unmarshal(extraRaw, &prog.ExtraData)
+	}
+	if len(missionCapsRaw) > 0 && string(missionCapsRaw) != "{}" {
+		_ = json.Unmarshal(missionCapsRaw, &prog.MissionCaps)
 	}
 	return &prog, nil
 }
@@ -455,18 +468,19 @@ func (r *Repository) ResolveSession(ctx context.Context, username string, slot i
 
 		if seasonID != "" {
 			var (
-				prog       SeasonProgress
-				rewardsRaw []byte
-				extraRaw   []byte
+				prog           SeasonProgress
+				rewardsRaw     []byte
+				extraRaw       []byte
+				missionCapsRaw []byte
 			)
 			err = tx.QueryRow(ctx, `
 				SELECT id, season_id, account_id, character_id, points, tier,
-				       claimed_rewards, extra_data, created_at, updated_at
+				       claimed_rewards, extra_data, mission_caps, created_at, updated_at
 				FROM season_progress
 				WHERE season_id = $1 AND account_id = $2
 			`, seasonID, out.AccountID).Scan(
 				&prog.ID, &prog.SeasonID, &prog.AccountID, &prog.CharacterID,
-				&prog.Points, &prog.Tier, &rewardsRaw, &extraRaw, &prog.CreatedAt, &prog.UpdatedAt,
+				&prog.Points, &prog.Tier, &rewardsRaw, &extraRaw, &missionCapsRaw, &prog.CreatedAt, &prog.UpdatedAt,
 			)
 			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 				return fmt.Errorf("store: resolve season progress (%s, %d): %w", seasonID, out.AccountID, err)
@@ -477,6 +491,9 @@ func (r *Repository) ResolveSession(ctx context.Context, username string, slot i
 				}
 				if len(extraRaw) > 0 && string(extraRaw) != "{}" {
 					_ = json.Unmarshal(extraRaw, &prog.ExtraData)
+				}
+				if len(missionCapsRaw) > 0 && string(missionCapsRaw) != "{}" {
+					_ = json.Unmarshal(missionCapsRaw, &prog.MissionCaps)
 				}
 				out.SeasonProgress = &prog
 			}

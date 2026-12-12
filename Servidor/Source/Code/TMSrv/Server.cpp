@@ -11919,8 +11919,8 @@ bool HasFreeCarrySlot(int conn)
 	int maxCarry = pMob[conn].MaxCarry;
 	if (maxCarry <= 0)
 		return false;
-	if (maxCarry > MAX_CARRY)
-		maxCarry = MAX_CARRY;
+	if (maxCarry > MAX_CARRY - 4)
+		maxCarry = MAX_CARRY - 4;
 
 	for (int i = 0; i < maxCarry; ++i)
 	{
@@ -11948,7 +11948,7 @@ void WydM_NotifySeasonMission(int conn, wydm::SeasonMissionType missionType)
 	const int32_t awarded = engine.RecordMissionEvent(state, missionType, dayKey, cfg, &delta, weekKey);
 
 	const int64_t accountId = reg.AccountIdFor(conn);
-	if (awarded > 0 && delta.applied && delta.newTier > delta.previousTier && accountId > 0)
+	if (awarded > 0 && delta.applied && accountId > 0)
 	{
 		wydm::SidecarClient::DefaultClient().SyncSeasonProgressAsync(
 			engine.BuildSyncPayload(state, accountId));
@@ -12037,11 +12037,14 @@ void Exec_MSG_SeasonClaim(int conn, char* pMsg)
 	auto grantGold = [conn](int64_t goldAmount) {
 		if (goldAmount <= 0)
 			return;
-		int64_t nextCoin = static_cast<int64_t>(pMob[conn].MOB.Coin) + goldAmount;
-		if (nextCoin > MAX_COIN)
+		const int64_t curCoin = static_cast<int64_t>(pMob[conn].MOB.Coin);
+		int64_t nextCoin = MAX_COIN;
+		if (curCoin < 0)
+			nextCoin = (goldAmount >= MAX_COIN) ? MAX_COIN : goldAmount;
+		else if (curCoin >= MAX_COIN || goldAmount >= MAX_COIN - curCoin)
 			nextCoin = MAX_COIN;
-		if (nextCoin < 0)
-			nextCoin = 0;
+		else
+			nextCoin = curCoin + goldAmount;
 		pMob[conn].MOB.Coin = static_cast<int>(nextCoin);
 		SendEtc(conn);
 	};

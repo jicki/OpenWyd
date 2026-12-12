@@ -5,6 +5,9 @@
 
 namespace wydm {
 
+static_assert(kSeasonMissionTypeCount == 5,
+              "SeasonProgressSyncPayload/HydratedSessionData dailyMissionPoints assumes 5 mission types");
+
 int32_t SeasonDayKeyFromEpoch(int64_t epochSec) noexcept {
     if (epochSec <= 0) {
         return 1;
@@ -256,10 +259,12 @@ ClaimResult SeasonPassEngine::ClaimAndSyncReward(SeasonAccountState& state,
     const int32_t itemCount = reward != nullptr ? reward->itemCount : 0;
     const bool hasItemReward = (itemIndex > 0 && itemCount > 0);
 
-    // Pre-check inventory space before mutating bitmap or persisting to sidecar.
-    if (hasItemReward && canGrantItemFn && !canGrantItemFn(itemIndex, itemCount)) {
-        res.error = ClaimError::ErrInventoryFull;
-        return res;
+    // Pre-check item grant handler and inventory space before mutating bitmap or persisting to sidecar.
+    if (hasItemReward) {
+        if (!grantItemFn || (canGrantItemFn && !canGrantItemFn(itemIndex, itemCount))) {
+            res.error = ClaimError::ErrInventoryFull;
+            return res;
+        }
     }
 
     const SeasonAccountState backup = state;
@@ -279,11 +284,15 @@ ClaimResult SeasonPassEngine::ClaimAndSyncReward(SeasonAccountState& state,
     }
 
     if (hasItemReward) {
-        if (!grantItemFn || !grantItemFn(itemIndex, itemCount)) {
+        if (!grantItemFn(itemIndex, itemCount)) {
             state = backup;
             if (shouldSync) {
                 SeasonPassEngine syncEngine(cfg);
-                (void)sidecar->SyncSeasonProgress(syncEngine.BuildSyncPayload(state, accountId));
+                SeasonProgressSyncPayload rollbackPayload = syncEngine.BuildSyncPayload(state, accountId);
+                SidecarResult compRes = sidecar->SyncSeasonProgress(rollbackPayload);
+                if (!compRes.ok) {
+                    sidecar->SyncSeasonProgressAsync(std::move(rollbackPayload));
+                }
             }
             res.error = ClaimError::ErrInventoryFull;
             return res;
@@ -319,6 +328,10 @@ SeasonProgressSyncPayload SeasonPassEngine::BuildSyncPayload(const SeasonAccount
     payload.points = state.points;
     payload.tier = static_cast<int32_t>(state.tier);
     payload.premiumUnlocked = state.premiumUnlocked;
+    payload.missionDayKey = state.missionDayKey;
+    payload.dailyMissionPoints = state.dailyMissionPoints;
+    payload.missionWeekKey = state.missionWeekKey;
+    payload.weeklyPointsAwarded = state.weeklyPointsAwarded;
 
     for (uint16_t tier = 1; tier <= maxTier_ && tier <= kMaxSeasonPassTier; ++tier) {
         const uint64_t mask = uint64_t{1} << (tier - 1);

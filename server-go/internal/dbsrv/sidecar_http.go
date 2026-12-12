@@ -192,6 +192,7 @@ func NewSidecarHandlerWithAuthOptions(srv *Server, st Store, authOpts ...AuthOpt
 			Tier:           req.Tier,
 			ClaimedRewards: req.ClaimedRewards,
 			ExtraData:      req.ExtraData,
+			MissionCaps:    req.MissionCaps,
 		})
 		if err != nil {
 			writeStoreError(w, err)
@@ -232,6 +233,7 @@ func NewSidecarHandlerWithAuthOptions(srv *Server, st Store, authOpts ...AuthOpt
 			Tier:           prog.Tier,
 			ClaimedRewards: rewards,
 			ExtraData:      prog.ExtraData,
+			MissionCaps:    prog.MissionCaps,
 		})
 	})
 
@@ -295,6 +297,7 @@ func NewSidecarHandlerWithAuthOptions(srv *Server, st Store, authOpts ...AuthOpt
 				Tier:           resolved.SeasonProgress.Tier,
 				ClaimedRewards: rewards,
 				ExtraData:      resolved.SeasonProgress.ExtraData,
+				MissionCaps:    resolved.SeasonProgress.MissionCaps,
 			}
 		}
 
@@ -489,6 +492,7 @@ type seasonProgressPayload struct {
 	Tier           int32          `json:"tier"`
 	ClaimedRewards []string       `json:"claimed_rewards"`
 	ExtraData      map[string]any `json:"extra_data,omitempty"`
+	MissionCaps    map[string]any `json:"mission_caps,omitempty"`
 }
 
 type kefraStatePayload struct {

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <condition_variable>
 #include <cstdint>
 #include <deque>
@@ -66,6 +67,10 @@ struct SeasonProgressSyncPayload {
     int32_t tier = 0;
     std::vector<std::string> claimedRewards;
     bool premiumUnlocked = false;
+    int32_t missionDayKey = 0;
+    std::array<int32_t, 5> dailyMissionPoints{};
+    int32_t missionWeekKey = 0;
+    int32_t weeklyPointsAwarded = 0;
 };
 
 struct ActiveSeasonPayload {
@@ -130,6 +135,10 @@ struct HydratedSessionData {
     uint64_t freeClaimedBitmap = 0;
     uint64_t premiumClaimedBitmap = 0;
     std::vector<std::string> claimedRewards;
+    int32_t missionDayKey = 0;
+    std::array<int32_t, 5> dailyMissionPoints{};
+    int32_t missionWeekKey = 0;
+    int32_t weeklyPointsAwarded = 0;
 };
 
 struct HydratedSessionResult {

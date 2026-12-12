@@ -279,7 +279,7 @@ func TestSidecarResolveSession(t *testing.T) {
 		t.Fatalf("POST attrTransfer status=%d body=%s", rec.Code, rec.Body.String())
 	}
 
-	seasonBody := `{"account_id":` + strconv.FormatInt(initial.AccountID, 10) + `,"character_id":` + strconv.FormatInt(initial.CharacterID, 10) + `,"points":550,"tier":5,"claimed_rewards":["free:1","premium:2"],"extra_data":{"premium_unlocked":true}}`
+	seasonBody := `{"account_id":` + strconv.FormatInt(initial.AccountID, 10) + `,"character_id":` + strconv.FormatInt(initial.CharacterID, 10) + `,"points":550,"tier":5,"claimed_rewards":["free:1","premium:2"],"extra_data":{"premium_unlocked":true},"mission_caps":{"mission_day_key":20799,"daily_mission_points":[200,50,80,25,15],"mission_week_key":2971,"weekly_points_awarded":370}}`
 	req = httptest.NewRequest(http.MethodPut, "/v1/seasons/season-1/progress", strings.NewReader(seasonBody))
 	rec = httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
@@ -312,6 +312,7 @@ func TestSidecarResolveSession(t *testing.T) {
 			Tier           int32          `json:"tier"`
 			ClaimedRewards []string       `json:"claimed_rewards"`
 			ExtraData      map[string]any `json:"extra_data"`
+			MissionCaps    map[string]any `json:"mission_caps"`
 		} `json:"season_progress"`
 	}
 	if err := json.Unmarshal(rec.Body.Bytes(), &resolved); err != nil {
@@ -340,6 +341,15 @@ func TestSidecarResolveSession(t *testing.T) {
 	}
 	if unlocked, _ := resolved.SeasonProgress.ExtraData["premium_unlocked"].(bool); !unlocked {
 		t.Fatalf("expected extra_data.premium_unlocked=true, got %+v", resolved.SeasonProgress.ExtraData)
+	}
+	if dayKey, _ := resolved.SeasonProgress.MissionCaps["mission_day_key"].(float64); int(dayKey) != 20799 {
+		t.Fatalf("expected mission_caps.mission_day_key=20799, got %+v", resolved.SeasonProgress.MissionCaps)
+	}
+	if weekAwarded, _ := resolved.SeasonProgress.MissionCaps["weekly_points_awarded"].(float64); int(weekAwarded) != 370 {
+		t.Fatalf("expected mission_caps.weekly_points_awarded=370, got %+v", resolved.SeasonProgress.MissionCaps)
+	}
+	if dailyArr, ok := resolved.SeasonProgress.MissionCaps["daily_mission_points"].([]any); !ok || len(dailyArr) != 5 || int(dailyArr[0].(float64)) != 200 {
+		t.Fatalf("expected mission_caps.daily_mission_points=[200,50,80,25,15], got %+v", resolved.SeasonProgress.MissionCaps)
 	}
 
 	// Invalid slots and missing account -> 400 Bad Request.

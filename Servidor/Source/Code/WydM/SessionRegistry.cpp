@@ -118,6 +118,12 @@ bool PlayerSessionRegistry::ApplyHydratedSession(int conn,
     for (const auto& token : data.claimedRewards) {
         ApplyClaimedRewardTokenToBitmaps(token, s.seasonState.freeClaimedBitmap, s.seasonState.premiumClaimedBitmap);
     }
+    s.seasonState.missionDayKey = data.missionDayKey > 0 ? data.missionDayKey : 0;
+    for (size_t i = 0; i < kSeasonMissionTypeCount && i < data.dailyMissionPoints.size(); ++i) {
+        s.seasonState.dailyMissionPoints[i] = data.dailyMissionPoints[i] > 0 ? data.dailyMissionPoints[i] : 0;
+    }
+    s.seasonState.missionWeekKey = data.missionWeekKey > 0 ? data.missionWeekKey : 0;
+    s.seasonState.weeklyPointsAwarded = data.weeklyPointsAwarded > 0 ? data.weeklyPointsAwarded : 0;
 
     return true;
 }

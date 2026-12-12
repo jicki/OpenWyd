@@ -7,6 +7,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <mutex>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -52,13 +53,21 @@ struct ScopedActiveSeasonConfig {
 
 class StubSeasonTransport final : public wydm::ISidecarTransport {
 public:
+    mutable std::mutex mu;
     int statusCode = 200;
+    std::vector<int> statusSequence;
+    size_t seqIndex = 0;
     std::string responseBody = R"({"status":"ok"})";
     std::vector<wydm::SidecarHttpRequest> requests;
 
     wydm::SidecarHttpResponse Send(const wydm::SidecarHttpRequest& req) override {
+        std::lock_guard<std::mutex> lock(mu);
         requests.push_back(req);
-        return wydm::SidecarHttpResponse{statusCode, responseBody, ""};
+        int code = statusCode;
+        if (seqIndex < statusSequence.size()) {
+            code = statusSequence[seqIndex++];
+        }
+        return wydm::SidecarHttpResponse{code, responseBody, ""};
     }
 };
 
@@ -251,12 +260,22 @@ TEST_CASE(season_config_loads_shipped_json_and_validates_strictly) {
         "rewards": [{"tier":1,"free":{"gold":100,"itemIndex":6500,"itemCount":1},"premium":{"gold":200,"itemIndex":0,"itemCount":0}}]
     })").has_value());
 
-    // 5. negative gold or negative dailyCap
+    // 5. negative gold, gold > MAX_COIN (2000000000), or negative dailyCap
     EXPECT_FALSE(wydm::SeasonConfig::LoadFromJsonString(R"({
         "seasonId": 1, "name": "S1", "pointsPerTier": 100, "maxTier": 60,
         "missions": [{"type":"mob_kill","pointsPerEvent":10,"dailyCap":-1}],
         "rewards": []
     })").has_value());
+    EXPECT_FALSE(wydm::SeasonConfig::LoadFromJsonString(R"({
+        "seasonId": 1, "name": "S1", "pointsPerTier": 100, "maxTier": 60,
+        "missions": [{"type":"mob_kill","pointsPerEvent":10,"dailyCap":100}],
+        "rewards": [{"tier":1,"free":{"gold":2000000001,"itemIndex":0,"itemCount":0},"premium":{"gold":200,"itemIndex":0,"itemCount":0}}]
+    })").has_value());
+    {
+        wydm::SeasonConfig overflowGold = wydm::SeasonConfig::Defaults();
+        overflowGold.tiers[0].free.gold = wydm::kMaxSeasonRewardGold + 1;
+        EXPECT_FALSE(overflowGold.IsValid());
+    }
 
     // 6. ActiveSeasonConfig ignores invalid replacement
     {
@@ -409,6 +428,17 @@ TEST_CASE(season_pass_claim_grants_item_and_rolls_back_bitmap_on_full_bag) {
     EXPECT_EQ(state.premiumClaimedBitmap, static_cast<uint64_t>(0));
     EXPECT_EQ(transport.requests.size(), static_cast<size_t>(0));
 
+    // 4b. Null grantItemFn fails pre-check BEFORE mutating bitmap or hitting sidecar.
+    auto nullGrantRes = engine.ClaimAndSyncReward(
+        state, 1, 1, /*premiumTrack=*/true, cfg, 7001, &client,
+        [](short, int32_t) -> bool { return true; },
+        nullptr,
+        [&](int64_t gold) { goldGranted += gold; });
+    EXPECT_FALSE(nullGrantRes.ok);
+    EXPECT_EQ(static_cast<int>(nullGrantRes.error), static_cast<int>(wydm::ClaimError::ErrInventoryFull));
+    EXPECT_EQ(state.premiumClaimedBitmap, static_cast<uint64_t>(0));
+    EXPECT_EQ(transport.requests.size(), static_cast<size_t>(0));
+
     // 5. Sidecar HTTP 500 -> rolls back bitmap and never grants item or gold.
     transport.statusCode = 500;
     int itemGrantCalls = 0;
@@ -440,6 +470,26 @@ TEST_CASE(season_pass_claim_grants_item_and_rolls_back_bitmap_on_full_bag) {
     EXPECT_EQ(goldGranted, static_cast<int64_t>(50000));
     EXPECT_EQ(transport.requests.size(), reqCountBeforeRollback + 2);
     EXPECT_EQ(transport.requests.back().body.find("\"premium:1\""), std::string::npos);
+
+    // 6b. Compensating sync failure queues async fallback retry instead of silently dropping rollback.
+    {
+        StubSeasonTransport compFailTransport;
+        compFailTransport.statusSequence = {200, 500, 200};
+        {
+            wydm::SidecarClient compClient(&compFailTransport);
+            auto compFailRes = engine.ClaimAndSyncReward(
+                state, 1, 1, /*premiumTrack=*/true, cfg, 7001, &compClient,
+                [](short, int32_t) -> bool { return true; },
+                [](short, int32_t) -> bool { return false; },
+                [&](int64_t gold) { goldGranted += gold; });
+            EXPECT_FALSE(compFailRes.ok);
+            EXPECT_EQ(static_cast<int>(compFailRes.error), static_cast<int>(wydm::ClaimError::ErrInventoryFull));
+            EXPECT_EQ(state.premiumClaimedBitmap, static_cast<uint64_t>(0));
+            EXPECT_EQ(goldGranted, static_cast<int64_t>(50000));
+        } // ~SidecarClient joins async dispatcher so fallback retry completes deterministically.
+        EXPECT_EQ(compFailTransport.requests.size(), static_cast<size_t>(3));
+        EXPECT_EQ(compFailTransport.requests[2].body.find("\"premium:1\""), std::string::npos);
+    }
 
     // 7. Sidecar HTTP 200 -> persists and grants premium item + gold cleanly.
     auto syncOkRes = engine.ClaimAndSyncReward(
@@ -512,4 +562,70 @@ TEST_CASE(season_pass_dynamic_season_switch_from_sidecar_and_config) {
     EXPECT_EQ(s2.tier, static_cast<uint16_t>(0));
     EXPECT_EQ(s2.freeClaimedBitmap, static_cast<uint64_t>(0));
     EXPECT_EQ(s2.missionDayKey, 0);
+}
+
+TEST_CASE(season_pass_mission_caps_roundtrip_across_sidecar_and_hydration) {
+    wydm::SeasonConfig cfg = wydm::SeasonConfig::Defaults();
+    cfg.seasonId = 1;
+    cfg.pointsPerTier = 100;
+    cfg.maxTier = 60;
+    cfg.weeklyPointsCap = 120;
+    cfg.missions[static_cast<size_t>(wydm::SeasonMissionType::MobKill)] = {10, 20};
+    cfg.missions[static_cast<size_t>(wydm::SeasonMissionType::BossKill)] = {50, 100};
+
+    wydm::SeasonPassEngine engine(cfg);
+    wydm::SeasonAccountState beforeRelog{};
+    beforeRelog.seasonId = 1;
+
+    const int32_t dayKey = 20799;
+    const int32_t weekKey = 2971;
+
+    // Hit MobKill daily cap (20) and award 1 BossKill (50) -> 70 total points.
+    EXPECT_EQ(engine.RecordMissionEvent(beforeRelog, wydm::SeasonMissionType::MobKill, dayKey, cfg, nullptr, weekKey), 10);
+    EXPECT_EQ(engine.RecordMissionEvent(beforeRelog, wydm::SeasonMissionType::MobKill, dayKey, cfg, nullptr, weekKey), 10);
+    EXPECT_EQ(engine.RecordMissionEvent(beforeRelog, wydm::SeasonMissionType::MobKill, dayKey, cfg, nullptr, weekKey), 0);
+    EXPECT_EQ(engine.RecordMissionEvent(beforeRelog, wydm::SeasonMissionType::BossKill, dayKey, cfg, nullptr, weekKey), 50);
+    EXPECT_EQ(beforeRelog.points, static_cast<int64_t>(70));
+
+    // Serialize via SidecarClient::SyncSeasonProgress and verify mission_caps JSON payload.
+    StubSeasonTransport syncTransport;
+    wydm::SidecarClient syncClient(&syncTransport);
+    auto syncPayload = engine.BuildSyncPayload(beforeRelog, 7001);
+    auto syncRes = syncClient.SyncSeasonProgress(syncPayload);
+    EXPECT_TRUE(syncRes.ok);
+    EXPECT_EQ(syncTransport.requests.size(), static_cast<size_t>(1));
+    const std::string& putBody = syncTransport.requests[0].body;
+    EXPECT_NE(putBody.find("\"mission_caps\":{"), std::string::npos);
+    EXPECT_NE(putBody.find("\"mission_day_key\":20799"), std::string::npos);
+    EXPECT_NE(putBody.find("\"daily_mission_points\":[20,50,0,0,0]"), std::string::npos);
+    EXPECT_NE(putBody.find("\"mission_week_key\":2971"), std::string::npos);
+    EXPECT_NE(putBody.find("\"weekly_points_awarded\":70"), std::string::npos);
+
+    // Simulate relogin: fresh SessionRegistry hydrates from GET /v1/sessions/resolve containing the same season_progress JSON.
+    StubSeasonTransport resolveTransport;
+    resolveTransport.responseBody =
+        std::string(R"({"account_id":7001,"character_id":8001,"presets":[],"pity_counter":0,"season_progress":{"season_id":"season-1",)") +
+        putBody.substr(1) + "}";
+    wydm::SidecarClient resolveClient(&resolveTransport);
+
+    wydm::PlayerSessionRegistry relogReg;
+    const uint64_t gen = relogReg.BeginPendingBind(/*conn=*/11, "HERO01", /*slot=*/0);
+    auto resolved = resolveClient.ResolveSession(11, gen, "HERO01", 0, "season-1");
+    EXPECT_TRUE(resolved.ok);
+    EXPECT_TRUE(relogReg.ApplyHydratedSession(11, gen, resolved.data));
+
+    auto& afterRelog = relogReg.SeasonStateFor(11, 1);
+    EXPECT_EQ(afterRelog.points, static_cast<int64_t>(70));
+    EXPECT_EQ(afterRelog.missionDayKey, dayKey);
+    EXPECT_EQ(afterRelog.dailyMissionPoints[static_cast<size_t>(wydm::SeasonMissionType::MobKill)], 20);
+    EXPECT_EQ(afterRelog.dailyMissionPoints[static_cast<size_t>(wydm::SeasonMissionType::BossKill)], 50);
+    EXPECT_EQ(afterRelog.missionWeekKey, weekKey);
+    EXPECT_EQ(afterRelog.weeklyPointsAwarded, 70);
+
+    // Relogging on the SAME day MUST still block MobKill (already at dailyCap=20)
+    // and enforce remaining weekly budget (120 - 70 = 50 -> 1 BossKill then 0).
+    EXPECT_EQ(engine.RecordMissionEvent(afterRelog, wydm::SeasonMissionType::MobKill, dayKey, cfg, nullptr, weekKey), 0);
+    EXPECT_EQ(engine.RecordMissionEvent(afterRelog, wydm::SeasonMissionType::BossKill, dayKey, cfg, nullptr, weekKey), 50);
+    EXPECT_EQ(engine.RecordMissionEvent(afterRelog, wydm::SeasonMissionType::BossKill, dayKey, cfg, nullptr, weekKey), 0);
+    EXPECT_EQ(afterRelog.points, static_cast<int64_t>(120));
 }

@@ -41,3 +41,6 @@ CREATE TABLE season_configs (
 
 CREATE INDEX ix_season_configs_active
     ON season_configs (active, season_id DESC);
+
+ALTER TABLE season_progress
+    ADD COLUMN IF NOT EXISTS mission_caps JSONB NOT NULL DEFAULT '{}'::jsonb;
