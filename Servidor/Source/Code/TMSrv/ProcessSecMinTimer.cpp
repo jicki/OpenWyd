@@ -16,6 +16,7 @@
 #include "ProcessClientMessage.h"
 #include "ProcessDBMessage.h"
 #include "MacroPerga.h"
+#include <chrono>
 #include <thread>
 #include "WarOfNoatum.h"
 #include "WarOfCity.h"
@@ -131,6 +132,11 @@ lbl_PST1:
 				continue;
 			sessionReg.ApplyHydratedSession(hydrated.conn, hydrated.generation, hydrated.data);
 		}
+
+		const auto autoHuntNowMs = static_cast<uint64_t>(
+			std::chrono::duration_cast<std::chrono::milliseconds>(
+				std::chrono::steady_clock::now().time_since_epoch()).count());
+		WydM_TickAutoHunt(autoHuntNowMs);
 	}
 
 	if (SecCounter % 120)

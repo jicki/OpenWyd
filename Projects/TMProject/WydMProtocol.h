@@ -15,6 +15,7 @@ constexpr uint16_t kOpEquipTransfer     = 0x4104u;
 constexpr uint16_t kOpSeasonProgress    = 0x4105u;
 constexpr uint16_t kOpSeasonClaim       = 0x4106u;
 constexpr uint16_t kOpRoyalArenaQueue   = 0x4107u;
+constexpr uint16_t kOpAutoHuntConfig    = 0x4108u;
 
 constexpr size_t   kMaxSkillPresets      = 3u;
 constexpr size_t   kHotbarSlotCount      = 16u;
@@ -146,6 +147,30 @@ static_assert(offsetof(MSG_RoyalArenaQueue, TeamBScore) == 22, "MSG_RoyalArenaQu
 static_assert(offsetof(MSG_RoyalArenaQueue, MvpPlayerId) == 24, "MSG_RoyalArenaQueue::MvpPlayerId offset mismatch");
 static_assert(offsetof(MSG_RoyalArenaQueue, MatchId) == 28, "MSG_RoyalArenaQueue::MatchId offset mismatch");
 
+struct MSG_AutoHuntConfig
+{
+	MSG_STANDARD Header;
+	uint8_t      Enabled;          // 0 = Off, 1 = On
+	uint8_t      HpThresholdPct;   // 0..95
+	uint8_t      MpThresholdPct;   // 0..95
+	uint8_t      SearchRadius;     // 1..12
+	uint16_t     AttackIntervalMs; // >= 600
+	uint16_t     PotionCooldownMs; // >= 1000
+	uint8_t      AutoUseSkill;     // 0..1
+	uint8_t      ResultCode;       // 0 = OK, 1 = Clamped, 2 = Rejected
+	uint16_t     Reserved;         // 0
+};
+static_assert(sizeof(MSG_AutoHuntConfig) == 24, "MSG_AutoHuntConfig wire size mismatch");
+static_assert(offsetof(MSG_AutoHuntConfig, Enabled) == 12, "MSG_AutoHuntConfig::Enabled offset mismatch");
+static_assert(offsetof(MSG_AutoHuntConfig, HpThresholdPct) == 13, "MSG_AutoHuntConfig::HpThresholdPct offset mismatch");
+static_assert(offsetof(MSG_AutoHuntConfig, MpThresholdPct) == 14, "MSG_AutoHuntConfig::MpThresholdPct offset mismatch");
+static_assert(offsetof(MSG_AutoHuntConfig, SearchRadius) == 15, "MSG_AutoHuntConfig::SearchRadius offset mismatch");
+static_assert(offsetof(MSG_AutoHuntConfig, AttackIntervalMs) == 16, "MSG_AutoHuntConfig::AttackIntervalMs offset mismatch");
+static_assert(offsetof(MSG_AutoHuntConfig, PotionCooldownMs) == 18, "MSG_AutoHuntConfig::PotionCooldownMs offset mismatch");
+static_assert(offsetof(MSG_AutoHuntConfig, AutoUseSkill) == 20, "MSG_AutoHuntConfig::AutoUseSkill offset mismatch");
+static_assert(offsetof(MSG_AutoHuntConfig, ResultCode) == 21, "MSG_AutoHuntConfig::ResultCode offset mismatch");
+static_assert(offsetof(MSG_AutoHuntConfig, Reserved) == 22, "MSG_AutoHuntConfig::Reserved offset mismatch");
+
 struct SkillPresetState
 {
 	uint8_t  action = 0;
@@ -220,6 +245,19 @@ struct RoyalArenaQueueState
 	uint32_t rxCount = 0;
 };
 
+struct AutoHuntConfigState
+{
+	uint8_t  enabled = 0;
+	uint8_t  hpThresholdPct = 60;
+	uint8_t  mpThresholdPct = 35;
+	uint8_t  searchRadius = 8;
+	uint16_t attackIntervalMs = 800;
+	uint16_t potionCooldownMs = 2000;
+	uint8_t  autoUseSkill = 0;
+	uint8_t  resultCode = 0;
+	uint32_t rxCount = 0;
+};
+
 class ProtocolClient
 {
 public:
@@ -243,6 +281,13 @@ public:
 	bool SendSeasonProgressReq();
 	bool SendSeasonClaim(uint32_t seasonId, uint16_t tier, bool premiumTrack);
 	bool SendRoyalArenaQueue(uint8_t action);
+	bool SendAutoHuntConfig(bool enabled,
+	                        uint8_t hpThresholdPct,
+	                        uint8_t mpThresholdPct,
+	                        uint8_t searchRadius,
+	                        uint16_t attackIntervalMs,
+	                        uint16_t potionCooldownMs,
+	                        uint8_t autoUseSkill);
 
 	const SkillPresetState& LastSkillPreset() const { return m_skillPreset; }
 	const TranscendenceCastState& LastTranscendenceCast() const { return m_transcendence; }
@@ -251,9 +296,11 @@ public:
 	const SeasonProgressState& SeasonProgress() const { return m_seasonProgress; }
 	const SeasonClaimState& LastSeasonClaim() const { return m_seasonClaim; }
 	const RoyalArenaQueueState& LastRoyalArenaQueue() const { return m_royalArena; }
+	const AutoHuntConfigState& LastAutoHuntConfig() const { return m_autoHunt; }
 
 	const char* FormatSeasonProgressJson(char* out, size_t outSize) const;
 	const char* FormatRoyalArenaJson(char* out, size_t outSize) const;
+	const char* FormatAutoHuntJson(char* out, size_t outSize) const;
 
 private:
 	ProtocolClient();
@@ -268,6 +315,7 @@ private:
 	SeasonProgressState    m_seasonProgress{};
 	SeasonClaimState       m_seasonClaim{};
 	RoyalArenaQueueState   m_royalArena{};
+	AutoHuntConfigState    m_autoHunt{};
 };
 
 } // namespace wydm

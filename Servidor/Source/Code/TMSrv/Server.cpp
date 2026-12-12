@@ -7,6 +7,7 @@
 #include <io.h>
 #include <errno.h>
 #include <inttypes.h>
+#include <algorithm>
 
 #include "../Basedef.h"
 #include "../CPSock.h"
@@ -23,6 +24,7 @@
 #include "WarOfTower.h"
 #include "../ConfigIni.h"
 #include "WarOfNoatum.h"
+#include "../WydM/AutoHunt.h"
 #include "../WydM/ClassSystem.h"
 #include "../WydM/DungeonAndWarRules.h"
 #include "../WydM/EnhanceConfig.h"
@@ -5878,7 +5880,7 @@ void ProcessAdultMount(int conn, int HpLost)
 
 	int midx = MItem->sIndex - 2360;
 	int MMaxHp = mSummon.Mob[midx + 10].CurrentScore.MaxHp;
-	int MFeed = MItem->stEffect[2].cEffect;
+	int MFeed = static_cast<unsigned char>(MItem->stEffect[2].cEffect);
 
 	for (int i = 0; i < MAX_AFFECT; i++)
 	{
@@ -5886,29 +5888,22 @@ void ProcessAdultMount(int conn, int HpLost)
 			return;
 	}
 
-	if (MFeed <= 0 && MItem->stEffect[0].sValue > 0)
-	{
-		MItem->stEffect[0].sValue = 0;
-		MFeed = 0;
-	}
+	const int oldHp = MItem->stEffect[0].sValue;
+	const auto evaluated = wydm::EvaluateMountCombatState(
+		oldHp,
+		MFeed,
+		HpLost,
+		0,
+		MMaxHp > 0 ? MMaxHp : wydm::kMaxMountHp,
+		wydm::kMaxMountFeed);
 
-	int MHp = MItem->stEffect[0].sValue;
-	int MHp2 = MItem->stEffect[0].sValue - HpLost;
+	MItem->stEffect[0].sValue = static_cast<short>(evaluated.hp);
+	MItem->stEffect[2].cEffect = static_cast<unsigned char>(evaluated.feed);
 
-	if (MHp2 >= MMaxHp)
-		MHp2 = MMaxHp;
-
-	int NMHp = MHp2;
-
-	MItem->stEffect[0].sValue = NMHp;
-
-	if (MHp2 <= 0)
-		MItem->stEffect[2].cEffect = 0;
-
-	if ((MHp <= 0 && MHp2 > 0) || (MHp2 <= 0 && MHp > 0))
+	if ((oldHp <= 0 && evaluated.hp > 0) || (evaluated.hp <= 0 && oldHp > 0))
 		SendEquip(conn, 0);
 
-	if (MHp != MHp2 && conn < MAX_USER)
+	if ((oldHp != evaluated.hp || MFeed != evaluated.feed) && conn < MAX_USER)
 		SendItem(conn, ITEM_PLACE_EQUIP, 14, &pMob[conn].MOB.Equip[14]);
 }
 
@@ -8791,6 +8786,7 @@ void CloseUser(int conn)
 	pUser[conn].Admin = 0;
 	pMob[conn].Extra.CheckTimeKersef = 0;
 	WydM_HandleRoyalArenaDisconnect(conn);
+	WydM_ClearAutoHunt(conn);
 	wydm::PlayerSessionRegistry::Default().ClearConn(conn);
 
 	if (pUser[conn].IsBillConnect) 
@@ -9124,6 +9120,7 @@ void CharLogOut(int conn)
 
 	pMob[conn].Extra.CheckTimeKersef = 0;
 	WydM_HandleRoyalArenaDisconnect(conn);
+	WydM_ClearAutoHunt(conn);
 
 	//CreateExportInspectTable(conn);
 
@@ -12258,4 +12255,226 @@ void WydM_NotifyRoyalArenaKill(int killerConn, int victimConn)
 	if (!match.IsActive())
 		return;
 	(void)match.RecordKill(killerConn, victimConn);
+}
+
+namespace
+{
+	bool ConsumeAutoHuntPotion(int conn, bool isHp)
+	{
+		if (conn <= 0 || conn >= MAX_USER || pUser[conn].Mode != USER_PLAY)
+			return false;
+		if (pMob[conn].CheckSpellState[CH_SPEEL_CANCELATION])
+			return false;
+
+		for (int slot = 0; slot < MAX_CARRY - 4; ++slot)
+		{
+			STRUCT_ITEM* item = &pMob[conn].MOB.Carry[slot];
+			if (item->sIndex <= 0 || item->sIndex >= MAX_ITEMLIST)
+				continue;
+			if (BASE_GetItemAbility(item, EF_VOLATILE) != 1)
+				continue;
+
+			const int gain = BASE_GetItemAbility(item, isHp ? EF_HP : EF_MP);
+			if (gain <= 0)
+				continue;
+
+			const int amount = BASE_GetItemAmount(item);
+			if (isHp)
+			{
+				int cur = pUser[conn].HP + gain;
+				if (cur > 2000)
+					cur = 2000;
+				pUser[conn].HP = cur;
+			}
+			else
+			{
+				int cur = pUser[conn].MP + gain;
+				if (cur > _Max_Potion_MPCasting_)
+					cur = _Max_Potion_MPCasting_;
+				pUser[conn].MP = cur;
+			}
+			pUser[conn].Unk_2688 = 1;
+
+			if (amount > 1)
+				BASE_SetItemAmount(item, amount - 1);
+			else
+				memset(item, 0, sizeof(STRUCT_ITEM));
+
+			SendItem(conn, ITEM_PLACE_CARRY, slot, item);
+			SendSetHpMp(conn);
+			return true;
+		}
+		return false;
+	}
+} // namespace
+
+void Exec_MSG_AutoHuntConfig(int conn, char* pMsg)
+{
+	if (conn <= 0 || conn >= MAX_USER || pUser[conn].Mode != USER_PLAY || !pMsg)
+		return;
+
+	MSG_AutoHuntConfig* m = reinterpret_cast<MSG_AutoHuntConfig*>(pMsg);
+	if (m->Size < static_cast<short>(sizeof(MSG_AutoHuntConfig)))
+		return;
+
+	wydm::AutoHuntConfig req{};
+	req.enabled = (m->Enabled != 0);
+	req.hpThresholdPct = m->HpThresholdPct;
+	req.mpThresholdPct = m->MpThresholdPct;
+	req.searchRadius = m->SearchRadius;
+	req.attackIntervalMs = m->AttackIntervalMs;
+	req.potionCooldownMs = m->PotionCooldownMs;
+	req.autoUseSkill = m->AutoUseSkill;
+
+	const auto applied = wydm::AutoHuntController::Default().Configure(conn, req);
+	const bool clamped =
+		(applied.hpThresholdPct != req.hpThresholdPct) ||
+		(applied.mpThresholdPct != req.mpThresholdPct) ||
+		(applied.searchRadius != req.searchRadius) ||
+		(applied.attackIntervalMs != req.attackIntervalMs) ||
+		(applied.potionCooldownMs != req.potionCooldownMs) ||
+		(applied.autoUseSkill != req.autoUseSkill);
+
+	MSG_AutoHuntConfig resp{};
+	resp.Size = sizeof(MSG_AutoHuntConfig);
+	resp.Type = _MSG_AutoHuntConfig;
+	resp.ID = static_cast<unsigned short>(conn);
+	resp.Enabled = applied.enabled ? 1u : 0u;
+	resp.HpThresholdPct = applied.hpThresholdPct;
+	resp.MpThresholdPct = applied.mpThresholdPct;
+	resp.SearchRadius = applied.searchRadius;
+	resp.AttackIntervalMs = applied.attackIntervalMs;
+	resp.PotionCooldownMs = applied.potionCooldownMs;
+	resp.AutoUseSkill = applied.autoUseSkill;
+	resp.ResultCode = clamped ? 1u : 0u;
+	resp.Reserved = 0u;
+	pUser[conn].cSock.AddMessage(reinterpret_cast<char*>(&resp), sizeof(resp));
+}
+
+void WydM_ClearAutoHunt(int conn)
+{
+	if (conn <= 0 || conn >= MAX_USER)
+		return;
+	wydm::AutoHuntController::Default().Clear(conn);
+}
+
+void WydM_TickAutoHunt(uint64_t nowMs)
+{
+	auto& ctrl = wydm::AutoHuntController::Default();
+	for (int conn = 1; conn < MAX_USER; ++conn)
+	{
+		if (!ctrl.HasConfig(conn))
+			continue;
+
+		if (pUser[conn].Mode != USER_PLAY)
+		{
+			ctrl.Clear(conn);
+			continue;
+		}
+
+		const int px = pMob[conn].TargetX;
+		const int py = pMob[conn].TargetY;
+		if (px < 0 || px >= MAX_GRIDX || py < 0 || py >= MAX_GRIDY)
+			continue;
+
+		const bool inSafeZone = (BASE_GetVillage(px, py) < 5) || ((GetAttribute(px, py) & 1) != 0);
+		bool isCrowdControlled = (pUser[conn].TradeMode != 0) || pMob[conn].CheckSpellState[CH_SPEEL_CANCELATION];
+		for (int a = 0; !isCrowdControlled && a < MAX_AFFECT; ++a)
+		{
+			const int affType = pMob[conn].Affect[a].Type;
+			if (affType == CANCEL_SPEEL_INDEX || affType == 7 || affType == 40)
+				isCrowdControlled = true;
+		}
+
+		wydm::AutoHuntContext ctx{};
+		ctx.nowMs = nowMs;
+		ctx.isPlaying = (pUser[conn].Mode == USER_PLAY);
+		ctx.inSafeZone = inSafeZone;
+		ctx.isCrowdControlled = isCrowdControlled;
+		ctx.hp = pMob[conn].MOB.CurrentScore.Hp;
+		ctx.maxHp = pMob[conn].MOB.CurrentScore.MaxHp;
+		ctx.mp = pMob[conn].MOB.CurrentScore.Mp;
+		ctx.maxMp = pMob[conn].MOB.CurrentScore.MaxMp;
+
+		const auto decision = ctrl.Tick(conn, ctx);
+		if (decision.useHpPotion)
+			(void)ConsumeAutoHuntPotion(conn, /*isHp=*/true);
+		if (decision.useMpPotion)
+			(void)ConsumeAutoHuntPotion(conn, /*isHp=*/false);
+
+		if (!decision.allowAttack)
+			continue;
+
+		const int radius = std::min<int>(decision.effectiveSearchRadius, wydm::kMaxAutoHuntRadius);
+		const int minX = std::max(0, px - radius);
+		const int maxX = std::min(MAX_GRIDX - 1, px + radius);
+		const int minY = std::max(0, py - radius);
+		const int maxY = std::min(MAX_GRIDY - 1, py + radius);
+		const int radiusSq = radius * radius;
+
+		int bestTarget = 0;
+		int bestDistSq = radiusSq + 1;
+
+		for (int y = minY; y <= maxY; ++y)
+		{
+			for (int x = minX; x <= maxX; ++x)
+			{
+				const int mobId = pMobGrid[y][x];
+				if (mobId < MAX_USER || mobId >= MAX_MOB)
+					continue;
+				if (pMob[mobId].Mode == MOB_EMPTY || pMob[mobId].MOB.CurrentScore.Hp <= 0)
+					continue;
+				if (pMob[mobId].MOB.Merchant != 0)
+					continue;
+				if (pMob[mobId].MOB.Clan == 4 || pMob[mobId].MOB.Clan == 6 || pMob[mobId].Summoner != 0)
+					continue;
+				if ((pMob[mobId].MOB.Clan == 7 || pMob[mobId].MOB.Clan == 8) &&
+					pMob[mobId].MOB.Clan == pMob[conn].MOB.Clan)
+					continue;
+
+				const int tx = pMob[mobId].TargetX;
+				const int ty = pMob[mobId].TargetY;
+				if (tx < 0 || tx >= MAX_GRIDX || ty < 0 || ty >= MAX_GRIDY)
+					continue;
+				if (BASE_GetVillage(tx, ty) < 5 || (GetAttribute(tx, ty) & 1) != 0)
+					continue;
+
+				const int dx = tx - px;
+				const int dy = ty - py;
+				const int distSq = dx * dx + dy * dy;
+				if (distSq <= radiusSq && distSq < bestDistSq)
+				{
+					const int cheb = BASE_GetDistance(px, py, tx, ty);
+					if (cheb <= radius && cheb <= pUser[conn].Range)
+					{
+						bestDistSq = distSq;
+						bestTarget = mobId;
+					}
+				}
+			}
+		}
+
+		if (bestTarget >= MAX_USER && bestTarget < MAX_MOB)
+		{
+			MSG_Attack sm{};
+			sm.Size = sizeof(MSG_AttackOne);
+			sm.Type = _MSG_AttackOne;
+			sm.ID = ESCENE_FIELD;
+			sm.ClientTick = SKIPCHECKTICK;
+			sm.PosX = static_cast<short>(px);
+			sm.PosY = static_cast<short>(py);
+			sm.TargetX = static_cast<short>(pMob[bestTarget].TargetX);
+			sm.TargetY = static_cast<short>(pMob[bestTarget].TargetY);
+			sm.AttackerID = static_cast<short>(conn);
+			sm.Progress = 0xCC;
+			sm.Motion = 1;
+			sm.SkillParm = 0;
+			sm.DoubleCritical = 0;
+			sm.FlagLocal = 0;
+			sm.SkillIndex = -1;
+			sm.Dam[0].TargetID = static_cast<short>(bestTarget);
+			sm.Dam[0].Damage = -2;
+			Exec_MSG_Attack(conn, reinterpret_cast<char*>(&sm));
+		}
+	}
 }

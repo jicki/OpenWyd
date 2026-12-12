@@ -624,6 +624,40 @@ extern "C" const char* wyd_get_royal_arena_json() {
   return wydm::ProtocolClient::Instance().FormatRoyalArenaJson(buffer, sizeof(buffer));
 }
 
+extern "C" int wyd_send_autohunt_config(int enabled,
+                                        int hp_threshold_pct,
+                                        int mp_threshold_pct,
+                                        int search_radius,
+                                        int attack_interval_ms,
+                                        int potion_cooldown_ms,
+                                        int auto_use_skill) {
+  auto clamp_u8 = [](int v) -> uint8_t {
+    if (v < 0) return 0u;
+    if (v > 255) return 255u;
+    return static_cast<uint8_t>(v);
+  };
+  auto clamp_u16 = [](int v) -> uint16_t {
+    if (v < 0) return 0u;
+    if (v > 65535) return 65535u;
+    return static_cast<uint16_t>(v);
+  };
+  return wydm::ProtocolClient::Instance().SendAutoHuntConfig(
+             enabled != 0,
+             clamp_u8(hp_threshold_pct),
+             clamp_u8(mp_threshold_pct),
+             clamp_u8(search_radius),
+             clamp_u16(attack_interval_ms),
+             clamp_u16(potion_cooldown_ms),
+             auto_use_skill != 0 ? 1u : 0u)
+             ? 1
+             : 0;
+}
+
+extern "C" const char* wyd_get_autohunt_json() {
+  static char buffer[512];
+  return wydm::ProtocolClient::Instance().FormatAutoHuntJson(buffer, sizeof(buffer));
+}
+
 extern "C" int wyd_start_client() {
   wchar_t empty_cmdline[] = L"";
   return wWinMain(reinterpret_cast<HINSTANCE>(1), nullptr, empty_cmdline, 1);

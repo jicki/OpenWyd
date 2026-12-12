@@ -58,6 +58,7 @@ void ProtocolClient::Reset()
 	m_seasonProgress = SeasonProgressState{};
 	m_seasonClaim = SeasonClaimState{};
 	m_royalArena = RoyalArenaQueueState{};
+	m_autoHunt = AutoHuntConfigState{};
 }
 
 void ProtocolClient::FillHeader(MSG_STANDARD& header, uint16_t opcode, uint16_t size)
@@ -192,6 +193,23 @@ bool ProtocolClient::HandlePacket(uint16_t opcode, const char* buf, uint16_t siz
 		m_royalArena.rxCount += 1u;
 		return true;
 	}
+	case kOpAutoHuntConfig:
+	{
+		if (size < sizeof(MSG_AutoHuntConfig))
+			return false;
+		MSG_AutoHuntConfig pkt{};
+		std::memcpy(&pkt, buf, sizeof(pkt));
+		m_autoHunt.enabled = pkt.Enabled;
+		m_autoHunt.hpThresholdPct = pkt.HpThresholdPct;
+		m_autoHunt.mpThresholdPct = pkt.MpThresholdPct;
+		m_autoHunt.searchRadius = pkt.SearchRadius;
+		m_autoHunt.attackIntervalMs = pkt.AttackIntervalMs;
+		m_autoHunt.potionCooldownMs = pkt.PotionCooldownMs;
+		m_autoHunt.autoUseSkill = pkt.AutoUseSkill;
+		m_autoHunt.resultCode = pkt.ResultCode;
+		m_autoHunt.rxCount += 1u;
+		return true;
+	}
 	default:
 		return false;
 	}
@@ -304,6 +322,28 @@ bool ProtocolClient::SendRoyalArenaQueue(uint8_t action)
 	return SendRawPacket(&pkt, sizeof(pkt));
 }
 
+bool ProtocolClient::SendAutoHuntConfig(bool enabled,
+                                        uint8_t hpThresholdPct,
+                                        uint8_t mpThresholdPct,
+                                        uint8_t searchRadius,
+                                        uint16_t attackIntervalMs,
+                                        uint16_t potionCooldownMs,
+                                        uint8_t autoUseSkill)
+{
+	MSG_AutoHuntConfig pkt{};
+	FillHeader(pkt.Header, kOpAutoHuntConfig, static_cast<uint16_t>(sizeof(pkt)));
+	pkt.Enabled = enabled ? 1u : 0u;
+	pkt.HpThresholdPct = hpThresholdPct;
+	pkt.MpThresholdPct = mpThresholdPct;
+	pkt.SearchRadius = searchRadius;
+	pkt.AttackIntervalMs = attackIntervalMs;
+	pkt.PotionCooldownMs = potionCooldownMs;
+	pkt.AutoUseSkill = autoUseSkill != 0u ? 1u : 0u;
+	pkt.ResultCode = 0u;
+	pkt.Reserved = 0u;
+	return SendRawPacket(&pkt, sizeof(pkt));
+}
+
 const char* ProtocolClient::FormatSeasonProgressJson(char* out, size_t outSize) const
 {
 	if (!out || outSize == 0)
@@ -355,6 +395,30 @@ const char* ProtocolClient::FormatRoyalArenaJson(char* out, size_t outSize) cons
 		static_cast<int>(m_royalArena.teamBScore),
 		static_cast<int>(m_royalArena.mvpPlayerId),
 		static_cast<unsigned int>(m_royalArena.matchId));
+	return out;
+}
+
+const char* ProtocolClient::FormatAutoHuntJson(char* out, size_t outSize) const
+{
+	if (!out || outSize == 0)
+		return "{}";
+
+	std::snprintf(
+		out,
+		outSize,
+		"{\"received\":%s,\"rxCount\":%u,\"enabled\":%s,\"hpThresholdPct\":%u,"
+		"\"mpThresholdPct\":%u,\"searchRadius\":%u,\"attackIntervalMs\":%u,"
+		"\"potionCooldownMs\":%u,\"autoUseSkill\":%u,\"resultCode\":%u}",
+		m_autoHunt.rxCount > 0u ? "true" : "false",
+		static_cast<unsigned int>(m_autoHunt.rxCount),
+		m_autoHunt.enabled != 0u ? "true" : "false",
+		static_cast<unsigned int>(m_autoHunt.hpThresholdPct),
+		static_cast<unsigned int>(m_autoHunt.mpThresholdPct),
+		static_cast<unsigned int>(m_autoHunt.searchRadius),
+		static_cast<unsigned int>(m_autoHunt.attackIntervalMs),
+		static_cast<unsigned int>(m_autoHunt.potionCooldownMs),
+		static_cast<unsigned int>(m_autoHunt.autoUseSkill),
+		static_cast<unsigned int>(m_autoHunt.resultCode));
 	return out;
 }
 

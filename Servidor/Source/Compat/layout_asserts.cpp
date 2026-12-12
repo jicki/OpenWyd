@@ -39,3 +39,22 @@ static_assert(offsetof(MSG_RoyalArenaQueue, MvpPlayerId) == 24,
               "MSG_RoyalArenaQueue::MvpPlayerId wire offset changed");
 static_assert(offsetof(MSG_RoyalArenaQueue, MatchId) == 28,
               "MSG_RoyalArenaQueue::MatchId wire offset changed");
+static_assert(sizeof(MSG_AutoHuntConfig) == 24, "MSG_AutoHuntConfig wire layout changed");
+static_assert(offsetof(MSG_AutoHuntConfig, Enabled) == 12,
+              "MSG_AutoHuntConfig::Enabled wire offset changed");
+static_assert(offsetof(MSG_AutoHuntConfig, HpThresholdPct) == 13,
+              "MSG_AutoHuntConfig::HpThresholdPct wire offset changed");
+static_assert(offsetof(MSG_AutoHuntConfig, MpThresholdPct) == 14,
+              "MSG_AutoHuntConfig::MpThresholdPct wire offset changed");
+static_assert(offsetof(MSG_AutoHuntConfig, SearchRadius) == 15,
+              "MSG_AutoHuntConfig::SearchRadius wire offset changed");
+static_assert(offsetof(MSG_AutoHuntConfig, AttackIntervalMs) == 16,
+              "MSG_AutoHuntConfig::AttackIntervalMs wire offset changed");
+static_assert(offsetof(MSG_AutoHuntConfig, PotionCooldownMs) == 18,
+              "MSG_AutoHuntConfig::PotionCooldownMs wire offset changed");
+static_assert(offsetof(MSG_AutoHuntConfig, AutoUseSkill) == 20,
+              "MSG_AutoHuntConfig::AutoUseSkill wire offset changed");
+static_assert(offsetof(MSG_AutoHuntConfig, ResultCode) == 21,
+              "MSG_AutoHuntConfig::ResultCode wire offset changed");
+static_assert(offsetof(MSG_AutoHuntConfig, Reserved) == 22,
+              "MSG_AutoHuntConfig::Reserved wire offset changed");

@@ -2875,6 +2875,21 @@ struct		 MSG_RoyalArenaQueue
 	uint32_t MatchId;
 };
 
+const short _MSG_AutoHuntConfig				= static_cast<short>(0x4108);
+struct		 MSG_AutoHuntConfig
+{
+	_MSG;
+	uint8_t  Enabled;          // 0 = Off, 1 = On
+	uint8_t  HpThresholdPct;   // 0..95
+	uint8_t  MpThresholdPct;   // 0..95
+	uint8_t  SearchRadius;     // 1..12
+	uint16_t AttackIntervalMs; // >= 600
+	uint16_t PotionCooldownMs; // >= 1000
+	uint8_t  AutoUseSkill;     // 0..1
+	uint8_t  ResultCode;       // 0 = OK, 1 = Clamped, 2 = Rejected
+	uint16_t Reserved;         // 0
+};
+
 
 typedef struct {
 	_MSG;

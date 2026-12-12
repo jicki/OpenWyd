@@ -123,6 +123,7 @@ void Exec_MSG_EquipTransfer(int conn, char* pMsg);
 void Exec_MSG_SeasonProgress(int conn, char* pMsg);
 void Exec_MSG_SeasonClaim(int conn, char* pMsg);
 void Exec_MSG_RoyalArenaQueue(int conn, char* pMsg);
+void Exec_MSG_AutoHuntConfig(int conn, char* pMsg);
 void WydM_NotifySeasonMobKill(int killerConn);
 void WydM_NotifySeasonBossKill(int killerConn);
 void WydM_NotifySeasonDungeonClear(int conn);
@@ -131,4 +132,6 @@ void WydM_NotifySeasonEnhanceAttempt(int conn);
 void WydM_TickRoyalArena(uint64_t nowSec);
 void WydM_HandleRoyalArenaDisconnect(int conn);
 void WydM_NotifyRoyalArenaKill(int killerConn, int victimConn);
+void WydM_TickAutoHunt(uint64_t nowMs);
+void WydM_ClearAutoHunt(int conn);
 //**************************************************************************************************

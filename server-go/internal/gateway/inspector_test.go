@@ -21,6 +21,7 @@ func TestClassifyOpcodeWydMExtensions(t *testing.T) {
 		{name: "SeasonProgress", opcode: 0x4105, want: RouteWorld},
 		{name: "SeasonClaim", opcode: 0x4106, want: RouteWorld},
 		{name: "RoyalArenaQueue", opcode: 0x4107, want: RouteWorld},
+		{name: "AutoHuntConfig", opcode: 0x4108, want: RouteWorld},
 		{name: "AccountLogin", opcode: protocol.OpAccountLogin, want: RouteAuth},
 		{name: "GuildInfo", opcode: protocol.OpGuildInfo, want: RouteGuild},
 		{name: "UnknownPassthrough", opcode: 0x4199, want: RoutePassthrough},
