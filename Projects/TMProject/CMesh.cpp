@@ -1036,6 +1036,13 @@ int CMesh::InitEffect()
             if (eff != nullptr)
             {
                 eff->m_pParentSkin = m_pParentSkin;
+                if (m_pParentSkin->m_bWarriorMesh)
+                {
+                    eff->m_dwSWTextureIndex = TextureManager::kWarriorSlashVfxTexSlot;
+                    eff->m_dwR = 255;
+                    eff->m_dwG = 76;
+                    eff->m_dwB = 32;
+                }
                 if (m_pParentSkin->m_pSwingEffect[i])
                 {
                     g_pObjectManager->DeleteObject(m_pParentSkin->m_pSwingEffect[i]);

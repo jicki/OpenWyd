@@ -10,6 +10,7 @@
 #include "ResourceControl.h"
 #include "SControl.h"
 #include "SControlContainer.h"
+#include "TextureManager.h"
 #include "TimerManager.h"
 #include "TMGlobal.h"
 #include "TMHuman.h"
@@ -349,7 +350,7 @@ extern "C" const char* wyd_selchar_name(int slot) {
 }
 
 static TMHuman* WydSelectCharSampleHuman(int slot) {
-  if (!g_pObjectManager || slot < 0 || slot >= 4) return nullptr;
+  if (!g_pObjectManager || slot < 0 || slot >= TMSelectCharScene::kCreateClassCount) return nullptr;
   TMScene* scene = g_pObjectManager->GetCurrentScene();
   if (!scene || scene->GetSceneType() != ESCENE_TYPE::ESCENE_SELCHAR) return nullptr;
   return static_cast<TMSelectCharScene*>(scene)->m_pSampleHuman[slot];
@@ -683,6 +684,84 @@ extern "C" int wyd_send_autohunt_config(int enabled,
 extern "C" const char* wyd_get_autohunt_json() {
   static char buffer[512];
   return wydm::ProtocolClient::Instance().FormatAutoHuntJson(buffer, sizeof(buffer));
+}
+
+extern "C" const char* wyd_warrior_asset_status_json() {
+  static char buffer[512];
+  TMHuman* warrior = nullptr;
+  int scene_type = 0;
+
+  if (g_pObjectManager) {
+    TMScene* scene = g_pObjectManager->GetCurrentScene();
+    if (scene) {
+      scene_type = static_cast<int>(scene->GetSceneType());
+      if (scene->m_pMyHuman && scene->m_pMyHuman->m_bIsWarrior) {
+        warrior = scene->m_pMyHuman;
+      } else if (scene->GetSceneType() == ESCENE_TYPE::ESCENE_SELCHAR) {
+        auto* sel = static_cast<TMSelectCharScene*>(scene);
+        for (int i = 0; i < 4 && !warrior; ++i) {
+          if (sel->m_pHuman[i] && sel->m_pHuman[i]->m_bIsWarrior) {
+            warrior = sel->m_pHuman[i];
+          }
+        }
+        if (!warrior && sel->m_pSampleHuman[4]) {
+          warrior = sel->m_pSampleHuman[4];
+        }
+      }
+    }
+  }
+
+  const bool using_tk_placeholder = warrior ? warrior->m_bUsingTkPlaceholder : true;
+  const TMSkinMesh* skin = warrior ? warrior->m_pSkinMesh : nullptr;
+  const int parts_loaded = skin ? skin->m_nWarriorPartsLoaded : 0;
+  const int tex_bound = skin ? skin->m_nWarriorTexturesBound : 0;
+  const bool mesh_loaded = skin != nullptr && skin->m_bWarriorMesh != 0 && parts_loaded >= 6;
+  const bool tex_loaded =
+      skin != nullptr &&
+      skin->m_bWarriorMesh != 0 &&
+      tex_bound >= 6 &&
+      g_pTextureManager != nullptr &&
+      g_pTextureManager->GetModelTexture(TextureManager::kWarriorTexSlotArmor, 10000) != nullptr;
+  const bool greatsword_loaded =
+      g_pMeshManager != nullptr &&
+      g_pMeshManager->GetCommonMesh(MeshManager::kWarriorGreatswordMeshSlot, 0, 10000) != nullptr;
+  const bool slash_vfx_loaded =
+      g_pTextureManager != nullptr &&
+      g_pTextureManager->GetEffectTexture(TextureManager::kWarriorSlashVfxTexSlot, 10000) != nullptr;
+  const int bone_ani_idx = skin ? skin->m_nBoneAniIndex : -1;
+  const unsigned int bone_count =
+      (bone_ani_idx >= 0 && bone_ani_idx < MAX_BONE_ANIMATION_LIST)
+          ? MeshManager::m_BoneAnimationList[bone_ani_idx].numBone
+          : 0u;
+  const int ani_index = skin ? skin->m_nAniIndex : -1;
+  const unsigned int ani_frame = skin ? skin->m_dwOffset : 0u;
+  const unsigned int ani_ticks = skin ? skin->m_dwWarriorFrameTicks : 0u;
+  const int active_class = (warrior && warrior->m_bIsWarrior) ? 45 : (warrior ? warrior->m_nClass : -1);
+  const float scale = warrior ? warrior->m_fScale : 0.0f;
+
+  std::snprintf(
+      buffer,
+      sizeof(buffer),
+      "{\"usingTkPlaceholder\":%s,\"warriorMeshLoaded\":%s,\"warriorTextureLoaded\":%s,"
+      "\"warriorGreatswordLoaded\":%s,\"warriorSlashVfxLoaded\":%s,"
+      "\"warriorPartMeshCount\":%d,\"warriorTextureBoundCount\":%d,"
+      "\"activeClass\":%d,\"animationIndex\":%d,\"animationFrame\":%u,"
+      "\"animationTickCount\":%u,\"boneCount\":%u,\"scale\":%.2f,\"sceneType\":%d}",
+      using_tk_placeholder ? "true" : "false",
+      mesh_loaded ? "true" : "false",
+      tex_loaded ? "true" : "false",
+      greatsword_loaded ? "true" : "false",
+      slash_vfx_loaded ? "true" : "false",
+      parts_loaded,
+      tex_bound,
+      active_class,
+      ani_index,
+      ani_frame,
+      ani_ticks,
+      bone_count,
+      scale,
+      scene_type);
+  return buffer;
 }
 
 extern "C" int wyd_start_client() {

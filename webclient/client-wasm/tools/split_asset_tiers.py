@@ -91,6 +91,7 @@ TIER0_SCENE_EFFECTS = {
     "/effect/bright.wys",
     "/effect/rain02.wys",
     "/effect/blue009.wys",
+    "/effect/multi004.wys",
     "/effect/multi009.wys",
     "/effect/glevelup.wys",
     "/effect/pattern03.wys",
@@ -175,6 +176,7 @@ def classify_wasm_path(wasm_path: str) -> str:
         low.startswith("/nui/")
         or low.startswith("/lang/")
         or low.startswith("/shader/")
+        or low.startswith("/wydm-warrior/")
     ):
         return "tier0_boot"
     if low.startswith("/ui/"):

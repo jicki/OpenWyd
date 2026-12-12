@@ -653,6 +653,8 @@ TMHuman::TMHuman(TMScene* pParentScene)
     m_bIgnoreHeight = 0;
     m_vecAirMove.x = 0.0f;
     m_vecAirMove.y = 0.0f;
+    m_bIsWarrior = false;
+    m_bUsingTkPlaceholder = false;
 }
 
 TMHuman::~TMHuman()
@@ -1080,6 +1082,16 @@ int TMHuman::InitObject()
     if (m_pSkinMesh != nullptr)
     {
         m_pSkinMesh->m_pOwner = this;
+        if (m_bIsWarrior)
+        {
+            m_pSkinMesh->m_bWarriorMesh = 1;
+            if (m_stLookInfo.LeftMesh == 0 || m_stLookInfo.LeftMesh == 2894 ||
+                m_stLookInfo.LeftMesh == MeshManager::kWarriorGreatswordMeshSlot)
+            {
+                m_stLookInfo.LeftMesh = MeshManager::kWarriorGreatswordMeshSlot;
+                m_pSkinMesh->m_Look.Mesh6 = MeshManager::kWarriorGreatswordMeshSlot;
+            }
+        }
         m_pSkinMesh->RestoreDeviceObjects();
 
         m_pSkinMesh->m_dwFPS = 40;
@@ -5884,6 +5896,8 @@ void TMHuman::Init()
     m_sAttackLR = -1;
     m_sPunchLR = -1;
     m_nDoubleCount = 0;
+    m_bIsWarrior = false;
+    m_bUsingTkPlaceholder = false;
 
     memset(&m_usAffect, 0, sizeof(m_usAffect));
     memset(&m_stAffect, 0, sizeof(m_stAffect));
@@ -5916,15 +5930,22 @@ void TMHuman::SetRace(short sIndex)
     STRUCT_ITEM item{};
     item.sIndex = sIndex;
     m_nClass = BASE_GetItemAbility(&item, 18);
-    // Asset gap: WYD M 5th class Warrior dedicated mesh/skeleton assets are not
-    // yet bundled; map reserved Warrior face index (45, unused in ItemList.csv so
-    // Celestial faces 41..44 remain intact) onto the verified TK humanoid rig
-    // (m_nClass = 1), avoiding collision with NPC mesh ID 16.
-    if (sIndex == 45)
+    m_bIsWarrior = (sIndex == 45);
+    m_bUsingTkPlaceholder = false;
+    if (m_bIsWarrior)
     {
+        // WYD M 5th class Warrior uses its dedicated original 3D armor, horned
+        // greathelm, forged greatsword, and crimson-gold slash VFX asset set
+        // (wydm-warrior/wr01*.msh, wr01_greatsword.msa, wr01_*.wyt) animated on
+        // the 47-bone humanoid skeleton (rig 0) with heroic frontline stature.
         m_nClass = 1;
+        m_nSkinMeshType = 0;
+        m_fScale = 1.08f;
     }
-    m_nSkinMeshType = BASE_DefineSkinMeshType(m_nClass);
+    else
+    {
+        m_nSkinMeshType = BASE_DefineSkinMeshType(m_nClass);
+    }
 
     if(sIndex == 25)
         m_fScale = (((float)m_stScore.Special[3] * 0.003f) + 1.0f) * m_fScale;

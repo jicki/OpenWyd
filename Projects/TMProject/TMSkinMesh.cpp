@@ -172,6 +172,10 @@ TMSkinMesh::TMSkinMesh(LOOK_INFO* pLook, SANC_INFO* pSanc, int nBoneAniIndex, in
 	D3DXMatrixIdentity(&m_BaseMatrix);
 	m_Cos = 1;
 	m_bRenderEffect = 0;
+	m_bWarriorMesh = 0;
+	m_nWarriorPartsLoaded = 0;
+	m_nWarriorTexturesBound = 0;
+	m_dwWarriorFrameTicks = 0;
 }
 
 TMSkinMesh::~TMSkinMesh()
@@ -238,7 +242,10 @@ HRESULT TMSkinMesh::RestoreDeviceObjects()
 			parent->AddFrame(tmp);
 	}
 
-	char szName[32]{};
+	m_nWarriorPartsLoaded = 0;
+	m_nWarriorTexturesBound = 0;
+
+	char szName[64]{};
 	char szTexture[64]{};
 
 	unsigned short* look = (unsigned short*)& m_Look;
@@ -250,6 +257,29 @@ HRESULT TMSkinMesh::RestoreDeviceObjects()
 		if (look[2 * i] == '_' || look[2 * i] == 'a' || look[2 * i] == 'N' || look[2 * i] == 'L')
 			god2cos = true;
 
+		if (m_bWarriorMesh && i < 6)
+		{
+			static constexpr const char* kWarriorMeshPaths[6] = {
+				"wydm-warrior\\wr010101.msh",
+				"wydm-warrior\\wr010201.msh",
+				"wydm-warrior\\wr010301.msh",
+				"wydm-warrior\\wr010401.msh",
+				"wydm-warrior\\wr010501.msh",
+				"wydm-warrior\\wr010601.msh",
+			};
+			static constexpr const char* kWarriorTexPaths[6] = {
+				"wydm-warrior\\wr01_face.wyt",
+				"wydm-warrior\\wr01_helm.wyt",
+				"wydm-warrior\\wr01_armor.wyt",
+				"wydm-warrior\\wr01_armor.wyt",
+				"wydm-warrior\\wr01_greaves.wyt",
+				"wydm-warrior\\wr01_greaves.wyt",
+			};
+			snprintf(szName, sizeof(szName), "%s", kWarriorMeshPaths[i]);
+			snprintf(szTexture, sizeof(szTexture), "%s", kWarriorTexPaths[i]);
+		}
+		else
+		{
 		sprintf(szName, "%s%02d%02d.msh", MeshManager::m_BoneAnimationList[m_nBoneAniIndex].szAniName,
 			i + 1,
 			look[2 * i] + 20 * m_bExpand + 1);
@@ -372,9 +402,10 @@ HRESULT TMSkinMesh::RestoreDeviceObjects()
 
 		if (m_nCosType != 0 && m_nCosType != 100)
 			SetCostume(m_nCosType, szTexture, szName);
+		} // end else (!m_bWarriorMesh || i >= 6)
 
 
-		if ((int)* look < 90 || !i || look[2 * i])
+		if (m_bWarriorMesh || (int)* look < 90 || !i || look[2 * i])
 		{
 			CMesh* tmpMesh = new CMesh(this);
 
@@ -415,6 +446,12 @@ HRESULT TMSkinMesh::RestoreDeviceObjects()
 			}
 			else
 				tmpMesh->m_nTextureIndex = g_pTextureManager->GetModelTextureIndex(szTexture);
+
+			if (m_bWarriorMesh && i < 6 && tmpMesh->m_nTextureIndex >= TextureManager::kWarriorTexSlotFace)
+			{
+				if (g_pTextureManager->GetModelTexture(tmpMesh->m_nTextureIndex, 10000) != nullptr)
+					++m_nWarriorTexturesBound;
+			}
 
 			tmpMesh->m_sMultiType = nSanc;
 			tmpMesh->m_sLegendType = nLegnd;
@@ -499,7 +536,11 @@ HRESULT TMSkinMesh::RestoreDeviceObjects()
 					if (loadResult == 1)
 					{
 						if (parent)
+						{
 							parent->m_pMesh = tmpMesh;
+							if (m_bWarriorMesh && i < 6)
+								++m_nWarriorPartsLoaded;
+						}
 						else
 							LOG_WRITELOG("Can't Find Parent Node in ID : %d, MshName : %s\r\n", tmpMesh->m_dwID, szName);
 					}
@@ -540,6 +581,8 @@ void TMSkinMesh::FrameMove(unsigned int dwServerTime)
 
 		dwOffset %= 4 * dwMod;
 		m_dwOffset = dwOffset / 4;
+		if (m_bWarriorMesh)
+			++m_dwWarriorFrameTicks;
 		unsigned int dwTick = m_dwOffset + m_nAniBaseIndex;
 		unsigned int numBone = MeshManager::m_BoneAnimationList[m_nBoneAniIndex].numAniFrame;
 		unsigned int addr = numBone * dwTick;

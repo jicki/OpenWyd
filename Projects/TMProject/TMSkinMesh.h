@@ -88,6 +88,10 @@ public:
 	short m_nCosType;
 	int m_bMount;
 	int m_bRenderEffect;
+	int m_bWarriorMesh;
+	int m_nWarriorPartsLoaded;
+	int m_nWarriorTexturesBound;
+	unsigned int m_dwWarriorFrameTicks;
 
 private:
 	int m_Cos;

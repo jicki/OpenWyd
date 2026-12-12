@@ -56,6 +56,13 @@ static_assert(sizeof(stTextureListInfo) == 528, "texture catalog record layout c
 class TextureManager
 {
 public:
+	static constexpr int kWarriorTexSlotFace = 2990;
+	static constexpr int kWarriorTexSlotHelm = 2991;
+	static constexpr int kWarriorTexSlotArmor = 2992;
+	static constexpr int kWarriorTexSlotGreaves = 2993;
+	static constexpr int kWarriorTexSlotBlade = 2994;
+	static constexpr int kWarriorSlashVfxTexSlot = 595;
+
 	TextureManager();
 	virtual ~TextureManager();
 

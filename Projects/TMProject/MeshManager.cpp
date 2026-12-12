@@ -144,6 +144,17 @@ int MeshManager::InitMeshManager()
 
 	fclose(fp);
 
+	snprintf(
+		m_stCommonMesh[kWarriorGreatswordMeshSlot].szFileName,
+		sizeof(m_stCommonMesh[kWarriorGreatswordMeshSlot].szFileName),
+		"%s",
+		"wydm-warrior\\wr01_greatsword.msa");
+	snprintf(
+		g_szCommonMeshFileNameBackup[kWarriorGreatswordMeshSlot],
+		sizeof(g_szCommonMeshFileNameBackup[kWarriorGreatswordMeshSlot]),
+		"%s",
+		"wydm-warrior\\wr01_greatsword.msa");
+
 	return ReadObjectMask();
 }
 

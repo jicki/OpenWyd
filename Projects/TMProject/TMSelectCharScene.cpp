@@ -280,15 +280,15 @@ int TMSelectCharScene::InitializeScene()
 				{
 					if (i == 4)
 					{
-						// 5th class Warrior preview loadout using verified ItemList.bin entries
-						// (face 45 mapped to TK rig in TMHuman::SetRace, Berserker helm 6111, Titan armor/warblade 6120/6122).
+						// 5th class Warrior preview loadout using dedicated original Warrior 3D
+						// armor/helm/greatsword assets (face 45 + wydm-warrior/wr01* meshes & VFX).
 						nFace = 45;
 						Helm = 6111;
 						Body = 6122;
 						Mantua = 0;
 						Right = 0;
 						Left = 6120;
-						nSanc = 9;
+						nSanc = 0;
 						ret = 7;
 					}
 					else
@@ -315,9 +315,9 @@ int TMSelectCharScene::InitializeScene()
 				stHumanLook.BootsSkin = g_pItemList[Body].nIndexTexture;
 				stHumanLook.RightMesh = g_pItemList[Right].nIndexMesh;
 				stHumanLook.RightSkin = g_pItemList[Right].nIndexTexture;
-				stHumanLook.LeftMesh = g_pItemList[Left].nIndexMesh;
+				stHumanLook.LeftMesh = (i == 4) ? MeshManager::kWarriorGreatswordMeshSlot : g_pItemList[Left].nIndexMesh;
 				stHumanLook.LeftSkin = g_pItemList[Left].nIndexTexture;
-				stSancInfo.Sanc7 = nSanc;
+				stSancInfo.Sanc7 = (i == 4) ? 9 : nSanc;
 				stSancInfo.Sanc6 = nSanc;
 				stSancInfo.Sanc5 = nSanc;
 				stSancInfo.Sanc4 = nSanc;

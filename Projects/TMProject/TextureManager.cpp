@@ -642,6 +642,13 @@ int TextureManager::InitEffectTextureList()
 	fread(m_stEffectTextureList, sizeof(m_stEffectTextureList), 1, fpBin);
 	fclose(fpBin);
 
+	snprintf(
+		m_stEffectTextureList[kWarriorSlashVfxTexSlot].szFileName,
+		sizeof(m_stEffectTextureList[kWarriorSlashVfxTexSlot].szFileName),
+		"%s",
+		"wydm-warrior\\wr01_slash_vfx.wyt");
+	m_stEffectTextureList[kWarriorSlashVfxTexSlot].cAlpha = 'A';
+
 	return 1;
 }
 
@@ -677,7 +684,7 @@ int TextureManager::LoadEffectTexture(int nIndex)
 	if (bDDsType == 0)
 	{
 		nLength -= 4;
-		pBuffer = new char[nLength + PlusLength];
+		pBuffer = new char[nLength + PlusLength + 1];
 		_read(handle, szHeader, 4);
 		_read(handle, pBuffer, nLength);
 		memcpy(&pBuffer[nLength], m_szTGAHeader, sizeof(m_szTGAHeader));
@@ -859,6 +866,17 @@ int TextureManager::InitModelTextureList()
 
 	fread(m_stModelTextureList, sizeof(m_stModelTextureList), 1, fpBin);
 	fclose(fpBin);
+
+	auto registerWarriorTex = [this](int slot, const char* path) {
+		snprintf(m_stModelTextureList[slot].szFileName, sizeof(m_stModelTextureList[slot].szFileName), "%s", path);
+		m_stModelTextureList[slot].cAlpha = 'N';
+	};
+	registerWarriorTex(kWarriorTexSlotFace, "wydm-warrior\\wr01_face.wyt");
+	registerWarriorTex(kWarriorTexSlotHelm, "wydm-warrior\\wr01_helm.wyt");
+	registerWarriorTex(kWarriorTexSlotArmor, "wydm-warrior\\wr01_armor.wyt");
+	registerWarriorTex(kWarriorTexSlotGreaves, "wydm-warrior\\wr01_greaves.wyt");
+	registerWarriorTex(kWarriorTexSlotBlade, "wydm-warrior\\wr01_blade.wyt");
+
 	return 1;
 }
 
@@ -896,7 +914,7 @@ int TextureManager::LoadModelTexture(int nIndex)
 	if (bDDsType == 0)
 	{
 		nLength = nLength - 4;
-		pBuffer = new char[nLength + PlusLength];
+		pBuffer = new char[nLength + PlusLength + 1];
 		_read(handle, szHeader, 4);
 		_read(handle, pBuffer, nLength);
 		memcpy(&pBuffer[nLength], m_szTGAHeader, sizeof(m_szTGAHeader));
@@ -1090,6 +1108,11 @@ int TextureManager::GetModelTextureIndex(char* szTextureName)
 {
 	if (szTextureName == nullptr)
 		return -1;
+
+	char szNormQuery[260]{};
+	WydNormalizeTexturePath(szTextureName, szNormQuery, sizeof(szNormQuery));
+	if (strstr(szNormQuery, "wr01_blade") != nullptr)
+		return kWarriorTexSlotBlade;
 
 	for (int i = 0; i < MAX_MODEL_TEXTURE; i++)
 	{

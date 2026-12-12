@@ -25,6 +25,8 @@ COPY webclient/client-wasm/tools/build_wasm_asset_bundle.py \
 COPY webclient/client-wasm/assets/gdi-font /tmp/openwyd-gdi-font
 COPY webclient/client-wasm/assets/optimized-hd \
     /src/webclient/client-wasm/assets/optimized-hd
+COPY webclient/client-wasm/assets/wydm-warrior \
+    /src/webclient/client-wasm/assets/wydm-warrior
 
 RUN --mount=type=cache,id=openwyd-emscripten-system-${TARGETARCH},target=/emsdk/upstream/emscripten/cache \
     --mount=type=cache,id=openwyd-asset-hashes-${TARGETARCH},target=/src/webclient/client-wasm/build/cache \

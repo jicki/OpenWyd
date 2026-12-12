@@ -427,6 +427,8 @@ public:
     TMVector2 m_vecAirMove;
     unsigned int _dwAttackDelay;
     int m_bCritical;
+    bool m_bIsWarrior;
+    bool m_bUsingTkPlaceholder;
 };
 
 static float fMantuaList[4][20] =

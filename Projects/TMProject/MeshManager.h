@@ -48,6 +48,8 @@ constexpr auto MAX_VALID_ANI_LIST = 100;
 class MeshManager
 {
 public:
+	static constexpr int kWarriorGreatswordMeshSlot = 2995;
+
 	MeshManager();
 	virtual ~MeshManager();
 
