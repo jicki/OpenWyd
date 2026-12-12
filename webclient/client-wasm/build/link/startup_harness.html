@@ -1387,27 +1387,26 @@
     const heldKeys = new Set();
     let textInputComposing = false;
     let suppressCommittedText = '';
-    const cp1252Special = new Map([
-      [0x20AC, 0x80], [0x201A, 0x82], [0x0192, 0x83], [0x201E, 0x84],
-      [0x2026, 0x85], [0x2020, 0x86], [0x2021, 0x87], [0x02C6, 0x88],
-      [0x2030, 0x89], [0x0160, 0x8A], [0x2039, 0x8B], [0x0152, 0x8C],
-      [0x017D, 0x8E], [0x2018, 0x91], [0x2019, 0x92], [0x201C, 0x93],
-      [0x201D, 0x94], [0x2022, 0x95], [0x2013, 0x96], [0x2014, 0x97],
-      [0x02DC, 0x98], [0x2122, 0x99], [0x0161, 0x9A], [0x203A, 0x9B],
-      [0x0153, 0x9C], [0x017E, 0x9E], [0x0178, 0x9F]
-    ]);
-    const unicodeToCp1252 = (character) => {
-      const codePoint = character.codePointAt(0);
-      if ((codePoint >= 0x20 && codePoint <= 0x7E) ||
-          (codePoint >= 0xA0 && codePoint <= 0xFF)) {
-        return codePoint;
-      }
-      return cp1252Special.get(codePoint) ?? 0x3F;
-    };
+    const utf8TextEncoder = typeof TextEncoder === 'function' ? new TextEncoder() : null;
     const sendClientChars = (text) => {
-      if (!text || !window.Module || typeof Module._wyd_key_event !== 'function') return;
-      for (const character of Array.from(text)) {
-        Module._wyd_key_event(WM_CHAR, unicodeToCp1252(character) >>> 0, 0);
+      if (!text || !window.Module) return;
+      const singleAscii = text.length === 1 && text.charCodeAt(0) >= 0x20 && text.charCodeAt(0) <= 0x7E;
+      if (!singleAscii &&
+          clientTextInputActive() &&
+          typeof Module.ccall === 'function' &&
+          typeof Module._wyd_text_input_append_utf8 === 'function') {
+        try {
+          if (Module.ccall('wyd_text_input_append_utf8', 'number', ['string'], [text]) === 1) {
+            return;
+          }
+        } catch {}
+      }
+      if (typeof Module._wyd_key_event !== 'function') return;
+      const bytes = utf8TextEncoder
+        ? utf8TextEncoder.encode(text)
+        : Array.from(text, (ch) => ch.charCodeAt(0) & 0xFF);
+      for (const byte of bytes) {
+        Module._wyd_key_event(WM_CHAR, byte >>> 0, 0);
       }
     };
     const clientTextInputActive = () =>
@@ -2176,6 +2175,8 @@
         setStatus('runtime initialized; booting client');
         syncCanvasSize();
         Module.__wydBrowserFontReady = false;
+        Module.__wydBrowserCjkFontStack =
+          '"Noto Sans CJK SC", "Microsoft YaHei", "PingFang SC", "WenQuanYi Micro Hei", "WenQuanYi Zen Hei", sans-serif';
         if (autoConfig.displayMode === 'optimized' &&
             typeof FontFace === 'function' && Module.FS) {
           try {

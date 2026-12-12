@@ -46,13 +46,20 @@ EM_JS(int, WydBrowserFontReady, (), {
   return Module.__wydBrowserFontReady === true ? 1 : 0;
 });
 
+EM_JS(int, WydBrowserCanvasAvailable, (), {
+  return (typeof OffscreenCanvas !== 'undefined' ||
+          (typeof document !== 'undefined' && typeof document.createElement === 'function'))
+      ? 1 : 0;
+});
+
 EM_JS(int, WydBrowserMeasureText,
-      (const char* text, int len, int font_height, int weight, int italic,
+      (const char* utf8_text, int utf8_len, int font_height, int weight, int italic,
        int atlas_scale), {
-  if (Module.__wydBrowserFontReady !== true || !text || len <= 0) return -1;
+  if (!utf8_text || utf8_len <= 0) return -1;
   try {
-    const bytes = HEAPU8.subarray(text, text + len);
-    const value = new TextDecoder('windows-1252').decode(bytes);
+    const value = typeof UTF8ToString === 'function'
+        ? UTF8ToString(utf8_text, utf8_len)
+        : new TextDecoder('utf-8').decode(HEAPU8.subarray(utf8_text, utf8_text + utf8_len));
     const canvas = Module.__wydFontMeasureCanvas ||
         (Module.__wydFontMeasureCanvas =
           typeof OffscreenCanvas !== 'undefined'
@@ -65,9 +72,13 @@ EM_JS(int, WydBrowserMeasureText,
     // GDI cell; keeping that conversion preserves the official text bounds.
     const size = Math.max(1,
         Math.round(Math.abs(font_height | 0) * scale * (5 / 6)));
-    const family = Module.__wydBrowserFontFamily || 'OpenWyd Tahoma';
+    const primary = (Module.__wydBrowserFontReady === true && Module.__wydBrowserFontFamily)
+        ? ('"' + Module.__wydBrowserFontFamily + '"')
+        : 'Tahoma';
+    const cjkFallback = Module.__wydBrowserCjkFontStack ||
+        '"Noto Sans CJK SC", "Microsoft YaHei", "PingFang SC", "WenQuanYi Micro Hei", "WenQuanYi Zen Hei", sans-serif';
     context.font = (italic ? 'italic ' : '') + Math.max(100, weight | 0) +
-        ' ' + size + 'px "' + family + '"';
+        ' ' + size + 'px ' + primary + ', ' + cjkFallback;
     return Math.max(0, Math.round(context.measureText(value).width / scale));
   } catch (_) {
     return -1;
@@ -77,14 +88,15 @@ EM_JS(int, WydBrowserMeasureText,
 EM_JS(void, WydBrowserClearFontSurface,
       (uint32_t* pixels, int width, int height,
        int left, int top, int right, int bottom), {
-  if (Module.__wydBrowserFontReady !== true || !pixels || width <= 0 || height <= 0)
+  if (!pixels || width <= 0 || height <= 0)
     return;
   try {
     const key = pixels >>> 0;
-    const surfaces = Module.__wydFontSurfaces ||
-        (Module.__wydFontSurfaces = new Map());
+    const surfaces = Module.__wydFontSurfaces;
+    if (!surfaces) return;
     let surface = surfaces.get(key);
     if (!surface || surface.width !== width || surface.height !== height) {
+      if (Module.__wydBrowserFontReady !== true) return;
       const canvas = typeof OffscreenCanvas !== 'undefined'
           ? new OffscreenCanvas(width, height)
           : document.createElement('canvas');
@@ -101,11 +113,19 @@ EM_JS(void, WydBrowserClearFontSurface,
   } catch (_) {}
 });
 
+EM_JS(void, WydBrowserDropFontSurface, (uint32_t* pixels), {
+  if (!pixels) return;
+  try {
+    const surfaces = Module.__wydFontSurfaces;
+    if (surfaces) surfaces.delete(pixels >>> 0);
+  } catch (_) {}
+});
+
 EM_JS(int, WydBrowserRenderText,
       (uint32_t* pixels, int width, int height, int x, int y,
-       const char* text, int len, int font_height, int weight, int italic,
-       int atlas_scale, int opaque), {
-  if (Module.__wydBrowserFontReady !== true || !pixels || !text || len <= 0)
+       const char* utf8_text, int utf8_len, int font_height, int weight, int italic,
+       int atlas_scale, int opaque, uint32_t rgb_color), {
+  if (!pixels || !utf8_text || utf8_len <= 0)
     return -1;
   try {
     const key = pixels >>> 0;
@@ -121,30 +141,36 @@ EM_JS(int, WydBrowserRenderText,
       surface = {canvas, context: canvas.getContext('2d', {alpha: true}), width, height};
       surfaces.set(key, surface);
     }
-    const bytes = HEAPU8.subarray(text, text + len);
-    const value = new TextDecoder('windows-1252').decode(bytes);
+    const value = typeof UTF8ToString === 'function'
+        ? UTF8ToString(utf8_text, utf8_len)
+        : new TextDecoder('utf-8').decode(HEAPU8.subarray(utf8_text, utf8_text + utf8_len));
     const context = surface.context;
     const scale = Math.max(1, atlas_scale | 0);
     const size = Math.max(1,
         Math.round(Math.abs(font_height | 0) * scale * (5 / 6)));
     const px = (x | 0) * scale;
     const py = (y | 0) * scale;
-    const family = Module.__wydBrowserFontFamily || 'OpenWyd Tahoma';
+    const primary = (Module.__wydBrowserFontReady === true && Module.__wydBrowserFontFamily)
+        ? ('"' + Module.__wydBrowserFontFamily + '"')
+        : 'Tahoma';
+    const cjkFallback = Module.__wydBrowserCjkFontStack ||
+        '"Noto Sans CJK SC", "Microsoft YaHei", "PingFang SC", "WenQuanYi Micro Hei", "WenQuanYi Zen Hei", sans-serif';
     context.font = (italic ? 'italic ' : '') + Math.max(100, weight | 0) +
-        ' ' + size + 'px "' + family + '"';
+        ' ' + size + 'px ' + primary + ', ' + cjkFallback;
     context.textAlign = 'left';
     context.textBaseline = 'top';
     context.globalCompositeOperation = 'source-over';
     const measured = context.measureText(value).width;
     const copyLeft = Math.max(0, px - 2);
     const copyTop = Math.max(0, py - 2);
-    const copyRight = Math.min(width, Math.ceil(px + measured + 4));
-    const copyBottom = Math.min(height, py + size + 4);
+    const copyRight = Math.min(width, Math.ceil(px + measured + 6));
+    const copyBottom = Math.min(height, py + Math.max(size + 6, Math.ceil(size * 1.35) + 2));
     if (opaque) {
-      context.clearRect(px, py, Math.ceil(measured + 2), size + scale);
+      context.clearRect(px, py, Math.ceil(measured + 4), Math.max(size + scale, Math.ceil(size * 1.35)));
     }
     context.fillStyle = 'rgba(255,255,255,1)';
     context.fillText(value, px, py);
+    const colorMask = (rgb_color & 0x00ffffff) >>> 0;
     if (copyRight > copyLeft && copyBottom > copyTop) {
       const image = context.getImageData(
           copyLeft, copyTop, copyRight - copyLeft, copyBottom - copyTop);
@@ -154,7 +180,7 @@ EM_JS(int, WydBrowserRenderText,
         for (let col = 0; col < rowWidth; col += 1) {
           const alpha = image.data[(row * rowWidth + col) * 4 + 3];
           HEAPU32[base + (copyTop + row) * width + copyLeft + col] =
-              alpha === 0 ? 0 : ((alpha << 24) | 0x00ffffff) >>> 0;
+              alpha === 0 ? 0 : ((alpha << 24) | colorMask) >>> 0;
         }
       }
     }
@@ -181,16 +207,27 @@ void EnsureFontRenderer() {
     g_font_file_data.clear();
 }
 
-int AnsiCodepoint(unsigned char ch) {
-  static constexpr int kCp1252[32] = {
-      0x20AC, 0x0081, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021,
-      0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0x008D, 0x017D, 0x008F,
-      0x0090, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014,
-      0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0x009D, 0x017E, 0x0178,
-  };
-  if (ch >= 0x80u && ch <= 0x9Fu)
-    return kCp1252[ch - 0x80u];
-  return static_cast<int>(ch);
+std::vector<int> DecodeTextCodepoints(const char* text, int len) {
+  std::vector<int> cps;
+  if (!text || len <= 0) return cps;
+  const std::string utf8 =
+      wyd_compat::DecodeTextToUtf8(text, static_cast<size_t>(len));
+  const auto* u = reinterpret_cast<const unsigned char*>(utf8.data());
+  const size_t n = utf8.size();
+  cps.reserve(n);
+  size_t i = 0;
+  while (i < n) {
+    size_t consumed = 0;
+    const uint32_t cp = wyd_compat::DecodeUtf8Codepoint(u + i, n - i, &consumed);
+    if (consumed == 0) {
+      cps.push_back(static_cast<int>(wyd_compat::Cp1252ToCodepoint(u[i])));
+      ++i;
+    } else {
+      cps.push_back(static_cast<int>(cp));
+      i += consumed;
+    }
+  }
+  return cps;
 }
 
 int FloorDiv(int value, int divisor) {
@@ -205,6 +242,9 @@ int RenderTextToDIB(DibSection* dib, int x, int y,
   if (!dib || !dib->pixels || !text || len <= 0) return 0;
   EnsureFontRenderer();
   if (g_font_file_data.empty()) return 0;
+
+  const std::vector<int> codepoints = DecodeTextCodepoints(text, len);
+  if (codepoints.empty()) return 0;
 
   const float scale = stbtt_ScaleForPixelHeight(&g_font_stb,
       static_cast<float>(std::abs(finfo ? finfo->height : 14)));
@@ -223,10 +263,9 @@ int RenderTextToDIB(DibSection* dib, int x, int y,
   int pen_y = y * atlas_scale + baseline;
   int max_pen = pen_x;
 
-  for (int i = 0; i < len; ++i) {
-    unsigned char ch = static_cast<unsigned char>(text[i]);
-    if (ch == '\n' || ch == '\r') continue;
-    const int codepoint = AnsiCodepoint(ch);
+  for (size_t i = 0; i < codepoints.size(); ++i) {
+    const int codepoint = codepoints[i];
+    if (codepoint == '\n' || codepoint == '\r') continue;
 
     int gw = 0, gh = 0, xoff = 0, yoff = 0;
     unsigned char* glyph = stbtt_GetCodepointBitmap(
@@ -281,9 +320,8 @@ int RenderTextToDIB(DibSection* dib, int x, int y,
     int advance = 0;
     stbtt_GetCodepointHMetrics(&g_font_stb, codepoint, &advance, nullptr);
     pen_x += static_cast<int>(std::round(advance * scale * atlas_scale));
-    if (i + 1 < len) {
-      const int next_codepoint =
-          AnsiCodepoint(static_cast<unsigned char>(text[i + 1]));
+    if (i + 1 < codepoints.size()) {
+      const int next_codepoint = codepoints[i + 1];
       pen_x += static_cast<int>(std::round(
           stbtt_GetCodepointKernAdvance(
               &g_font_stb, codepoint, next_codepoint) *
@@ -297,32 +335,40 @@ int RenderTextToDIB(DibSection* dib, int x, int y,
 // Measure text width (same logic as RenderTextToDIB without drawing).
 int MeasureTextWidth(const char* text, int len, FontInfo* finfo) {
   if (!text || len <= 0) return 0;
-  if (wyd_optimized_view_enabled() != 0 && WydBrowserFontReady()) {
+  const std::string utf8 =
+      wyd_compat::DecodeTextToUtf8(text, static_cast<size_t>(len));
+  if (utf8.empty()) return 0;
+
+  const bool optimized = wyd_optimized_view_enabled() != 0;
+  const bool use_browser =
+      (optimized && WydBrowserFontReady()) ||
+      (wyd_compat::HasNonLatin1Utf8(utf8.data(), utf8.size()) &&
+       WydBrowserCanvasAvailable());
+  if (use_browser) {
     const int browser_width = WydBrowserMeasureText(
-        text,
-        len,
+        utf8.data(),
+        static_cast<int>(utf8.size()),
         finfo ? finfo->height : 14,
         finfo ? finfo->weight : 400,
         finfo && finfo->italic ? 1 : 0,
-        2);
+        optimized ? 2 : 1);
     if (browser_width >= 0) return browser_width;
   }
   EnsureFontRenderer();
   if (g_font_file_data.empty()) return len * 8;
 
+  const std::vector<int> codepoints = DecodeTextCodepoints(text, len);
   float scale = stbtt_ScaleForPixelHeight(&g_font_stb,
       static_cast<float>(std::abs(finfo ? finfo->height : 14)));
   int pen_x = 0;
-  for (int i = 0; i < len; ++i) {
-    unsigned char ch = static_cast<unsigned char>(text[i]);
-    if (ch == '\n' || ch == '\r') continue;
-    const int codepoint = AnsiCodepoint(ch);
+  for (size_t i = 0; i < codepoints.size(); ++i) {
+    const int codepoint = codepoints[i];
+    if (codepoint == '\n' || codepoint == '\r') continue;
     int advance = 0;
     stbtt_GetCodepointHMetrics(&g_font_stb, codepoint, &advance, nullptr);
     pen_x += static_cast<int>(std::round(advance * scale));
-    if (i + 1 < len) {
-      const int next_codepoint =
-          AnsiCodepoint(static_cast<unsigned char>(text[i + 1]));
+    if (i + 1 < codepoints.size()) {
+      const int next_codepoint = codepoints[i + 1];
       pen_x += static_cast<int>(std::round(
           stbtt_GetCodepointKernAdvance(
               &g_font_stb, codepoint, next_codepoint) *
@@ -414,6 +460,10 @@ bool IsKnownFontHandle(HGDIOBJ obj) {
   return g_font_info.find(reinterpret_cast<void*>(obj)) != g_font_info.end();
 }
 
+void DeleteFontHandle(HGDIOBJ obj) {
+  g_font_info.erase(reinterpret_cast<void*>(obj));
+}
+
 bool BrowserFontReady() {
   return WydBrowserFontReady() != 0;
 }
@@ -423,7 +473,22 @@ void BrowserClearFontSurface(uint32_t* pixels, int width, int height,
   WydBrowserClearFontSurface(pixels, width, height, left, top, right, bottom);
 }
 
+void BrowserDropFontSurface(uint32_t* pixels) {
+  WydBrowserDropFontSurface(pixels);
+}
+
 }  // namespace wyd_compat
+
+namespace {
+
+std::string g_utf8_truncate_scratch;
+std::string g_utf8_decode_scratch;
+int g_raster_probe_width = 0;
+int g_raster_probe_height = 0;
+int g_raster_probe_lit_pixels = 0;
+uint32_t g_raster_probe_hash = 0;
+
+}  // namespace
 
 extern "C" {
 
@@ -471,12 +536,13 @@ BOOL TextOutA(HDC hdc, int x, int y, LPCSTR text, int count) {
   if (chars == 0) return TRUE;
 
   FontInfo* finfo = FontInfoFor(state->font);
+  const bool optimized = wyd_optimized_view_enabled() != 0;
+  const int atlas_scale = optimized ? 2 : 1;
   if (state->bk_mode == OPAQUE) {
     // TMFont2 reuses a DIB atlas and erases each line with an opaque run of
     // spaces before drawing the new text.  The old stub ignored bk_mode, so
     // the extra scanline copied by TMFont2 retained descenders from the
     // previous string and showed up as a noisy underline in WebGL.
-    const int atlas_scale = wyd_optimized_view_enabled() != 0 ? 2 : 1;
     const int clear_width = MeasureTextWidth(text, chars, finfo) * atlas_scale;
     const int clear_height = (std::abs(finfo ? finfo->height : 14) + 1) * atlas_scale;
     const int left = std::max(0, x * atlas_scale);
@@ -491,21 +557,30 @@ BOOL TextOutA(HDC hdc, int x, int y, LPCSTR text, int count) {
           0u);
     }
   }
-  uint32_t text_color = 0xFF000000u | static_cast<uint32_t>(state->text_color & 0x00FFFFFFu);
-  if (wyd_optimized_view_enabled() != 0 && WydBrowserFontReady()) {
+  const uint32_t rgb_color = static_cast<uint32_t>(state->text_color & 0x00FFFFFFu);
+  const uint32_t text_color = 0xFF000000u | rgb_color;
+  const std::string utf8 =
+      wyd_compat::DecodeTextToUtf8(text, static_cast<size_t>(chars));
+  const bool use_browser =
+      !utf8.empty() &&
+      ((optimized && WydBrowserFontReady()) ||
+       (wyd_compat::HasNonLatin1Utf8(utf8.data(), utf8.size()) &&
+        WydBrowserCanvasAvailable()));
+  if (use_browser) {
     const int browser_width = WydBrowserRenderText(
         dib->pixels,
         dib->width,
         dib->height,
         x,
         y,
-        text,
-        chars,
+        utf8.data(),
+        static_cast<int>(utf8.size()),
         finfo ? finfo->height : 14,
         finfo ? finfo->weight : 400,
         finfo && finfo->italic ? 1 : 0,
-        2,
-        state->bk_mode == OPAQUE ? 1 : 0);
+        atlas_scale,
+        state->bk_mode == OPAQUE ? 1 : 0,
+        rgb_color);
     if (browser_width >= 0) return TRUE;
   }
   RenderTextToDIB(dib, x, y, text, chars, finfo, text_color);
@@ -529,5 +604,98 @@ BOOL GetTextExtentPoint32A(HDC hdc, LPCSTR lpString, int c, SIZE* pSize) {
   return TRUE;
 }
 
+const char* wyd_compat_utf8_safe_truncate(const char* src, int max_bytes) {
+  const size_t limit = max_bytes > 0 ? static_cast<size_t>(max_bytes) : 0u;
+  g_utf8_truncate_scratch = wyd_compat::Utf8SafeTruncate(src, limit);
+  return g_utf8_truncate_scratch.c_str();
+}
+
+const char* wyd_compat_decode_text_to_utf8(const char* raw_bytes, int len) {
+  if (!raw_bytes || len <= 0) {
+    g_utf8_decode_scratch.clear();
+    return g_utf8_decode_scratch.c_str();
+  }
+  g_utf8_decode_scratch =
+      wyd_compat::DecodeTextToUtf8(raw_bytes, static_cast<size_t>(len));
+  return g_utf8_decode_scratch.c_str();
+}
+
+int wyd_compat_measure_utf8_text(const char* text, int font_height) {
+  if (!text || !*text) return 0;
+  HDC hdc = CreateCompatibleDC(nullptr);
+  const int height = font_height != 0 ? font_height : 14;
+  HFONT font = CreateFontA(height, 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 0, 0, "Tahoma");
+  SelectObject(hdc, font);
+  SIZE sz{0, 0};
+  GetTextExtentPoint32A(hdc, text, static_cast<int>(std::strlen(text)), &sz);
+  DeleteObject(font);
+  DeleteDC(hdc);
+  return static_cast<int>(sz.cx);
+}
+
+int wyd_compat_rasterize_utf8_probe(const char* text, int font_height) {
+  g_raster_probe_width = 0;
+  g_raster_probe_height = 0;
+  g_raster_probe_lit_pixels = 0;
+  g_raster_probe_hash = 0;
+  if (!text || !*text) return 0;
+
+  constexpr int kProbeWidth = 512;
+  constexpr int kProbeHeight = 64;
+  BITMAPINFO bmi{};
+  bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+  bmi.bmiHeader.biWidth = kProbeWidth;
+  bmi.bmiHeader.biHeight = -kProbeHeight;
+  bmi.bmiHeader.biPlanes = 1;
+  bmi.bmiHeader.biBitCount = 32;
+  bmi.bmiHeader.biCompression = 0;
+
+  HDC hdc = CreateCompatibleDC(nullptr);
+  void* bits = nullptr;
+  HBITMAP bmp = CreateDIBSection(hdc, &bmi, 0, &bits, nullptr, 0);
+  const int height = font_height != 0 ? font_height : 14;
+  HFONT font = CreateFontA(height, 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 0, 0, "Tahoma");
+  SelectObject(hdc, bmp);
+  SelectObject(hdc, font);
+  SetTextColor(hdc, static_cast<COLORREF>(0x00FFFFFF));
+  SetBkColor(hdc, 0);
+  SetBkMode(hdc, OPAQUE);
+
+  const int len = static_cast<int>(std::strlen(text));
+  SIZE sz{0, 0};
+  GetTextExtentPoint32A(hdc, text, len, &sz);
+  TextOutA(hdc, 2, 2, text, len);
+
+  int lit_pixels = 0;
+  uint32_t hash = 2166136261u;
+  if (bits) {
+    const auto* pixels = static_cast<const uint32_t*>(bits);
+    const size_t total = static_cast<size_t>(kProbeWidth) * static_cast<size_t>(kProbeHeight);
+    for (size_t i = 0; i < total; ++i) {
+      const uint32_t px = pixels[i];
+      const uint8_t alpha = static_cast<uint8_t>((px >> 24) & 0xFFu);
+      if (alpha > 0u) {
+        ++lit_pixels;
+      }
+      hash ^= px;
+      hash *= 16777619u;
+    }
+  }
+
+  g_raster_probe_width = static_cast<int>(sz.cx);
+  g_raster_probe_height = static_cast<int>(sz.cy);
+  g_raster_probe_lit_pixels = lit_pixels;
+  g_raster_probe_hash = hash;
+
+  DeleteObject(bmp);
+  DeleteObject(font);
+  DeleteDC(hdc);
+  return lit_pixels;
+}
+
+int wyd_compat_rasterize_probe_width() { return g_raster_probe_width; }
+int wyd_compat_rasterize_probe_height() { return g_raster_probe_height; }
+int wyd_compat_rasterize_probe_lit_pixels() { return g_raster_probe_lit_pixels; }
+unsigned int wyd_compat_rasterize_probe_hash() { return g_raster_probe_hash; }
 
 }  // extern "C"

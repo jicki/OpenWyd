@@ -1086,10 +1086,17 @@ BOOL DeleteObject(HGDIOBJ object) {
   void* key = reinterpret_cast<void*>(object);
   auto dib = g_dib_sections.find(key);
   if (dib != g_dib_sections.end()) {
+    wyd_compat::BrowserDropFontSurface(dib->second.pixels);
     std::free(dib->second.pixels);
     g_dib_sections.erase(dib);
     for (auto& item : g_hdc_states) {
       if (reinterpret_cast<void*>(item.second.bitmap) == key) item.second.bitmap = nullptr;
+    }
+  }
+  if (wyd_compat::IsKnownFontHandle(object)) {
+    wyd_compat::DeleteFontHandle(object);
+    for (auto& item : g_hdc_states) {
+      if (reinterpret_cast<void*>(item.second.font) == key) item.second.font = nullptr;
     }
   }
   return TRUE;
@@ -1438,11 +1445,27 @@ int lstrcmpiA(LPCSTR a, LPCSTR b) {
 
 LPSTR CharNextA(LPCSTR lpsz) {
   if (!lpsz || *lpsz == '\0') return const_cast<LPSTR>(lpsz);
-  return const_cast<LPSTR>(lpsz + 1);
+  const size_t remain = std::strlen(lpsz);
+  const size_t cp_len = wyd_compat::Utf8CodepointLength(
+      reinterpret_cast<const unsigned char*>(lpsz), remain);
+  return const_cast<LPSTR>(lpsz + (cp_len > 0 ? cp_len : 1u));
 }
 
 LPSTR CharPrevA(LPCSTR lpszStart, LPCSTR lpszCurrent) {
   if (!lpszStart || !lpszCurrent || lpszCurrent <= lpszStart) return const_cast<LPSTR>(lpszStart);
+  const auto* start = reinterpret_cast<const unsigned char*>(lpszStart);
+  const auto* cur = reinterpret_cast<const unsigned char*>(lpszCurrent);
+  const auto* p = cur - 1;
+  // Walk back at most 3 continuation bytes to see if cur ends a valid UTF-8 codepoint.
+  size_t back = 0;
+  while (p > start && back < 3 && wyd_compat::IsUtf8Continuation(*p)) {
+    --p;
+    ++back;
+  }
+  const size_t span = static_cast<size_t>(cur - p);
+  if (span > 1 && wyd_compat::Utf8CodepointLength(p, span) == span) {
+    return const_cast<LPSTR>(reinterpret_cast<const char*>(p));
+  }
   return const_cast<LPSTR>(lpszCurrent - 1);
 }
 

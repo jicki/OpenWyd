@@ -56,7 +56,7 @@ const host = args.get("--host") || "tmsrv";
 const slot = Number.parseInt(args.get("--slot") || "0", 10);
 const timeoutMs = Number.parseInt(args.get("--timeout-ms") || "180000", 10);
 const screenshotPath = path.resolve(
-  args.get("--screenshot") || "/tmp/opencode/phase10_task2_tiered_world.png",
+  args.get("--screenshot") || "/tmp/opencode/phase10_task3_utf8.png",
 );
 fs.mkdirSync(path.dirname(screenshotPath), { recursive: true });
 
@@ -317,6 +317,125 @@ try {
   await page.waitForTimeout(2500);
   report.fieldSnapshot = await readTelemetry(page);
 
+  // 4. Phase 10 Task 3: UTF-8 truncation, dual-encoding, real CJK IME commit ("战士测试"),
+  //    and multi-language (ZH / PT / EN) Canvas 2D GDI rasterization checks.
+  const utf8Checks = await page.evaluate(() => {
+    const M = window.Module || {};
+    const hasTruncate = typeof M._wyd_compat_utf8_safe_truncate === "function";
+    const hasDecode = typeof M._wyd_compat_decode_text_to_utf8 === "function";
+    const hasRasterProbe = typeof M._wyd_compat_rasterize_utf8_probe === "function";
+    const hasImeLast = typeof M._wyd_input_ime_last_commit === "function";
+
+    const trunc = (text, maxBytes) => {
+      if (!hasTruncate || typeof M.ccall !== "function") return null;
+      return M.ccall("wyd_compat_utf8_safe_truncate", "string", ["string", "number"], [text, maxBytes]);
+    };
+
+    const truncateResults = {
+      zhMax2: trunc("战士测试", 2),
+      zhMax5: trunc("战士测试", 5),
+      zhMax7: trunc("战士测试", 7),
+      zhMax12: trunc("战士测试", 12),
+      ptMax3: trunc("Poção", 3),
+      ptMax4: trunc("Poção", 4),
+      ptMax5: trunc("Poção", 5),
+      ptMax7: trunc("Poção", 7),
+    };
+
+    let cp1252Decoded = null;
+    if (hasDecode && typeof M._malloc === "function" && typeof M._free === "function") {
+      // Legacy CP-1252 "Poção" = [0x50, 0x6F, 0xE7, 0xE3, 0x6F]
+      const raw = new Uint8Array([0x50, 0x6f, 0xe7, 0xe3, 0x6f, 0x00]);
+      const ptr = M._malloc(raw.length);
+      M.HEAPU8.set(raw, ptr);
+      const outPtr = M._wyd_compat_decode_text_to_utf8(ptr, 5);
+      cp1252Decoded = outPtr ? M.UTF8ToString(outPtr >>> 0) : "";
+      M._free(ptr);
+    }
+
+    const probeText = (text) => {
+      if (!hasRasterProbe || typeof M.ccall !== "function") return null;
+      const litPixels = M.ccall("wyd_compat_rasterize_utf8_probe", "number", ["string", "number"], [text, 14]);
+      const width =
+        typeof M._wyd_compat_rasterize_probe_width === "function"
+          ? M._wyd_compat_rasterize_probe_width()
+          : -1;
+      const height =
+        typeof M._wyd_compat_rasterize_probe_height === "function"
+          ? M._wyd_compat_rasterize_probe_height()
+          : -1;
+      const hash =
+        typeof M._wyd_compat_rasterize_probe_hash === "function"
+          ? M._wyd_compat_rasterize_probe_hash() >>> 0
+          : 0;
+      return { text, width, height, litPixels, hash };
+    };
+
+    const rasterProbes = {
+      zh: probeText("战士测试"),
+      pt: probeText("Poção de Força"),
+      en: probeText("Warrior Test"),
+      qmark: probeText("????"),
+    };
+
+    return {
+      exportsPresent: {
+        hasTruncate,
+        hasDecode,
+        hasRasterProbe,
+        hasImeLast,
+      },
+      truncateResults,
+      cp1252Decoded,
+      rasterProbes,
+    };
+  });
+
+  // Exercise real IME commit ("战士测试") into the Armia Field chat box.
+  const imeBefore = await page.evaluate(() => {
+    const M = window.Module || {};
+    return {
+      imeCount: typeof M._wyd_input_ime_commit_count === "function" ? M._wyd_input_ime_commit_count() : -1,
+      textInputActive: typeof M._wyd_text_input_active === "function" ? M._wyd_text_input_active() : 0,
+    };
+  });
+
+  // Click canvas and press Enter to open Armia Field chat edit box.
+  await page.mouse.click(400, 300);
+  await page.waitForTimeout(150);
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(250);
+
+  // Dispatch real IME compositionend for "战士测试" on #wyd-text-input.
+  await page.evaluate(() => {
+    const el = document.getElementById("wyd-text-input") || document.getElementById("canvas") || window;
+    el.dispatchEvent(new CompositionEvent("compositionstart", { data: "", bubbles: true }));
+    el.dispatchEvent(new CompositionEvent("compositionend", { data: "战士测试", bubbles: true }));
+  });
+  await page.waitForTimeout(400);
+
+  const imeAfter = await page.evaluate(() => {
+    const M = window.Module || {};
+    const readStr = (fn) => {
+      if (typeof M[fn] !== "function" || typeof M.UTF8ToString !== "function") return null;
+      const p = M[fn]();
+      return p ? M.UTF8ToString(p >>> 0) : "";
+    };
+    return {
+      imeCount: typeof M._wyd_input_ime_commit_count === "function" ? M._wyd_input_ime_commit_count() : -1,
+      imeLastCommit: readStr("_wyd_input_ime_last_commit"),
+      textInputActive: typeof M._wyd_text_input_active === "function" ? M._wyd_text_input_active() : 0,
+      textInputValue: readStr("_wyd_text_input_value"),
+      glErrorTotal: typeof M._wyd_d3d9_gl_error_total === "function" ? M._wyd_d3d9_gl_error_total() : -1,
+    };
+  });
+
+  report.utf8Checks = {
+    ...utf8Checks,
+    imeBefore,
+    imeAfter,
+  };
+
   await page.locator("#canvas").screenshot({ path: screenshotPath });
 
   // Also verify tier2_ondemand completes silent background mount cleanly (fail if timeout or error).
@@ -386,6 +505,49 @@ try {
     (report.fieldSnapshot?.assetOpenFailUi || 0) === 0 &&
     missingExistingAssets.length === 0;
 
+  const tr = report.utf8Checks?.truncateResults || {};
+  const utf8TruncateOk =
+    tr.zhMax2 === "" &&
+    tr.zhMax5 === "战" &&
+    tr.zhMax7 === "战士" &&
+    tr.zhMax12 === "战士测试" &&
+    tr.ptMax3 === "Po" &&
+    tr.ptMax4 === "Poç" &&
+    tr.ptMax5 === "Poç" &&
+    tr.ptMax7 === "Poção";
+  const cp1252DecodeOk = report.utf8Checks?.cp1252Decoded === "Poção";
+  const rp = report.utf8Checks?.rasterProbes || {};
+  const rasterProbesOk =
+    Boolean(rp.zh && rp.pt && rp.en && rp.qmark) &&
+    rp.zh.width > 0 &&
+    rp.zh.litPixels > 0 &&
+    rp.zh.hash !== 0 &&
+    rp.zh.hash !== rp.qmark.hash &&
+    rp.pt.width > 0 &&
+    rp.pt.litPixels > 0 &&
+    rp.pt.hash !== 0 &&
+    rp.pt.hash !== rp.qmark.hash &&
+    rp.en.width > 0 &&
+    rp.en.litPixels > 0 &&
+    rp.en.hash !== 0 &&
+    rp.en.hash !== rp.qmark.hash &&
+    rp.zh.hash !== rp.pt.hash &&
+    rp.zh.hash !== rp.en.hash &&
+    rp.pt.hash !== rp.en.hash;
+  const imeCommitOk =
+    (report.utf8Checks?.imeAfter?.imeCount || 0) >=
+      (report.utf8Checks?.imeBefore?.imeCount || 0) + 1 &&
+    report.utf8Checks?.imeAfter?.imeLastCommit === "战士测试" &&
+    report.utf8Checks?.imeAfter?.textInputActive === 1 &&
+    report.utf8Checks?.imeAfter?.textInputValue === "战士测试" &&
+    report.utf8Checks?.imeAfter?.glErrorTotal === 0;
+  report.utf8Summary = {
+    utf8TruncateOk,
+    cp1252DecodeOk,
+    rasterProbesOk,
+    imeCommitOk,
+  };
+
   report.ok =
     !report.monolithicBundleRequested &&
     tsBoot?.mode === "tiered" &&
@@ -401,6 +563,10 @@ try {
     (report.fieldSnapshot?.texturedDraws || 0) > 0 &&
     zeroAssetMissing &&
     tsField?.activeError === null &&
+    utf8TruncateOk &&
+    cp1252DecodeOk &&
+    rasterProbesOk &&
+    imeCommitOk &&
     tier2Completed &&
     report.finalTieredState?.tier2Ready === true &&
     report.finalTieredState?.activeError === null &&

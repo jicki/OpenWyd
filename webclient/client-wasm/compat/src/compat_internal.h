@@ -13,6 +13,8 @@
 #include "WinInet.h"
 #include "winsock2.h"
 
+#include "compat_utf8.h"
+
 #include <atomic>
 #include <cmath>
 #include <cstdint>
@@ -97,9 +99,11 @@ DibSection* SelectedDibFor(HDC hdc);
 
 // GDI font registry & browser font helpers defined in compat_gdi_text.cpp.
 bool IsKnownFontHandle(HGDIOBJ obj);
+void DeleteFontHandle(HGDIOBJ obj);
 bool BrowserFontReady();
 void BrowserClearFontSurface(uint32_t* pixels, int width, int height,
                              int left, int top, int right, int bottom);
+void BrowserDropFontSurface(uint32_t* pixels);
 
 constexpr uint32_t kTexCatEnv = 1u << 0;
 constexpr uint32_t kTexCatEffect = 1u << 1;

@@ -565,6 +565,13 @@ def capture_startup_link_contract(
         _add_contract_file(
             records, repo_root, compat_internal_header, "compat-internal-header"
         )
+    compat_utf8_header = (
+        repo_root / "webclient/client-wasm/compat/src/compat_utf8.h"
+    )
+    if compat_utf8_header.is_file():
+        _add_contract_file(
+            records, repo_root, compat_utf8_header, "compat-utf8-header"
+        )
     for sub_src in subsystem_sources:
         _add_contract_file(records, repo_root, sub_src, "compat-subsystem-source")
     for sub_obj in subsystem_objects:
@@ -1439,6 +1446,7 @@ def main() -> int:
         "_wyd_selserver_human_delta_y",
         "_wyd_input_ime_commit",
         "_wyd_input_ime_commit_count",
+        "_wyd_input_ime_last_commit",
         "_wyd_audio_context_state",
         "_wyd_audio_set_muted",
         "_wyd_audio_muted",
@@ -1514,6 +1522,15 @@ def main() -> int:
         "_wyd_key_event",
         "_wyd_text_input_active",
         "_wyd_text_input_value",
+        "_wyd_text_input_append_utf8",
+        "_wyd_compat_utf8_safe_truncate",
+        "_wyd_compat_decode_text_to_utf8",
+        "_wyd_compat_measure_utf8_text",
+        "_wyd_compat_rasterize_utf8_probe",
+        "_wyd_compat_rasterize_probe_width",
+        "_wyd_compat_rasterize_probe_height",
+        "_wyd_compat_rasterize_probe_lit_pixels",
+        "_wyd_compat_rasterize_probe_hash",
         "_wyd_input_key_event_count",
         "_wyd_input_key_last_msg",
         "_wyd_input_key_last_key",

@@ -237,8 +237,12 @@ extern "C" {
 
 int wyd_input_ime_commit(const char* utf8) {
   if (!utf8 || !*utf8) return 0;
+  // Preserve multi-byte UTF-8 characters (CJK, accented Portuguese, ASCII)
+  // cleanly without splitting codepoints or converting CJK to '?'.
+  const std::string safe_utf8 = wyd_compat::Utf8SafeTruncate(utf8, 255);
+  if (safe_utf8.empty()) return 0;
   std::lock_guard<std::mutex> lock(g_wydImeMutex);
-  g_wydImeLastCommit = utf8;
+  g_wydImeLastCommit = safe_utf8;
   ++g_wydImeCommitCount;
   return 1;
 }
@@ -246,6 +250,13 @@ int wyd_input_ime_commit(const char* utf8) {
 unsigned int wyd_input_ime_commit_count() {
   std::lock_guard<std::mutex> lock(g_wydImeMutex);
   return g_wydImeCommitCount;
+}
+
+const char* wyd_input_ime_last_commit() {
+  static std::string snapshot;
+  std::lock_guard<std::mutex> lock(g_wydImeMutex);
+  snapshot = g_wydImeLastCommit;
+  return snapshot.c_str();
 }
 
 void wyd_dinput_mouse_event(unsigned int msg, unsigned int wParam, int x, int y, int wheel_delta) {

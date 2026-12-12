@@ -18,9 +18,12 @@
 #include "TMSelectServerScene.h"
 #include "TMSkinMesh.h"
 #include "WydMProtocol.h"
+#include "compat_utf8.h"
 
+#include <algorithm>
 #include <cstring>
 #include <cstdio>
+#include <string>
 
 #if defined(__EMSCRIPTEN__)
 #include <emscripten/console.h>
@@ -140,6 +143,30 @@ extern "C" const char* wyd_text_input_value() {
   SControlContainer* controls = scene ? scene->GetCtrlContainer() : nullptr;
   SControl* focus = controls ? controls->m_pFocusControl : nullptr;
   return focus ? static_cast<SEditableText*>(focus)->GetText() : empty;
+}
+
+extern "C" int wyd_text_input_append_utf8(const char* utf8) {
+  if (!utf8 || !*utf8 || !wyd_text_input_active()) return 0;
+
+  TMScene* scene = g_pObjectManager->GetCurrentScene();
+  SControlContainer* controls = scene ? scene->GetCtrlContainer() : nullptr;
+  SControl* focus = controls ? controls->m_pFocusControl : nullptr;
+  if (!focus) return 0;
+
+  auto* edit = static_cast<SEditableText*>(focus);
+  const size_t max_bytes = std::min<size_t>(
+      edit->m_nMaxStringLen > 0 ? edit->m_nMaxStringLen : (sizeof(edit->m_strText) - 1),
+      sizeof(edit->m_strText) - 1);
+  std::string combined(edit->m_strText);
+  combined.append(utf8);
+  const std::string safe = wyd_compat::Utf8SafeTruncate(combined.c_str(), max_bytes);
+  std::memset(edit->m_strText, 0, sizeof(edit->m_strText));
+  if (!safe.empty()) {
+    std::memcpy(edit->m_strText, safe.data(), safe.size());
+  }
+  edit->m_strComposeText[0] = '\0';
+  edit->Update();
+  return 1;
 }
 
 extern "C" int wyd_boot_client(int fullscreen) {
