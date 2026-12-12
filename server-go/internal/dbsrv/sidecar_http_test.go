@@ -501,6 +501,7 @@ func TestSidecarHTTPRejectsInvalidSeasonIDs(t *testing.T) {
 		"1%3B%20DROP%20TABLE%20accounts%3B--",
 		"season%201",
 		"-leading-dash",
+		"_leading_underscore",
 		strings.Repeat("a", 65),
 	}
 
@@ -529,13 +530,33 @@ func TestSidecarHTTPRejectsInvalidSeasonIDs(t *testing.T) {
 		}
 	}
 
-	// Negative points/tier must also be rejected with 400 Bad Request.
-	negBody := `{"account_id":1,"points":-10,"tier":0,"claimed_rewards":[]}`
-	req := httptest.NewRequest(http.MethodPut, "/v1/seasons/season-1/progress", strings.NewReader(negBody))
+	// 64-character alphanumeric season_id boundary must be accepted.
+	maxValidID := strings.Repeat("a", 64)
+	req := httptest.NewRequest(http.MethodPut, "/v1/seasons/"+maxValidID+"/progress", strings.NewReader(validBody))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
-	if rec.Code != http.StatusBadRequest {
-		t.Fatalf("PUT negative points status=%d want 400 body=%s", rec.Code, rec.Body.String())
+	if rec.Code != http.StatusOK {
+		t.Fatalf("PUT 64-char valid season_id status=%d want 200 body=%s", rec.Code, rec.Body.String())
+	}
+
+	// Negative points/tier and non-positive character_id must all be rejected with 400 Bad Request.
+	invalidBodies := []struct {
+		name string
+		body string
+	}{
+		{"negative_points", `{"account_id":1,"points":-10,"tier":0,"claimed_rewards":[]}`},
+		{"negative_tier", `{"account_id":1,"points":100,"tier":-1,"claimed_rewards":[]}`},
+		{"zero_character_id", `{"account_id":1,"character_id":0,"points":100,"tier":1,"claimed_rewards":[]}`},
+		{"negative_character_id", `{"account_id":1,"character_id":-5,"points":100,"tier":1,"claimed_rewards":[]}`},
+	}
+	for _, tc := range invalidBodies {
+		req := httptest.NewRequest(http.MethodPut, "/v1/seasons/season-1/progress", strings.NewReader(tc.body))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("PUT %s status=%d want 400 body=%s", tc.name, rec.Code, rec.Body.String())
+		}
 	}
 }

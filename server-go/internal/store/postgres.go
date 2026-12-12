@@ -125,9 +125,12 @@ func isUniqueViolation(err error) bool {
 	return errors.As(err, &pgErr) && pgErr.Code == pgUniqueViolationCode
 }
 
-func isForeignKeyViolation(err error) bool {
+func foreignKeyConstraintName(err error) (string, bool) {
 	var pgErr *pgconn.PgError
-	return errors.As(err, &pgErr) && pgErr.Code == pgForeignKeyViolationCode
+	if errors.As(err, &pgErr) && pgErr.Code == pgForeignKeyViolationCode {
+		return pgErr.ConstraintName, true
+	}
+	return "", false
 }
 
 func newUUIDv4() (string, error) {

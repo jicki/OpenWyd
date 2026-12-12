@@ -699,12 +699,12 @@ def _dbsrv_admin_token_configured() -> bool:
 
 
 def _cleanup_sec_prefix(prefix: str = "sec_") -> None:
-    like_pat = f"{prefix.lower()}%"
+    safe_prefix = prefix.lower().replace("'", "''")
     _psql(
         f"""
-        DELETE FROM item_audit_logs WHERE LOWER(idempotency_key) LIKE 'enhance:{like_pat}';
-        DELETE FROM enhance_transfer_records WHERE LOWER(idempotency_key) LIKE '{like_pat}';
-        DELETE FROM accounts WHERE LOWER(username) LIKE '{like_pat}';
+        DELETE FROM item_audit_logs WHERE starts_with(LOWER(idempotency_key), 'enhance:{safe_prefix}');
+        DELETE FROM enhance_transfer_records WHERE starts_with(LOWER(idempotency_key), '{safe_prefix}');
+        DELETE FROM accounts WHERE starts_with(LOWER(username), '{safe_prefix}');
         """
     )
 
@@ -1338,7 +1338,7 @@ console.log("CACHE_BRIDGE_SEC_OK");
             ),
             (
                 "leftover sec_* synthetic accounts",
-                "SELECT COUNT(*) FROM accounts WHERE LOWER(username) LIKE 'sec_%';",
+                "SELECT COUNT(*) FROM accounts WHERE starts_with(LOWER(username), 'sec_');",
             ),
         ]
 

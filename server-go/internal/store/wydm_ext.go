@@ -333,6 +333,9 @@ func (r *Repository) UpsertSeasonProgress(ctx context.Context, prog SeasonProgre
 	if prog.Points < 0 || prog.Tier < 0 {
 		return fmt.Errorf("%w: points and tier must be non-negative", ErrInvalidArgument)
 	}
+	if prog.CharacterID != nil && *prog.CharacterID <= 0 {
+		return fmt.Errorf("%w: character_id must be positive when provided", ErrInvalidArgument)
+	}
 	prog.SeasonID = seasonID
 
 	rewards := prog.ClaimedRewards
@@ -372,12 +375,33 @@ func (r *Repository) UpsertSeasonProgress(ctx context.Context, prog SeasonProgre
 			updated_at      = NOW()
 	`, prog.SeasonID, prog.AccountID, prog.CharacterID, prog.Points, prog.Tier, rewardsJSON, extraJSON, missionCapsJSON)
 	if err != nil {
-		if isForeignKeyViolation(err) {
-			return fmt.Errorf("%w: account %d", ErrNotFound, prog.AccountID)
+		if fkErr := classifySeasonProgressFKError(err, prog.AccountID, prog.CharacterID); fkErr != nil {
+			return fkErr
 		}
 		return fmt.Errorf("store: upsert season progress (%s, %d): %w", prog.SeasonID, prog.AccountID, err)
 	}
 	return nil
+}
+
+func classifySeasonProgressFKError(err error, accountID int64, characterID *int64) error {
+	constraint, ok := foreignKeyConstraintName(err)
+	if !ok {
+		return nil
+	}
+	switch constraint {
+	case "season_progress_account_id_fkey":
+		return fmt.Errorf("%w: account %d", ErrNotFound, accountID)
+	case "season_progress_character_id_fkey":
+		if characterID != nil {
+			return fmt.Errorf("%w: character %d", ErrNotFound, *characterID)
+		}
+		return fmt.Errorf("%w: character", ErrNotFound)
+	default:
+		if characterID != nil {
+			return fmt.Errorf("%w: account %d or character %d (constraint %s)", ErrNotFound, accountID, *characterID, constraint)
+		}
+		return fmt.Errorf("%w: account %d (constraint %s)", ErrNotFound, accountID, constraint)
+	}
 }
 
 // GetSeasonProgress fetches an account's progress for seasonID.

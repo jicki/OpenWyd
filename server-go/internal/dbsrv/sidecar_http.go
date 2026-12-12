@@ -200,6 +200,10 @@ func NewSidecarHandlerWithConfig(srv *Server, st Store, cfg SidecarConfig) http.
 			writeJSONError(w, http.StatusBadRequest, "account_id must be positive and points/tier must be non-negative")
 			return
 		}
+		if req.CharacterID != nil && *req.CharacterID <= 0 {
+			writeJSONError(w, http.StatusBadRequest, "character_id must be positive when provided")
+			return
+		}
 		err := st.UpsertSeasonProgress(r.Context(), store.SeasonProgress{
 			SeasonID:       seasonID,
 			AccountID:      req.AccountID,
