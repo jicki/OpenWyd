@@ -2,14 +2,16 @@ DOCKER_BIN ?= /bin/docker
 COMPOSE_PROJECT ?= openwyd-wydm-9090
 COMPOSE_FILES   ?= -f compose.yaml -f compose.postgres.yaml -f compose.local9090.yaml
 COMPOSE         := $(DOCKER_BIN) compose -p $(COMPOSE_PROJECT) $(COMPOSE_FILES)
+PULL_POLICY     ?= never
 WEB_URL         ?= http://127.0.0.1:9090/?assetMode=tiered&locale=zh
+IMAGE_ARCHIVE   ?= /tmp/openwyd-images.tar
 
-.PHONY: help up build restart down status health logs desktop desktop-debug
+.PHONY: help up build restart down status health logs desktop desktop-debug export-images import-images
 
 help:
 	@echo "OpenWyd WYD M (isolated 0.0.0.0:9090 / network: openwyd_wydm_9090_net)"
 	@echo ""
-	@echo "  make up             Start stack (detached) and run health check"
+	@echo "  make up             Start stack using local images (--pull $(PULL_POLICY))"
 	@echo "  make build          Build images and start stack"
 	@echo "  make restart        Gracefully stop tmsrv->dbsrv, restart stack, and verify health"
 	@echo "  make down           Gracefully stop tmsrv->dbsrv and remove containers/network (keeps volumes)"
@@ -18,9 +20,11 @@ help:
 	@echo "  make logs           Tail container logs"
 	@echo "  make desktop        Launch Electron desktop client against $(WEB_URL)"
 	@echo "  make desktop-debug  Launch Electron desktop client with DevTools & verbose logs"
+	@echo "  make export-images  Save all 5 local Docker images to $(IMAGE_ARCHIVE) for offline transfer"
+	@echo "  make import-images  Load Docker images from $(IMAGE_ARCHIVE)"
 
 up:
-	$(COMPOSE) up -d --wait
+	$(COMPOSE) up -d --wait --pull $(PULL_POLICY)
 	@bash deploy/scripts/compose_ops.sh --project $(COMPOSE_PROJECT) health
 
 build:
@@ -30,7 +34,7 @@ build:
 restart:
 	$(COMPOSE) stop -t 30 tmsrv
 	$(COMPOSE) stop -t 30 dbsrv
-	$(COMPOSE) up -d --wait
+	$(COMPOSE) up -d --wait --pull $(PULL_POLICY)
 	@bash deploy/scripts/compose_ops.sh --project $(COMPOSE_PROJECT) health
 
 down:
@@ -52,3 +56,15 @@ desktop:
 
 desktop-debug:
 	cd desktop && OPENWYD_CLIENT_URL="$(WEB_URL)" npm run debug
+
+export-images:
+	$(DOCKER_BIN) save -o "$(IMAGE_ARCHIVE)" \
+		postgres:16-alpine \
+		openwyd-dbsrv-go:local \
+		openwyd-server:local \
+		openwyd-wsproxy:local \
+		openwyd-web:local
+	@ls -lh "$(IMAGE_ARCHIVE)"
+
+import-images:
+	$(DOCKER_BIN) load -i "$(IMAGE_ARCHIVE)"
