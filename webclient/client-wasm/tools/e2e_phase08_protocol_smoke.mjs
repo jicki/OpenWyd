@@ -472,7 +472,12 @@ try {
       presets: charPresets2.presets,
     };
     report.postgresAfterRestart = pgRows2;
-    report.glErrorTotal = (report.phase1?.glErrorTotal || 0) + (finalSnap2.glErrorTotal || 0);
+    if (typeof report.phase1?.glErrorTotal !== "number" || typeof finalSnap2.glErrorTotal !== "number") {
+      throw new Error(
+        `Missing numeric glErrorTotal telemetry (phase1=${report.phase1?.glErrorTotal}, phase2=${finalSnap2.glErrorTotal})`,
+      );
+    }
+    report.glErrorTotal = report.phase1.glErrorTotal + finalSnap2.glErrorTotal;
   } finally {
     await session2.context.close();
   }
@@ -484,6 +489,8 @@ try {
     report.tmsrvRestarted === true &&
     report.phase2?.seasonProgress?.received === true &&
     report.phase2?.seasonProgress?.seasonId === 1 &&
+    typeof report.phase1?.glErrorTotal === "number" &&
+    typeof report.phase2?.glErrorTotal === "number" &&
     report.glErrorTotal === 0 &&
     consoleErrors.length === 0;
 } catch (err) {

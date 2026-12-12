@@ -1,3 +1,5 @@
+#include <cstddef>
+
 #include "CPSock.h"
 #include "Basedef.h"
 
@@ -14,3 +16,15 @@ static_assert(sizeof(STRUCT_ACCOUNTFILE) == 8792, "persisted account file must r
 static_assert(sizeof(MSG_AccountLogin) == 116, "login packet layout changed");
 static_assert(sizeof(MSG_CharacterLogin) == 20, "character login packet layout changed");
 static_assert(sizeof(MSG_CreateCharacter) == 48, "character creation packet layout changed");
+
+// WYD M Phase 04/08 wire protocol extensions (0x4101..0x4106)
+static_assert(sizeof(MSG_SkillPresetSync) == 72, "MSG_SkillPresetSync wire layout changed");
+static_assert(sizeof(MSG_TranscendenceCast) == 24, "MSG_TranscendenceCast wire layout changed");
+static_assert(sizeof(MSG_EquipEnhanceV2) == 60, "MSG_EquipEnhanceV2 wire layout changed");
+static_assert(sizeof(MSG_EquipTransfer) == 56, "MSG_EquipTransfer wire layout changed");
+static_assert(sizeof(MSG_SeasonProgress) == 40, "MSG_SeasonProgress wire layout changed");
+static_assert(offsetof(MSG_SeasonProgress, FreeClaimedBitmap) == 24,
+              "MSG_SeasonProgress::FreeClaimedBitmap wire offset changed");
+static_assert(offsetof(MSG_SeasonProgress, PremiumClaimedBitmap) == 32,
+              "MSG_SeasonProgress::PremiumClaimedBitmap wire offset changed");
+static_assert(sizeof(MSG_SeasonClaim) == 20, "MSG_SeasonClaim wire layout changed");
