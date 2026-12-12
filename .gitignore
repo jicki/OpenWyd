@@ -386,3 +386,4 @@ FodyWeavers.xsd
 
 # Local cross-builds, Docker packaging checks, and smoke artifacts.
 /build/
+!docs/release/
