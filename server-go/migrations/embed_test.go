@@ -28,10 +28,17 @@ func TestEmbeddedMigrationsInclude0004WorldEventsAndSeasonConfig(t *testing.T) {
 		}
 	}
 	m5 := list[4]
-	if !strings.Contains(m5.upSQL, "admin_audit_logs") {
-		t.Fatalf("0005 up SQL missing table admin_audit_logs")
-	}
-	if !strings.Contains(m5.downSQL, "admin_audit_logs") {
-		t.Fatalf("0005 down SQL missing drop for admin_audit_logs")
+	for _, want := range []string{
+		"admin_audit_logs",
+		"ix_item_audit_logs_created_id",
+		"ix_item_audit_logs_from_owner",
+		"ix_item_audit_logs_to_owner",
+	} {
+		if !strings.Contains(m5.upSQL, want) {
+			t.Fatalf("0005 up SQL missing %q", want)
+		}
+		if !strings.Contains(m5.downSQL, want) {
+			t.Fatalf("0005 down SQL missing drop for %q", want)
+		}
 	}
 }

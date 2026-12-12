@@ -14,6 +14,7 @@ import (
 
 	"openwyd/server-go/internal/dbsrv"
 	"openwyd/server-go/internal/protocol"
+	"openwyd/server-go/internal/store"
 )
 
 const testAdminToken = "super-secret-gm-token-2026"
@@ -178,7 +179,7 @@ func TestAdminHTTPSummaryCountsOnlineSessionsAndDBHealth(t *testing.T) {
 		OnlineSessions  int   `json:"online_sessions"`
 		TotalAccounts   int64 `json:"total_accounts"`
 		TotalCharacters int64 `json:"total_characters"`
-		ActiveSeason    struct {
+		ActiveSeason    *struct {
 			SeasonID int32          `json:"season_id"`
 			Name     string         `json:"name"`
 			Active   bool           `json:"active"`
@@ -199,14 +200,15 @@ func TestAdminHTTPSummaryCountsOnlineSessionsAndDBHealth(t *testing.T) {
 	if summary.TotalCharacters != 3 {
 		t.Fatalf("total_characters=%d want 3", summary.TotalCharacters)
 	}
-	if summary.ActiveSeason.SeasonID != 1 || !summary.ActiveSeason.Active {
+	if summary.ActiveSeason == nil || summary.ActiveSeason.SeasonID != 1 || !summary.ActiveSeason.Active {
 		t.Fatalf("unexpected active_season: %+v", summary.ActiveSeason)
 	}
 	if summary.DBHealth != "ok" {
 		t.Fatalf("db_health=%q want ok", summary.DBHealth)
 	}
 
-	// Custom online session callback + unhealthy DB healthcheck.
+	// Custom online session callback + unhealthy DB healthcheck must return 200 degraded payload
+	// with online_sessions preserved and DB fields zeroed/null.
 	healthy = false
 	customHandler := newAdminTestHandler(srv, st, testAdminToken, dbsrv.WithOnlineSessionCounter(func() int { return 42 }))
 	req = httptest.NewRequest(http.MethodGet, "/v1/admin/summary", nil)
@@ -216,11 +218,92 @@ func TestAdminHTTPSummaryCountsOnlineSessionsAndDBHealth(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("GET /v1/admin/summary (unhealthy) status=%d want 200 body=%s", rec.Code, rec.Body.String())
 	}
+	summary = struct {
+		OnlineSessions  int   `json:"online_sessions"`
+		TotalAccounts   int64 `json:"total_accounts"`
+		TotalCharacters int64 `json:"total_characters"`
+		ActiveSeason    *struct {
+			SeasonID int32          `json:"season_id"`
+			Name     string         `json:"name"`
+			Active   bool           `json:"active"`
+			Default  bool           `json:"default"`
+			Config   map[string]any `json:"config_json"`
+		} `json:"active_season"`
+		DBHealth string `json:"db_health"`
+	}{}
 	if err := json.Unmarshal(rec.Body.Bytes(), &summary); err != nil {
 		t.Fatalf("unmarshal unhealthy summary: %v", err)
 	}
-	if summary.OnlineSessions != 42 || summary.DBHealth != "unhealthy" {
-		t.Fatalf("expected online_sessions=42 db_health=unhealthy, got %+v", summary)
+	if summary.OnlineSessions != 42 || summary.DBHealth != "unhealthy" || summary.TotalAccounts != 0 || summary.TotalCharacters != 0 || summary.ActiveSeason != nil {
+		t.Fatalf("expected degraded summary (online=42, unhealthy, zero counts, null active_season), got %+v", summary)
+	}
+}
+
+type failingAdminSummaryStore struct {
+	dbsrv.Store
+	countsErr error
+	seasonErr error
+}
+
+func (f *failingAdminSummaryStore) GetAdminSummaryCounts(ctx context.Context) (store.AdminSummaryCounts, error) {
+	if f.countsErr != nil {
+		return store.AdminSummaryCounts{}, f.countsErr
+	}
+	return f.Store.GetAdminSummaryCounts(ctx)
+}
+
+func (f *failingAdminSummaryStore) GetActiveSeasonConfig(ctx context.Context) (*store.SeasonConfig, error) {
+	if f.seasonErr != nil {
+		return nil, f.seasonErr
+	}
+	return f.Store.GetActiveSeasonConfig(ctx)
+}
+
+func TestAdminHTTPSummaryDegradesGracefullyWhenStoreQueriesFail(t *testing.T) {
+	base := newMemStore()
+	base.seedAccount("HERO01", "pass01")
+
+	cases := []struct {
+		name      string
+		countsErr error
+		seasonErr error
+	}{
+		{name: "summary counts query error", countsErr: errors.New("connection refused")},
+		{name: "active season query error", seasonErr: errors.New("statement timeout")},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			st := &failingAdminSummaryStore{
+				Store:     base,
+				countsErr: tc.countsErr,
+				seasonErr: tc.seasonErr,
+			}
+			srv := dbsrv.NewServer(st, dbsrv.Config{})
+			handler := newAdminTestHandler(srv, st, testAdminToken, dbsrv.WithOnlineSessionCounter(func() int { return 7 }))
+
+			req := httptest.NewRequest(http.MethodGet, "/v1/admin/summary", nil)
+			req.Header.Set("Authorization", "Bearer "+testAdminToken)
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+
+			if rec.Code != http.StatusOK {
+				t.Fatalf("GET /v1/admin/summary status=%d want 200 body=%s", rec.Code, rec.Body.String())
+			}
+			var resp struct {
+				OnlineSessions  int    `json:"online_sessions"`
+				TotalAccounts   int64  `json:"total_accounts"`
+				TotalCharacters int64  `json:"total_characters"`
+				ActiveSeason    any    `json:"active_season"`
+				DBHealth        string `json:"db_health"`
+			}
+			if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+				t.Fatalf("unmarshal degraded summary: %v", err)
+			}
+			if resp.DBHealth != "unhealthy" || resp.OnlineSessions != 7 || resp.TotalAccounts != 0 || resp.TotalCharacters != 0 || resp.ActiveSeason != nil {
+				t.Fatalf("unexpected degraded summary payload: %+v (body=%s)", resp, rec.Body.String())
+			}
+		})
 	}
 }
 

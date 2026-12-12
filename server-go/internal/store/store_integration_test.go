@@ -868,3 +868,221 @@ func TestRegisterAccountAndChangePasswordPG(t *testing.T) {
 		t.Fatalf("numeric_token_hash reverted by stale save: (%v, %v)", ok, err)
 	}
 }
+
+func TestAdminOpsAndAuditPG(t *testing.T) {
+	repo := openTestRepo(t)
+	ctx := context.Background()
+
+	// 1. Verify migration 0005_admin_audit_logs and supporting item_audit_logs indexes applied.
+	versions, err := migrations.AppliedVersions(ctx, repo.Pool())
+	if err != nil {
+		t.Fatalf("AppliedVersions: %v", err)
+	}
+	hasV5 := false
+	for _, v := range versions {
+		if v == 5 {
+			hasV5 = true
+		}
+	}
+	if !hasV5 {
+		t.Fatalf("expected migration 5 to be applied, got versions=%v", versions)
+	}
+	for _, idxName := range []string{
+		"ix_admin_audit_logs_created",
+		"ix_admin_audit_logs_action_target",
+		"ix_item_audit_logs_created_id",
+		"ix_item_audit_logs_from_owner",
+		"ix_item_audit_logs_to_owner",
+	} {
+		var regclass *string
+		if err := repo.Pool().QueryRow(ctx, `SELECT to_regclass($1)::text`, "public."+idxName).Scan(&regclass); err != nil {
+			t.Fatalf("check index %s: %v", idxName, err)
+		}
+		if regclass == nil {
+			t.Fatalf("expected index %s to exist after migration 0005", idxName)
+		}
+	}
+
+	// 2. Seed two accounts with characters, soft-delete one character, and check GetAdminSummaryCounts.
+	acc1 := makeSampleAccount("ADMIN_PG1", "secret123")
+	acc1.Char[1] = protocol.Mob{MobName: "HeroTwo", Class: 1}
+	if err := repo.SaveAccountSnapshot(ctx, acc1); err != nil {
+		t.Fatalf("SaveAccountSnapshot(acc1): %v", err)
+	}
+	acc2 := makeSampleAccount("ADMIN_PG2", "secret456")
+	acc2.Char[0].MobName = "HeroThree"
+	if err := repo.SaveAccountSnapshot(ctx, acc2); err != nil {
+		t.Fatalf("SaveAccountSnapshot(acc2): %v", err)
+	}
+
+	rec1, err := repo.GetAccountByUsername(ctx, "ADMIN_PG1")
+	if err != nil {
+		t.Fatalf("GetAccountByUsername(ADMIN_PG1): %v", err)
+	}
+	if err := repo.SoftDeleteCharacter(ctx, rec1.ID, 1); err != nil {
+		t.Fatalf("SoftDeleteCharacter: %v", err)
+	}
+
+	counts, err := repo.GetAdminSummaryCounts(ctx)
+	if err != nil {
+		t.Fatalf("GetAdminSummaryCounts: %v", err)
+	}
+	if counts.TotalAccounts != 2 || counts.TotalCharacters != 2 {
+		t.Fatalf("GetAdminSummaryCounts = %+v, want {TotalAccounts:2 TotalCharacters:2}", counts)
+	}
+
+	// 3. SetAccountBlocked: unknown -> ErrNotFound; ban -> persists and survives stale SaveAccountSnapshot; unban -> clears.
+	if _, err := repo.SetAccountBlocked(ctx, "NO_SUCH_USER", true, "test", "gm_pg"); !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("SetAccountBlocked(unknown) err=%v want ErrNotFound", err)
+	}
+
+	staleSnap, err := repo.LoadAccountSnapshot(ctx, "ADMIN_PG1")
+	if err != nil {
+		t.Fatalf("LoadAccountSnapshot(ADMIN_PG1): %v", err)
+	}
+
+	banRec, err := repo.SetAccountBlocked(ctx, "admin_pg1", true, "macro abuse", "gm_pg")
+	if err != nil {
+		t.Fatalf("SetAccountBlocked(ban): %v", err)
+	}
+	if !banRec.IsBlocked || banRec.Username != "ADMIN_PG1" {
+		t.Fatalf("unexpected ban record: %+v", banRec)
+	}
+
+	// Stale gameplay save with IsBlocked=false must NOT revert an admin ban.
+	staleSnap.IsBlocked = false
+	if err := repo.SaveAccountSnapshot(ctx, staleSnap); err != nil {
+		t.Fatalf("SaveAccountSnapshot(stale): %v", err)
+	}
+	afterStale, err := repo.GetAccountByUsername(ctx, "ADMIN_PG1")
+	if err != nil {
+		t.Fatalf("GetAccountByUsername after stale save: %v", err)
+	}
+	if !afterStale.IsBlocked {
+		t.Fatalf("stale SaveAccountSnapshot reverted admin ban on ADMIN_PG1")
+	}
+
+	unbanRec, err := repo.SetAccountBlocked(ctx, "ADMIN_PG1", false, "appeal accepted", "gm_lead")
+	if err != nil {
+		t.Fatalf("SetAccountBlocked(unban): %v", err)
+	}
+	if unbanRec.IsBlocked {
+		t.Fatalf("expected IsBlocked=false after unban, got %+v", unbanRec)
+	}
+
+	// 4. ListItemAuditLogs: verify both enhance transfers and atomic item transfers are queryable by character_id.
+	char1, err := repo.GetCharacterByName(ctx, "HeroOne")
+	if err != nil {
+		t.Fatalf("GetCharacterByName(HeroOne): %v", err)
+	}
+	char3, err := repo.GetCharacterByName(ctx, "HeroThree")
+	if err != nil {
+		t.Fatalf("GetCharacterByName(HeroThree): %v", err)
+	}
+
+	if err := repo.RecordEnhanceTransfer(ctx, store.EnhanceTransferRecord{
+		IdempotencyKey:     "pg-enh-1",
+		CharacterID:        char1.ID,
+		SourceEnhanceLevel: 10,
+		TargetEnhanceLevel: 11,
+		PityCounter:        2,
+		Status:             "completed",
+	}); err != nil {
+		t.Fatalf("RecordEnhanceTransfer: %v", err)
+	}
+	if _, err := repo.PutItem(ctx, store.ItemRecord{
+		OwnerType: store.OwnerTypeCarry,
+		OwnerID:   char3.ID,
+		Slot:      5,
+		Item:      protocol.Item{Index: 777},
+	}); err != nil {
+		t.Fatalf("PutItem(char3): %v", err)
+	}
+	if err := repo.TransferItemAtomic(ctx, store.ItemTransferRequest{
+		IdempotencyKey: "pg-xfer-1",
+		ActorID:        char3.ID,
+		Action:         "trade",
+		FromOwnerType:  store.OwnerTypeCarry,
+		FromOwnerID:    char3.ID,
+		FromSlot:       5,
+		ToOwnerType:    store.OwnerTypeCarry,
+		ToOwnerID:      char1.ID,
+		ToSlot:         6,
+	}); err != nil {
+		t.Fatalf("TransferItemAtomic: %v", err)
+	}
+
+	char1Logs, err := repo.ListItemAuditLogs(ctx, char1.ID, 50)
+	if err != nil {
+		t.Fatalf("ListItemAuditLogs(char1): %v", err)
+	}
+	if len(char1Logs) != 2 {
+		t.Fatalf("expected 2 item audit logs for char1 (enhance + inbound trade), got %d: %+v", len(char1Logs), char1Logs)
+	}
+	allItemLogs, err := repo.ListItemAuditLogs(ctx, 0, 50)
+	if err != nil {
+		t.Fatalf("ListItemAuditLogs(all): %v", err)
+	}
+	if len(allItemLogs) != 2 {
+		t.Fatalf("expected 2 total item audit logs, got %d", len(allItemLogs))
+	}
+
+	// 5. SetActiveSeasonConfig: atomically switches active season and leaves only one active row.
+	s2, err := repo.SetActiveSeasonConfig(ctx, store.SeasonConfig{
+		SeasonID: 2,
+		Name:     "Season 2: Eclipse",
+		Config:   map[string]any{"points_per_tier": 150, "max_tier": 50},
+	}, "gm_pg", "start s2")
+	if err != nil {
+		t.Fatalf("SetActiveSeasonConfig(2): %v", err)
+	}
+	if s2.SeasonID != 2 || !s2.Active {
+		t.Fatalf("unexpected S2 config: %+v", s2)
+	}
+
+	s3, err := repo.SetActiveSeasonConfig(ctx, store.SeasonConfig{
+		SeasonID: 3,
+		Name:     "Season 3: Dawn",
+		Config:   map[string]any{"points_per_tier": 200, "max_tier": 60},
+	}, "gm_lead", "start s3")
+	if err != nil {
+		t.Fatalf("SetActiveSeasonConfig(3): %v", err)
+	}
+	if s3.SeasonID != 3 || !s3.Active {
+		t.Fatalf("unexpected S3 config: %+v", s3)
+	}
+
+	activeCfg, err := repo.GetActiveSeasonConfig(ctx)
+	if err != nil {
+		t.Fatalf("GetActiveSeasonConfig: %v", err)
+	}
+	if activeCfg.SeasonID != 3 || activeCfg.Name != "Season 3: Dawn" {
+		t.Fatalf("unexpected active season config: %+v", activeCfg)
+	}
+
+	var activeCount int
+	if err := repo.Pool().QueryRow(ctx, `SELECT COUNT(*) FROM season_configs WHERE active = TRUE`).Scan(&activeCount); err != nil {
+		t.Fatalf("count active seasons: %v", err)
+	}
+	if activeCount != 1 {
+		t.Fatalf("expected exactly 1 active season row, got %d", activeCount)
+	}
+
+	// 6. ListAdminAuditLogs: verify all 4 write actions recorded newest-first.
+	adminLogs, err := repo.ListAdminAuditLogs(ctx, 20)
+	if err != nil {
+		t.Fatalf("ListAdminAuditLogs: %v", err)
+	}
+	if len(adminLogs) != 4 {
+		t.Fatalf("expected 4 admin audit logs, got %d: %+v", len(adminLogs), adminLogs)
+	}
+	wantActions := []string{"season_activate", "season_activate", "account_unban", "account_ban"}
+	for i, want := range wantActions {
+		if adminLogs[i].Action != want {
+			t.Fatalf("adminLogs[%d].Action = %q, want %q (all=%+v)", i, adminLogs[i].Action, want, adminLogs)
+		}
+	}
+	if adminLogs[3].Reason != "macro abuse" || adminLogs[3].Actor != "gm_pg" || adminLogs[3].Target != "ADMIN_PG1" {
+		t.Fatalf("unexpected ban admin audit entry: %+v", adminLogs[3])
+	}
+}

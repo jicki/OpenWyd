@@ -62,11 +62,11 @@ type adminSeasonActiveRequest struct {
 }
 
 type adminSummaryResponse struct {
-	OnlineSessions  int                 `json:"online_sessions"`
-	TotalAccounts   int64               `json:"total_accounts"`
-	TotalCharacters int64               `json:"total_characters"`
-	ActiveSeason    seasonConfigPayload `json:"active_season"`
-	DBHealth        string              `json:"db_health"`
+	OnlineSessions  int                  `json:"online_sessions"`
+	TotalAccounts   int64                `json:"total_accounts"`
+	TotalCharacters int64                `json:"total_characters"`
+	ActiveSeason    *seasonConfigPayload `json:"active_season"`
+	DBHealth        string               `json:"db_health"`
 }
 
 type itemAuditLogPayload struct {
@@ -134,16 +134,39 @@ func RegisterAdminRoutes(mux *http.ServeMux, srv *Server, st Store, opts ...Admi
 	}))
 
 	mux.HandleFunc("GET /v1/admin/summary", requireAuth(func(w http.ResponseWriter, r *http.Request) {
+		onlineSessions := 0
+		if cfg.onlineSessionCount != nil {
+			onlineSessions = cfg.onlineSessionCount()
+		} else if srv != nil {
+			onlineSessions = srv.ActiveSessionCount()
+		}
+
+		if srv != nil && srv.cfg.HealthCheck != nil {
+			if err := srv.cfg.HealthCheck(r.Context()); err != nil {
+				writeJSON(w, http.StatusOK, adminSummaryResponse{
+					OnlineSessions: onlineSessions,
+					DBHealth:       "unhealthy",
+				})
+				return
+			}
+		}
+
 		counts, err := st.GetAdminSummaryCounts(r.Context())
 		if err != nil {
-			writeStoreError(w, err)
+			writeJSON(w, http.StatusOK, adminSummaryResponse{
+				OnlineSessions: onlineSessions,
+				DBHealth:       "unhealthy",
+			})
 			return
 		}
 
 		activeSeason := defaultActiveSeasonPayload()
 		seasonCfg, err := st.GetActiveSeasonConfig(r.Context())
 		if err != nil && !errors.Is(err, store.ErrNotFound) {
-			writeStoreError(w, err)
+			writeJSON(w, http.StatusOK, adminSummaryResponse{
+				OnlineSessions: onlineSessions,
+				DBHealth:       "unhealthy",
+			})
 			return
 		}
 		if err == nil && seasonCfg != nil {
@@ -161,26 +184,12 @@ func RegisterAdminRoutes(mux *http.ServeMux, srv *Server, st Store, opts ...Admi
 			}
 		}
 
-		onlineSessions := 0
-		if cfg.onlineSessionCount != nil {
-			onlineSessions = cfg.onlineSessionCount()
-		} else if srv != nil {
-			onlineSessions = srv.ActiveSessionCount()
-		}
-
-		dbHealth := "ok"
-		if srv != nil && srv.cfg.HealthCheck != nil {
-			if err := srv.cfg.HealthCheck(r.Context()); err != nil {
-				dbHealth = "unhealthy"
-			}
-		}
-
 		writeJSON(w, http.StatusOK, adminSummaryResponse{
 			OnlineSessions:  onlineSessions,
 			TotalAccounts:   counts.TotalAccounts,
 			TotalCharacters: counts.TotalCharacters,
-			ActiveSeason:    activeSeason,
-			DBHealth:        dbHealth,
+			ActiveSeason:    &activeSeason,
+			DBHealth:        "ok",
 		})
 	}))
 
