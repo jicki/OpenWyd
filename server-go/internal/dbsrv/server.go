@@ -22,6 +22,8 @@ import (
 // *store.Repository satisfies this interface.
 type Store interface {
 	GetAccountByUsername(ctx context.Context, username string) (*store.AccountRecord, error)
+	RegisterAccount(ctx context.Context, username, password, numericPassword string) (int64, error)
+	ChangePassword(ctx context.Context, username, oldPassword, newPassword, numericPassword string) error
 	AcquireLoginLock(ctx context.Context, username string, serverID int) (bool, error)
 	ReleaseLoginLock(ctx context.Context, username string) error
 	VerifyAndUpgradePassword(ctx context.Context, username, plain string) (bool, error)

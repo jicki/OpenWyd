@@ -18,8 +18,14 @@ const (
 )
 
 // NewSidecarHandler builds the HTTP :7515 internal sidecar API mux exposing
-// /healthz, /metrics, and Phase 04 WYD M extension endpoints.
+// /healthz, /metrics, /v1/auth/*, and Phase 04 WYD M extension endpoints.
 func NewSidecarHandler(srv *Server, st Store) http.Handler {
+	return NewSidecarHandlerWithAuthOptions(srv, st)
+}
+
+// NewSidecarHandlerWithAuthOptions builds the HTTP :7515 internal sidecar API mux
+// with customizable auth endpoint options (such as rate-limiting parameters).
+func NewSidecarHandlerWithAuthOptions(srv *Server, st Store, authOpts ...AuthOption) http.Handler {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
@@ -299,6 +305,8 @@ func NewSidecarHandler(srv *Server, st Store) http.Handler {
 			SeasonProgress: seasonPayload,
 		})
 	})
+
+	RegisterAuthRoutes(mux, st, authOpts...)
 
 	return mux
 }

@@ -108,21 +108,102 @@ func (m *memStore) GetAccountByUsername(_ context.Context, username string) (*st
 	if !ok {
 		return nil, store.ErrNotFound
 	}
+	pwHash := m.passwords[key]
 	rec := &store.AccountRecord{
-		ID:            m.ensureAccountIDLocked(key),
-		Username:      acc.Info.AccountName,
-		PasswordHash:  m.passwords[key],
-		Year:          acc.Info.Year,
-		YearDay:       acc.Info.YearDay,
-		StorageCoin:   int64(acc.Coin),
-		DonateBalance: acc.Donate,
-		IsBlocked:     acc.IsBlocked,
+		ID:               m.ensureAccountIDLocked(key),
+		Username:         acc.Info.AccountName,
+		PasswordHash:     pwHash,
+		PasswordIsLegacy: !store.IsArgon2idHash(pwHash),
+		NumericTokenHash: acc.Info.NumericToken,
+		Year:             acc.Info.Year,
+		YearDay:          acc.Info.YearDay,
+		StorageCoin:      int64(acc.Coin),
+		DonateBalance:    acc.Donate,
+		IsBlocked:        acc.IsBlocked,
 	}
 	if srvID, locked := m.locks[key]; locked {
 		s := srvID
 		rec.LockedByServerID = &s
 	}
 	return rec, nil
+}
+
+func (m *memStore) RegisterAccount(_ context.Context, username, password, numericPassword string) (int64, error) {
+	username = strings.TrimSpace(username)
+	if username == "" || password == "" {
+		return 0, store.ErrInvalidArgument
+	}
+	pwHash, err := store.HashPasswordArgon2id(password)
+	if err != nil {
+		return 0, err
+	}
+	var numericHash string
+	if numericPassword != "" {
+		numericHash, err = store.HashPasswordArgon2id(numericPassword)
+		if err != nil {
+			return 0, err
+		}
+	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	key := strings.ToLower(username)
+	if _, exists := m.accounts[key]; exists {
+		return 0, store.ErrAccountExists
+	}
+	id := m.ensureAccountIDLocked(key)
+	m.accounts[key] = &savefmt.AccountFile{
+		Info: protocol.AccountInfo{
+			AccountName:  username,
+			NumericToken: numericHash,
+		},
+	}
+	m.passwords[key] = pwHash
+	return id, nil
+}
+
+func (m *memStore) ChangePassword(_ context.Context, username, oldPassword, newPassword, numericPassword string) error {
+	username = strings.TrimSpace(username)
+	if username == "" || oldPassword == "" || newPassword == "" {
+		return store.ErrInvalidArgument
+	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	key := strings.ToLower(username)
+	acc, exists := m.accounts[key]
+	if !exists {
+		return store.ErrInvalidCredentials
+	}
+	stored := m.passwords[key]
+	var matched bool
+	if store.IsArgon2idHash(stored) {
+		ok, err := store.VerifyPasswordArgon2id(stored, oldPassword)
+		if err != nil {
+			return err
+		}
+		matched = ok
+	} else {
+		matched = stored == oldPassword
+	}
+	if !matched {
+		return store.ErrInvalidCredentials
+	}
+
+	newHash, err := store.HashPasswordArgon2id(newPassword)
+	if err != nil {
+		return err
+	}
+	m.passwords[key] = newHash
+	acc.Info.AccountPass = ""
+	if numericPassword != "" {
+		numericHash, err := store.HashPasswordArgon2id(numericPassword)
+		if err != nil {
+			return err
+		}
+		acc.Info.NumericToken = numericHash
+	}
+	return nil
 }
 
 func (m *memStore) AcquireLoginLock(_ context.Context, username string, serverID int) (bool, error) {
@@ -157,6 +238,9 @@ func (m *memStore) VerifyAndUpgradePassword(_ context.Context, username, plain s
 	pw, ok := m.passwords[key]
 	if !ok {
 		return false, store.ErrNotFound
+	}
+	if store.IsArgon2idHash(pw) {
+		return store.VerifyPasswordArgon2id(pw, plain)
 	}
 	return pw == plain, nil
 }
@@ -193,6 +277,11 @@ func (m *memStore) SaveAccountSnapshot(_ context.Context, acc *savefmt.AccountFi
 		m.ensureCharIDLocked(key, int16(i))
 	}
 	m.ensureAccountIDLocked(key)
+	if store.IsArgon2idHash(acc.Info.NumericToken) {
+		cloned.Info.NumericToken = acc.Info.NumericToken
+	} else if prev, ok := m.accounts[key]; ok && store.IsArgon2idHash(prev.Info.NumericToken) && acc.Info.NumericToken == "" {
+		cloned.Info.NumericToken = prev.Info.NumericToken
+	}
 	m.accounts[key] = cloned
 	if _, exists := m.passwords[key]; !exists || acc.Info.AccountPass != "" {
 		m.passwords[key] = acc.Info.AccountPass
@@ -211,7 +300,14 @@ func (m *memStore) LoadAccountSnapshot(_ context.Context, username string) (*sav
 	if err != nil {
 		return nil, err
 	}
-	return savefmt.ParseAccountFile(raw)
+	parsed, err := savefmt.ParseAccountFile(raw)
+	if err != nil {
+		return nil, err
+	}
+	if store.IsArgon2idHash(acc.Info.NumericToken) {
+		parsed.Info.NumericToken = acc.Info.NumericToken
+	}
+	return parsed, nil
 }
 
 func (m *memStore) GetCharacterByName(_ context.Context, name string) (*store.CharacterRecord, error) {

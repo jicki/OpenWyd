@@ -16,6 +16,10 @@ var (
 	ErrNotFound = errors.New("store: not found")
 	// ErrAlreadyExists is returned when a unique constraint is violated.
 	ErrAlreadyExists = errors.New("store: already exists")
+	// ErrAccountExists is an alias for ErrAlreadyExists used when registering a duplicate username.
+	ErrAccountExists = ErrAlreadyExists
+	// ErrInvalidCredentials is returned when account credentials fail verification.
+	ErrInvalidCredentials = errors.New("store: invalid credentials")
 	// ErrDuplicateIdempotencyKey is returned when an operation with the same idempotency_key was already processed.
 	ErrDuplicateIdempotencyKey = errors.New("store: duplicate idempotency key")
 	// ErrSourceSlotEmpty is returned when TransferItemAtomic finds no item in the source slot.

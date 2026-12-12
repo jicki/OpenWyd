@@ -27,13 +27,18 @@ func main() {
 		logger.Fatal("[dbsrv-go] OPENWYD_PG_DSN is required")
 	}
 
+	env := strings.TrimSpace(os.Getenv("OPENWYD_ENV"))
 	tcpAddr := envOrDefault("OPENWYD_DB_LISTEN", "0.0.0.0:7514")
 	httpAddr := envOrDefault("OPENWYD_SIDECAR_LISTEN", "0.0.0.0:7515")
 	serverGroup := envInt("OPENWYD_SERVER_GROUP", 0)
 	sapphire := envInt("OPENWYD_SAPPHIRE", 4)
-	publicDemo := envInt("OPENWYD_PUBLIC_DEMO", 0) != 0
+	publicDemo := envBool("OPENWYD_PUBLIC_DEMO", false)
 	seedDbsrvDir := strings.TrimSpace(os.Getenv("OPENWYD_SEED_DBSRV_DIR"))
 	seedCommonDir := strings.TrimSpace(os.Getenv("OPENWYD_SEED_COMMON_DIR"))
+
+	if err := validateProductionConfig(env, publicDemo, dsn); err != nil {
+		logger.Fatalf("[dbsrv-go] unsafe production configuration: %v", err)
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
@@ -139,6 +144,29 @@ func envOrDefault(key, def string) string {
 		return v
 	}
 	return def
+}
+
+func validateProductionConfig(env string, publicDemo bool, pgDSN string) error {
+	return dbsrv.ValidateProductionConfig(env, publicDemo, pgDSN)
+}
+
+func envBool(key string, def bool) bool {
+	v := strings.ToLower(strings.TrimSpace(os.Getenv(key)))
+	if v == "" {
+		return def
+	}
+	switch v {
+	case "1", "true", "yes", "on":
+		return true
+	case "0", "false", "no", "off":
+		return false
+	default:
+		n, err := strconv.Atoi(v)
+		if err != nil {
+			return def
+		}
+		return n != 0
+	}
 }
 
 func envInt(key string, def int) int {

@@ -2,6 +2,7 @@ package dbsrv
 
 import (
 	"context"
+	"crypto/subtle"
 	"errors"
 	"strings"
 	"time"
@@ -575,7 +576,7 @@ func (s *Server) handleAccountSecure(ctx context.Context, gc *gameConn, raw []by
 		}))
 	}
 
-	if pkt.ChangeNumeric == 0 && secure == -1 && curToken == pkt.NumericToken {
+	if pkt.ChangeNumeric == 0 && secure == -1 && verifyNumericToken(curToken, pkt.NumericToken) {
 		s.mu.Lock()
 		sess.securePass = 1
 		s.mu.Unlock()
@@ -757,6 +758,14 @@ func buildSelChar(acc *savefmt.AccountFile) protocol.SelChar {
 	return sc
 }
 
+func verifyNumericToken(stored, candidate string) bool {
+	if store.IsArgon2idHash(stored) {
+		ok, err := store.VerifyPasswordArgon2id(stored, candidate)
+		return err == nil && ok
+	}
+	return subtle.ConstantTimeCompare([]byte(stored), []byte(candidate)) == 1
+}
+
 func cloneAccountFile(acc *savefmt.AccountFile) *savefmt.AccountFile {
 	raw, err := acc.MarshalBinary()
 	if err != nil {
@@ -767,6 +776,9 @@ func cloneAccountFile(acc *savefmt.AccountFile) *savefmt.AccountFile {
 	if err != nil {
 		cp := *acc
 		return &cp
+	}
+	if store.IsArgon2idHash(acc.Info.NumericToken) {
+		cloned.Info.NumericToken = acc.Info.NumericToken
 	}
 	return cloned
 }

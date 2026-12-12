@@ -775,3 +775,70 @@ func TestVerifyArgon2idHashRejectsEmptySaltOrHash(t *testing.T) {
 		}
 	}
 }
+
+func TestHashAndVerifyPasswordArgon2id(t *testing.T) {
+	hash, err := store.HashPasswordArgon2id("StrongPass123!")
+	if err != nil {
+		t.Fatalf("HashPasswordArgon2id: %v", err)
+	}
+	if !store.IsArgon2idHash(hash) {
+		t.Fatalf("expected Argon2id hash prefix, got %q", hash)
+	}
+	ok, err := store.VerifyPasswordArgon2id(hash, "StrongPass123!")
+	if err != nil || !ok {
+		t.Fatalf("VerifyPasswordArgon2id(match) = (%v, %v), want (true, nil)", ok, err)
+	}
+	ok, err = store.VerifyPasswordArgon2id(hash, "WrongPass123!")
+	if err != nil || ok {
+		t.Fatalf("VerifyPasswordArgon2id(mismatch) = (%v, %v), want (false, nil)", ok, err)
+	}
+}
+
+func TestRegisterAccountAndChangePasswordPG(t *testing.T) {
+	repo := openTestRepo(t)
+	ctx := context.Background()
+
+	id, err := repo.RegisterAccount(ctx, "Hero_01", "InitialPass1", "123456")
+	if err != nil {
+		t.Fatalf("RegisterAccount: %v", err)
+	}
+	if id <= 0 {
+		t.Fatalf("expected positive account id, got %d", id)
+	}
+
+	// Duplicate registration (case-insensitive) -> ErrAccountExists.
+	if _, err := repo.RegisterAccount(ctx, "hero_01", "AnotherPass2", ""); !errors.Is(err, store.ErrAccountExists) {
+		t.Fatalf("duplicate RegisterAccount err=%v want ErrAccountExists", err)
+	}
+
+	// Wrong old password or missing account -> uniform ErrInvalidCredentials.
+	if err := repo.ChangePassword(ctx, "Hero_01", "WrongPass999", "UpdatedPass2", ""); !errors.Is(err, store.ErrInvalidCredentials) {
+		t.Fatalf("ChangePassword(wrong old) err=%v want ErrInvalidCredentials", err)
+	}
+	if err := repo.ChangePassword(ctx, "MissingUser", "InitialPass1", "UpdatedPass2", ""); !errors.Is(err, store.ErrInvalidCredentials) {
+		t.Fatalf("ChangePassword(missing) err=%v want ErrInvalidCredentials", err)
+	}
+
+	// Valid password + numeric password change.
+	if err := repo.ChangePassword(ctx, "Hero_01", "InitialPass1", "UpdatedPass2", "654321"); err != nil {
+		t.Fatalf("ChangePassword(valid): %v", err)
+	}
+
+	ok, err := repo.VerifyAndUpgradePassword(ctx, "Hero_01", "InitialPass1")
+	if err != nil || ok {
+		t.Fatalf("old password must fail: (%v, %v)", ok, err)
+	}
+	ok, err = repo.VerifyAndUpgradePassword(ctx, "Hero_01", "UpdatedPass2")
+	if err != nil || !ok {
+		t.Fatalf("new password must succeed: (%v, %v)", ok, err)
+	}
+
+	rec, err := repo.GetAccountByUsername(ctx, "Hero_01")
+	if err != nil {
+		t.Fatalf("GetAccountByUsername: %v", err)
+	}
+	ok, err = store.VerifyPasswordArgon2id(rec.NumericTokenHash, "654321")
+	if err != nil || !ok {
+		t.Fatalf("updated numeric_token_hash verify = (%v, %v), want (true, nil)", ok, err)
+	}
+}
