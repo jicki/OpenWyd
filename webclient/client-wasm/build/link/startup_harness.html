@@ -318,6 +318,22 @@
       pointer-events: none;
     }
     #openwyd-tier-status.is-visible { display: block; }
+    .loading-actions {
+      display: none;
+      margin-top: 10px;
+      gap: 8px;
+      justify-content: center;
+    }
+    .loading-actions.is-visible { display: flex; }
+    .loading-actions button {
+      color: #fff3d3;
+      border: 1px solid rgba(204, 166, 100, 0.72);
+      border-radius: 3px;
+      padding: 5px 12px;
+      background: rgba(52, 36, 18, 0.92);
+      font: 600 12px/1.2 Tahoma, Arial, sans-serif;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -432,6 +448,10 @@
             <span id="loading-progress-fill" class="loading-progress-fill"></span>
           </div>
           <div id="loading-detail" class="loading-detail">Verificando arquivos salvos...</div>
+          <div id="loading-actions" class="loading-actions">
+            <button id="loading-retry-btn" type="button">Tentar novamente</button>
+            <button id="loading-reload-btn" type="button">Recarregar</button>
+          </div>
         </div>
       </div>
     </div>
@@ -447,6 +467,9 @@
     const loadingProgressEl = document.getElementById('loading-progress');
     const loadingProgressFillEl = document.getElementById('loading-progress-fill');
     const loadingDetailEl = document.getElementById('loading-detail');
+    const loadingActionsEl = document.getElementById('loading-actions');
+    const loadingRetryBtn = document.getElementById('loading-retry-btn');
+    const loadingReloadBtn = document.getElementById('loading-reload-btn');
     const displayControlsEl = document.getElementById('display-controls');
     const displayModeEl = document.getElementById('display-mode');
     const displayResolutionEl = document.getElementById('display-resolution');
@@ -562,6 +585,25 @@
       script.onerror = () => reject(new Error(`Failed to load script: ${src}`));
       document.body.appendChild(script);
     });
+    const failTierLoad = (tierName, err) => {
+      const msg = err?.message || String(err || `Failed to load ${tierName}`);
+      tieredState.activeError = msg.startsWith(`${tierName}:`) ? msg : `${tierName}: ${msg}`;
+      if (tierName === 'tier0_boot') tieredState.tier0Loading = false;
+      if (tierName === 'tier1_armia') tieredState.tier1Loading = false;
+      if (tierName === 'tier2_ondemand') tieredState.tier2Loading = false;
+      // Allow a subsequent retry to cleanly re-inject the loader script and await a fresh promise.
+      tierScriptInjected.delete(tierName);
+      const rejector = tierResolvers[tierName]?.reject;
+      delete tierLoadPromises[tierName];
+      delete tierResolvers[tierName];
+      updateTierStatusPill();
+      if (tieredState.fieldGateWaiting && tierName === 'tier1_armia') {
+        showFieldTierGateError(tieredState.activeError);
+      }
+      if (typeof rejector === 'function') {
+        rejector(err instanceof Error ? err : new Error(tieredState.activeError));
+      }
+    };
     const startTierLoad = (tierName) => {
       if (!tieredAssetMode) return Promise.resolve();
       if (tierName === 'tier0_boot' && tieredState.tier0Ready) return Promise.resolve();
@@ -572,10 +614,11 @@
       const tierInfo = tieredState.manifest?.tiers?.[tierName];
       if (!tierInfo || !tierInfo.loader) {
         const err = new Error(`Missing tier manifest entry: ${tierName}`);
-        tieredState.activeError = err.message;
-        updateTierStatusPill();
-        tierResolvers[tierName]?.reject(err);
+        failTierLoad(tierName, err);
         return promise;
+      }
+      if (tieredState.activeError && tieredState.activeError.startsWith(`${tierName}:`)) {
+        tieredState.activeError = null;
       }
       tierScriptInjected.add(tierName);
       if (tierName === 'tier0_boot') tieredState.tier0Loading = true;
@@ -583,14 +626,13 @@
       if (tierName === 'tier2_ondemand') tieredState.tier2Loading = true;
       updateTierStatusPill();
       loadExternalScript(`./${tierInfo.loader}`).catch((err) => {
-        tieredState.activeError = err?.message || String(err);
-        updateTierStatusPill();
-        tierResolvers[tierName]?.reject(err);
+        failTierLoad(tierName, err);
       });
       return promise;
     };
     const showFieldTierGate = () => {
       tieredState.fieldGateWaiting = true;
+      if (loadingActionsEl) loadingActionsEl.classList.remove('is-visible');
       if (publicPlayMode && loadingOverlayEl) {
         document.body.classList.add('loading');
         const pct = tieredState.tier1Bytes > 0
@@ -605,7 +647,18 @@
       }
       updateTierStatusPill();
     };
+    const showFieldTierGateError = (errorText) => {
+      tieredState.fieldGateWaiting = true;
+      if (loadingOverlayEl) {
+        document.body.classList.add('loading');
+        loadingMessageEl.textContent = 'Falha ao carregar cenário de Armia (Tier 1)';
+        loadingDetailEl.textContent = String(errorText || tieredState.activeError || 'Erro de rede ao baixar recursos.');
+      }
+      if (loadingActionsEl) loadingActionsEl.classList.add('is-visible');
+      updateTierStatusPill();
+    };
     const hideFieldTierGate = () => {
+      if (loadingActionsEl) loadingActionsEl.classList.remove('is-visible');
       if (!tieredState.fieldGateWaiting) return;
       tieredState.fieldGateWaiting = false;
       if (publicPlayMode) {
@@ -613,14 +666,47 @@
       }
       updateTierStatusPill();
     };
+    if (loadingRetryBtn) {
+      loadingRetryBtn.addEventListener('click', () => {
+        if (!tieredAssetMode || tieredState.tier1Ready) {
+          hideFieldTierGate();
+          return;
+        }
+        tieredState.activeError = null;
+        showFieldTierGate();
+        startTierLoad('tier1_armia')
+          .then(() => {
+            hideFieldTierGate();
+            if ((autoConfig.state === 0 || autoConfig.state === 9) &&
+                typeof Module?._wyd_get_game_state === 'function' &&
+                Module._wyd_get_game_state() !== autoConfig.state) {
+              window.setGameState(autoConfig.state);
+              if (autoConfig.autostart && !autoTickRunning) {
+                window.startAutoTick();
+              }
+            }
+            return startTierLoad('tier2_ondemand');
+          })
+          .catch((err) => {
+            showFieldTierGateError(err?.message || String(err));
+          });
+      });
+    }
+    if (loadingReloadBtn) {
+      loadingReloadBtn.addEventListener('click', () => {
+        window.location.reload();
+      });
+    }
     const waitForTier1Ready = async () => {
       if (!tieredAssetMode || tieredState.tier1Ready) return;
       showFieldTierGate();
       try {
         await startTierLoad('tier1_armia');
-      } finally {
-        hideFieldTierGate();
+      } catch (err) {
+        showFieldTierGateError(err?.message || String(err));
+        throw err;
       }
+      hideFieldTierGate();
     };
     window.openwydWaitForTier1 = waitForTier1Ready;
     const LAST_STATE_STORAGE_KEY = 'openwyd.lastState';
@@ -1630,18 +1716,22 @@
 
     const autoTickStep = (rafNow = performance.now()) => {
       if (!autoTickRunning) return;
-      if (tieredAssetMode && !tieredState.tier1Ready && !tieredState.activeError) {
+      if (tieredAssetMode && !tieredState.tier1Ready) {
         const currentGameState = typeof Module?._wyd_get_game_state === 'function'
           ? Module._wyd_get_game_state()
           : -1;
         const lastSentOpcode = typeof Module?._wyd_socket_last_sent_opcode === 'function'
           ? Module._wyd_socket_last_sent_opcode()
           : 0;
-        if (tieredState.fieldGateWaiting ||
-            (currentGameState === screenStates.selectchar && lastSentOpcode === 0x213)) {
-          if (!tieredState.fieldGateWaiting) {
+        const enteringField = currentGameState === screenStates.selectchar && lastSentOpcode === 0x213;
+        if (tieredState.fieldGateWaiting || enteringField) {
+          if (tieredState.activeError) {
+            showFieldTierGateError(tieredState.activeError);
+          } else if (!tieredState.fieldGateWaiting) {
             showFieldTierGate();
-            startTierLoad('tier1_armia').catch(() => {});
+            startTierLoad('tier1_armia').catch((err) => {
+              showFieldTierGateError(err?.message || String(err));
+            });
           }
           requestAnimationFrame(autoTickStep);
           return;
@@ -2038,13 +2128,8 @@
       },
       __onOpenwydTierError: (tierName, err) => {
         const msg = err?.message || String(err || `Failed to load ${tierName}`);
-        tieredState.activeError = `${tierName}: ${msg}`;
-        if (tierName === 'tier0_boot') tieredState.tier0Loading = false;
-        if (tierName === 'tier1_armia') tieredState.tier1Loading = false;
-        if (tierName === 'tier2_ondemand') tieredState.tier2Loading = false;
         write(`[tiered] error in ${tierName}: ${msg}`, 'err');
-        updateTierStatusPill();
-        tierResolvers[tierName]?.reject(err instanceof Error ? err : new Error(msg));
+        failTierLoad(tierName, err);
       },
       setStatus: (message) => {
         setLoadingStatus(message);
@@ -2138,7 +2223,15 @@
             return;
           }
           if (tieredAssetMode && (autoConfig.state === 0 || autoConfig.state === 9) && !tieredState.tier1Ready) {
-            await waitForTier1Ready();
+            try {
+              await waitForTier1Ready();
+            } catch (err) {
+              const msg = err?.message || String(err);
+              write(`[tiered] initial field entry blocked until tier1_armia loads: ${msg}`, 'err');
+              setStatus(`tier1_armia load failed: ${msg}`);
+              showFieldTierGateError(msg);
+              return;
+            }
           }
           window.setGameState(autoConfig.state);
           refreshStateInfo();

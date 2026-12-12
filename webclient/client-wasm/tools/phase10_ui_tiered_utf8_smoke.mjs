@@ -137,6 +137,7 @@ async function readTelemetry(page) {
 const targetUrl = buildTieredUrl(rawUrl);
 const consoleErrors = [];
 const failedRequests = [];
+const httpErrorResponses = [];
 const networkTransfers = [];
 
 const report = {
@@ -152,6 +153,7 @@ const report = {
   transfersByBundle: {},
   consoleErrors,
   failedRequests,
+  httpErrorResponses,
   error: null,
 };
 
@@ -205,6 +207,9 @@ try {
       wireBytes: contentLength,
     };
     networkTransfers.push(entry);
+    if (status >= 400 && /openwyd_tier|openwyd_assets|tiered_asset_manifest|tmproject_startup/.test(url)) {
+      httpErrorResponses.push({ phase, url, status });
+    }
     if (/openwyd_assets\.[0-9a-f]+\.(data|js)/.test(url)) {
       report.monolithicBundleRequested = true;
     }
@@ -314,10 +319,20 @@ try {
 
   await page.locator("#canvas").screenshot({ path: screenshotPath });
 
-  // Also verify tier2_ondemand completes silent background mount cleanly.
-  await page
-    .waitForFunction(() => window.__openwydTieredState?.tier2Ready === true, null, { timeout: 30000 })
-    .catch(() => {});
+  // Also verify tier2_ondemand completes silent background mount cleanly (fail if timeout or error).
+  let tier2Completed = false;
+  try {
+    await page.waitForFunction(
+      () =>
+        window.__openwydTieredState?.tier2Ready === true ||
+        Boolean(window.__openwydTieredState?.activeError),
+      null,
+      { timeout: 45000 },
+    );
+    tier2Completed = true;
+  } catch (err) {
+    report.tier2WaitError = err?.message || String(err);
+  }
   report.finalTieredState = await page.evaluate(() => {
     const ts = window.__openwydTieredState;
     return ts
@@ -332,7 +347,9 @@ try {
   });
 
   const capturedFailedRequests = [...failedRequests];
+  const capturedHttpErrors = [...httpErrorResponses];
   report.failedRequests = capturedFailedRequests;
+  report.httpErrorResponses = capturedHttpErrors;
 
   for (const t of networkTransfers) {
     const pathname = new URL(t.url).pathname;
@@ -384,8 +401,12 @@ try {
     (report.fieldSnapshot?.texturedDraws || 0) > 0 &&
     zeroAssetMissing &&
     tsField?.activeError === null &&
+    tier2Completed &&
+    report.finalTieredState?.tier2Ready === true &&
+    report.finalTieredState?.activeError === null &&
     consoleErrors.length === 0 &&
-    capturedFailedRequests.length === 0;
+    capturedFailedRequests.length === 0 &&
+    capturedHttpErrors.length === 0;
 
   await context.close();
 } catch (error) {

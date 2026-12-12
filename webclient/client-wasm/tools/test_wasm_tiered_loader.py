@@ -338,7 +338,14 @@ class WasmTieredLoaderTests(unittest.TestCase):
 
                 loader_source = loader_path.read_text(encoding="utf-8")
                 self.assertIn("__onOpenwydTierLoaded", loader_source)
+                self.assertIn("__onOpenwydTierError", loader_source)
                 self.assertIn(tier_name, loader_source)
+                # Confirm __onOpenwydTierError is deterministically wired inside preloadFallback.
+                self.assertGreater(
+                    loader_source.index("__onOpenwydTierError"),
+                    loader_source.index("async function preloadFallback(error)"),
+                    f"{tier_name}: __onOpenwydTierError must be inside preloadFallback",
+                )
                 # Regression guard: __onOpenwydTierLoaded MUST fire AFTER FS_createDataFile inside processPackageData,
                 # never inside the earlier pre-download dependency registration loop.
                 self.assertGreater(
@@ -354,6 +361,16 @@ class WasmTieredLoaderTests(unittest.TestCase):
                 tier_paths = set(tier_info.get("sample_paths", []))
                 self.assertTrue(all_paths.isdisjoint(tier_paths))
                 all_paths |= tier_paths
+
+            # Shared asset-content-hashes.json must preserve entries from ALL 3 tiers (no cross-tier clobbering).
+            hash_cache_path = root / "webclient/client-wasm/build/cache/asset-content-hashes.json"
+            self.assertTrue(hash_cache_path.is_file())
+            hash_cache = json.loads(hash_cache_path.read_text(encoding="utf-8"))
+            cached_keys = set(hash_cache.get("files", {}).keys())
+            self.assertIn("assets/AniSound4.txt", cached_keys)  # tier0_boot
+            self.assertIn("assets/Env/Field1616.trn", cached_keys)  # tier1_armia
+            self.assertIn("assets/Sound/ambient/human.wav", cached_keys)  # tier2_ondemand
+            self.assertEqual(len(cached_keys), manifest["total_files"])
 
             budget_cfg = json.loads(budget_path.read_text(encoding="utf-8"))
             violations = bundle_tool.validate_tiered_manifest(disk_manifest, budget_cfg)
