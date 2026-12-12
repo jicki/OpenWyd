@@ -1240,14 +1240,14 @@ int IsValidSkill(int nSkillIndex)
 
 int IsValidClassSkill(int nSkillIndex)
 {
-    if (nSkillIndex < 0 || nSkillIndex >= MAX_SPELL_LIST)
+    if (!g_pObjectManager || nSkillIndex < 0 || nSkillIndex >= MAX_SPELL_LIST)
         return 0;
 
     if (nSkillIndex >= 0 && nSkillIndex < 96)
     {
         if (nSkillIndex / 24 != (unsigned __int8)g_pObjectManager->m_stMobData.Class)
             return 0;
-        if (!((1u << (nSkillIndex % 24)) & g_pObjectManager->m_stMobData.LearnedSkill[0]))
+        if (!((1u << (nSkillIndex % 24)) & static_cast<unsigned int>(g_pObjectManager->m_stMobData.LearnedSkill[0])))
             return 0;
 
         int kind = nSkillIndex % 24 / 8 + 1;
@@ -1259,7 +1259,7 @@ int IsValidClassSkill(int nSkillIndex)
     {
         if ((unsigned __int8)g_pObjectManager->m_stMobData.Class != 4)
             return 0;
-        if (!((1u << (nSkillIndex % 24)) & g_pObjectManager->m_stMobData.LearnedSkill[0]))
+        if (!((1u << (nSkillIndex % 24)) & static_cast<unsigned int>(g_pObjectManager->m_stMobData.LearnedSkill[0])))
             return 0;
 
         int kind = (nSkillIndex % 24) / 8 + 1;
@@ -1269,11 +1269,18 @@ int IsValidClassSkill(int nSkillIndex)
     }
     else if (nSkillIndex >= 96 && nSkillIndex <= 103)
     {
-        return ((1u << (nSkillIndex - 72)) & g_pObjectManager->m_stMobData.LearnedSkill[0]) != 0 ? 1 : 0;
+        return ((1u << (nSkillIndex - 72)) & static_cast<unsigned int>(g_pObjectManager->m_stMobData.LearnedSkill[0])) != 0 ? 1 : 0;
     }
     else if (nSkillIndex >= 200 && nSkillIndex < MAX_SPELL_LIST)
     {
-        return IsValidSkill(nSkillIndex);
+        const int mobClass = static_cast<unsigned char>(g_pObjectManager->m_stMobData.Class);
+        if (mobClass >= 0 && mobClass < 4)
+        {
+            const int offset = nSkillIndex - (200 + 12 * mobClass);
+            if (offset >= 0 && offset < 12)
+                return ((1u << offset) & static_cast<unsigned int>(g_pObjectManager->m_stMobData.LearnedSkill[1])) != 0 ? 1 : 0;
+        }
+        return 0;
     }
 
     return 0;
