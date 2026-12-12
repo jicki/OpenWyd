@@ -15,6 +15,7 @@ import (
 	"net/url"
 	"strings"
 	"sync"
+	"time"
 )
 
 const (
@@ -37,13 +38,15 @@ var (
 )
 
 // WSConn is a lightweight RFC 6455 WebSocket connection supporting binary frames,
-// ping/pong control frames, and clean close handshakes using only Go stdlib.
+// ping/pong control frames, deadlines, and clean close handshakes using only Go stdlib.
 type WSConn struct {
-	conn     net.Conn
-	r        *bufio.Reader
-	w        *bufio.Writer
-	writeMu  sync.Mutex
-	isClient bool
+	conn            net.Conn
+	r               *bufio.Reader
+	w               *bufio.Writer
+	writeMu         sync.Mutex
+	isClient        bool
+	readIdleTimeout time.Duration
+	writeTimeout    time.Duration
 }
 
 func computeAcceptKey(key string) string {
@@ -102,6 +105,12 @@ func upgradeWebSocket(w http.ResponseWriter, r *http.Request) (*WSConn, error) {
 
 // DialWebSocket opens a client RFC 6455 WebSocket connection to rawURL (ws://host:port/path).
 func DialWebSocket(ctx context.Context, rawURL string) (*WSConn, error) {
+	return DialWebSocketWithHeaders(ctx, rawURL, nil)
+}
+
+// DialWebSocketWithHeaders opens a client RFC 6455 WebSocket connection to rawURL
+// while including optional extra HTTP headers (such as Origin) in the upgrade request.
+func DialWebSocketWithHeaders(ctx context.Context, rawURL string, headers http.Header) (*WSConn, error) {
 	u, err := url.Parse(rawURL)
 	if err != nil {
 		return nil, fmt.Errorf("%w: parse url: %v", ErrHandshakeFailed, err)
@@ -132,11 +141,19 @@ func DialWebSocket(ctx context.Context, rawURL string) (*WSConn, error) {
 	if path == "" {
 		path = "/"
 	}
-	reqText := fmt.Sprintf(
-		"GET %s HTTP/1.1\r\nHost: %s\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: %s\r\nSec-WebSocket-Version: 13\r\n\r\n",
+	var reqBuilder strings.Builder
+	fmt.Fprintf(
+		&reqBuilder,
+		"GET %s HTTP/1.1\r\nHost: %s\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: %s\r\nSec-WebSocket-Version: 13\r\n",
 		path, u.Host, key,
 	)
-	if _, err := io.WriteString(conn, reqText); err != nil {
+	for k, vals := range headers {
+		for _, v := range vals {
+			fmt.Fprintf(&reqBuilder, "%s: %s\r\n", k, v)
+		}
+	}
+	reqBuilder.WriteString("\r\n")
+	if _, err := io.WriteString(conn, reqBuilder.String()); err != nil {
 		_ = conn.Close()
 		return nil, err
 	}
@@ -166,11 +183,36 @@ func DialWebSocket(ctx context.Context, rawURL string) (*WSConn, error) {
 	}, nil
 }
 
+// SetReadDeadline sets the read deadline on the underlying connection.
+func (c *WSConn) SetReadDeadline(t time.Time) error {
+	return c.conn.SetReadDeadline(t)
+}
+
+// SetWriteDeadline sets the write deadline on the underlying connection in a thread-safe manner.
+func (c *WSConn) SetWriteDeadline(t time.Time) error {
+	c.writeMu.Lock()
+	defer c.writeMu.Unlock()
+	return c.conn.SetWriteDeadline(t)
+}
+
+// setTimeouts configures automatic per-frame read idle and write deadlines prior to starting I/O loops.
+func (c *WSConn) setTimeouts(readIdleTimeout, writeTimeout time.Duration) {
+	c.readIdleTimeout = readIdleTimeout
+	c.writeTimeout = writeTimeout
+}
+
 // ReadBinary reads the next data message payload (binary or text), transparently
 // answering Ping frames with Pong and returning io.EOF on Close frames.
+// When an idle timeout is configured, every received frame (including Pong/Ping)
+// extends the underlying read deadline.
 func (c *WSConn) ReadBinary() ([]byte, error) {
 	var assembled []byte
 	for {
+		if c.readIdleTimeout > 0 {
+			if err := c.conn.SetReadDeadline(time.Now().Add(c.readIdleTimeout)); err != nil {
+				return nil, err
+			}
+		}
 		fin, opcode, payload, err := c.readFrame()
 		if err != nil {
 			return nil, err
@@ -204,6 +246,11 @@ func (c *WSConn) ReadBinary() ([]byte, error) {
 // WriteBinary writes payload as a single RFC 6455 binary frame.
 func (c *WSConn) WriteBinary(payload []byte) error {
 	return c.writeFrame(wsOpBinary, payload)
+}
+
+// WritePing sends an RFC 6455 Ping control frame.
+func (c *WSConn) WritePing(payload []byte) error {
+	return c.writeFrame(wsOpPing, payload)
 }
 
 // WriteClose sends an RFC 6455 Close control frame.
@@ -268,6 +315,12 @@ func (c *WSConn) readFrame() (bool, byte, []byte, error) {
 func (c *WSConn) writeFrame(opcode byte, payload []byte) error {
 	c.writeMu.Lock()
 	defer c.writeMu.Unlock()
+
+	if c.writeTimeout > 0 {
+		if err := c.conn.SetWriteDeadline(time.Now().Add(c.writeTimeout)); err != nil {
+			return err
+		}
+	}
 
 	var hdr [14]byte
 	hdr[0] = 0x80 | (opcode & 0x0F)

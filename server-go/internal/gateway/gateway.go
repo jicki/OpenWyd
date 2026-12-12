@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"net/url"
 	"strconv"
 	"strings"
 	"sync"
@@ -19,14 +20,29 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
+const (
+	defaultPingInterval = 30 * time.Second
+	defaultIdleTimeout  = 90 * time.Second
+	defaultWriteTimeout = 10 * time.Second
+)
+
 // Config controls Gateway runtime behavior, rate limits, and upstream TCP target.
 type Config struct {
 	// DefaultTarget is the upstream TMSrv TCP address (e.g., "tmsrv:8281").
 	DefaultTarget string
 	// AllowClientTarget allows overriding target via ?host=&port= query parameters.
 	AllowClientTarget bool
+	// AllowedOrigins lists permitted Origin header values (scheme://host[:port]).
+	// When empty, requests carrying an Origin header must match r.Host (same-origin).
+	AllowedOrigins []string
 	// DialTimeout is the timeout for connecting to the upstream TCP server.
 	DialTimeout time.Duration
+	// PingInterval controls how often the server sends WebSocket Ping keepalive frames.
+	// Defaults to 30s when zero; set negative to disable.
+	PingInterval time.Duration
+	// IdleTimeout closes WebSocket connections that receive no frames (data or Pong) within this duration.
+	// Defaults to 90s when zero; set negative to disable.
+	IdleTimeout time.Duration
 	// MaxConnections caps total simultaneous WebSocket<->TCP sessions (0 = unlimited).
 	MaxConnections int
 	// MaxConnectionsPerIP caps simultaneous sessions from a single client IP (0 = unlimited).
@@ -43,9 +59,11 @@ type Config struct {
 // transparently while enforcing connection limits, emitting Prometheus metrics,
 // and firing non-destructive opcode routing hooks.
 type Gateway struct {
-	cfg     Config
-	logger  *log.Logger
-	limiter *connLimiter
+	cfg                Config
+	logger             *log.Logger
+	limiter            *connLimiter
+	allowedOrigins     map[string]struct{}
+	hasExplicitOrigins bool
 
 	registry      *prometheus.Registry
 	activeConns   prometheus.Gauge
@@ -61,9 +79,35 @@ func New(cfg Config) *Gateway {
 	if cfg.DialTimeout <= 0 {
 		cfg.DialTimeout = 5 * time.Second
 	}
+	if cfg.PingInterval == 0 {
+		cfg.PingInterval = defaultPingInterval
+	}
+	if cfg.IdleTimeout == 0 {
+		cfg.IdleTimeout = defaultIdleTimeout
+	}
+	if cfg.IdleTimeout > 0 && cfg.PingInterval > 0 && cfg.PingInterval >= cfg.IdleTimeout {
+		cfg.PingInterval = cfg.IdleTimeout / 2
+		if cfg.PingInterval <= 0 {
+			cfg.PingInterval = time.Millisecond
+		}
+	}
 	logger := cfg.Logger
 	if logger == nil {
 		logger = log.Default()
+	}
+
+	allowedOrigins := make(map[string]struct{})
+	for _, raw := range cfg.AllowedOrigins {
+		raw = strings.TrimSpace(raw)
+		if raw == "" {
+			continue
+		}
+		u, err := url.Parse(raw)
+		if err != nil || u.Scheme == "" || u.Host == "" {
+			continue
+		}
+		scheme, host := normalizeSchemeHost(u.Scheme, u.Host)
+		allowedOrigins[scheme+"://"+host] = struct{}{}
 	}
 
 	reg := prometheus.NewRegistry()
@@ -89,14 +133,16 @@ func New(cfg Config) *Gateway {
 	reg.MustRegister(activeConns, packetsTotal, packetLatency)
 
 	return &Gateway{
-		cfg:           cfg,
-		logger:        logger,
-		limiter:       newConnLimiter(cfg.MaxConnections, cfg.MaxConnectionsPerIP, cfg.RateLimitPerSec, cfg.RateLimitBurst),
-		registry:      reg,
-		activeConns:   activeConns,
-		packetsTotal:  packetsTotal,
-		packetLatency: packetLatency,
-		hooks:         make(map[uint16][]OpcodeHook),
+		cfg:                cfg,
+		logger:             logger,
+		limiter:            newConnLimiter(cfg.MaxConnections, cfg.MaxConnectionsPerIP, cfg.RateLimitPerSec, cfg.RateLimitBurst),
+		allowedOrigins:     allowedOrigins,
+		hasExplicitOrigins: len(allowedOrigins) > 0,
+		registry:           reg,
+		activeConns:        activeConns,
+		packetsTotal:       packetsTotal,
+		packetLatency:      packetLatency,
+		hooks:              make(map[uint16][]OpcodeHook),
 	}
 }
 
@@ -199,7 +245,53 @@ func isTrustedProxyAddr(addr netip.Addr) bool {
 	return unmapped.IsLoopback() || unmapped.IsPrivate()
 }
 
+func normalizeSchemeHost(scheme, host string) (string, string) {
+	s := strings.ToLower(strings.TrimSpace(scheme))
+	h := strings.ToLower(strings.TrimSpace(host))
+	if hn, port, err := net.SplitHostPort(h); err == nil {
+		if (s == "http" && port == "80") || (s == "https" && port == "443") {
+			if strings.Contains(hn, ":") {
+				h = "[" + hn + "]"
+			} else {
+				h = hn
+			}
+		}
+	}
+	return s, h
+}
+
+func (g *Gateway) isOriginAllowed(r *http.Request) bool {
+	origin := strings.TrimSpace(r.Header.Get("Origin"))
+	if origin == "" {
+		// Non-browser native/loadgen clients do not send an Origin header.
+		return true
+	}
+	u, err := url.Parse(origin)
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return false
+	}
+	scheme, host := normalizeSchemeHost(u.Scheme, u.Host)
+	if g.hasExplicitOrigins {
+		_, ok := g.allowedOrigins[scheme+"://"+host]
+		return ok
+	}
+	if scheme != "http" && scheme != "https" {
+		return false
+	}
+	reqHost := strings.TrimSpace(r.Host)
+	if reqHost == "" {
+		return false
+	}
+	_, normReqHost := normalizeSchemeHost(scheme, reqHost)
+	return host == normReqHost
+}
+
 func (g *Gateway) handleWS(w http.ResponseWriter, r *http.Request) {
+	if !g.isOriginAllowed(r) {
+		http.Error(w, "forbidden origin", http.StatusForbidden)
+		return
+	}
+
 	ip := clientIP(r)
 	if err := g.limiter.acquire(ip); err != nil {
 		if errors.Is(err, ErrMaxConnectionsReached) {
@@ -241,6 +333,18 @@ func (g *Gateway) bridge(ctx context.Context, wsConn *WSConn, tcpConn net.Conn) 
 	bridgeCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
+	writeTimeout := defaultWriteTimeout
+	if g.cfg.IdleTimeout > 0 && g.cfg.IdleTimeout < writeTimeout {
+		writeTimeout = g.cfg.IdleTimeout
+	}
+	wsConn.setTimeouts(g.cfg.IdleTimeout, writeTimeout)
+
+	stopAfter := context.AfterFunc(bridgeCtx, func() {
+		_ = wsConn.Close()
+		_ = tcpConn.Close()
+	})
+	defer stopAfter()
+
 	var wg sync.WaitGroup
 	wg.Add(2)
 
@@ -248,7 +352,6 @@ func (g *Gateway) bridge(ctx context.Context, wsConn *WSConn, tcpConn net.Conn) 
 	go func() {
 		defer wg.Done()
 		defer cancel()
-		defer func() { _ = tcpConn.Close() }()
 
 		insp := newStreamInspector(DirectionC2S, true)
 		for {
@@ -274,7 +377,6 @@ func (g *Gateway) bridge(ctx context.Context, wsConn *WSConn, tcpConn net.Conn) 
 		defer cancel()
 		defer func() {
 			_ = wsConn.WriteClose()
-			_ = wsConn.Close()
 		}()
 
 		insp := newStreamInspector(DirectionS2C, false)
@@ -298,6 +400,26 @@ func (g *Gateway) bridge(ctx context.Context, wsConn *WSConn, tcpConn net.Conn) 
 			}
 		}
 	}()
+
+	if g.cfg.PingInterval > 0 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			ticker := time.NewTicker(g.cfg.PingInterval)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-bridgeCtx.Done():
+					return
+				case <-ticker.C:
+					if err := wsConn.WritePing(nil); err != nil {
+						cancel()
+						return
+					}
+				}
+			}
+		}()
+	}
 
 	wg.Wait()
 }

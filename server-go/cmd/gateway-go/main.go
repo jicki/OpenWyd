@@ -21,6 +21,9 @@ func main() {
 	listenAddr := envOrDefault("OPENWYD_GATEWAY_LISTEN", "0.0.0.0:8282")
 	targetAddr := envOrDefault("OPENWYD_GATEWAY_TARGET", "tmsrv:8281")
 	allowClientTarget := envBool("OPENWYD_GATEWAY_ALLOW_CLIENT_TARGET", false)
+	allowedOrigins := envCSV("OPENWYD_GATEWAY_ALLOWED_ORIGINS")
+	pingInterval := envDuration("OPENWYD_GATEWAY_PING_INTERVAL", 30*time.Second)
+	idleTimeout := envDuration("OPENWYD_GATEWAY_IDLE_TIMEOUT", 90*time.Second)
 	maxConns := envInt("OPENWYD_GATEWAY_MAX_CONNECTIONS", 1000)
 	maxPerIP := envInt("OPENWYD_GATEWAY_MAX_CONNECTIONS_PER_IP", 20)
 	ratePerSec := envFloat("OPENWYD_GATEWAY_RATE_LIMIT_PER_SEC", 10)
@@ -29,7 +32,10 @@ func main() {
 	gw := gateway.New(gateway.Config{
 		DefaultTarget:       targetAddr,
 		AllowClientTarget:   allowClientTarget,
+		AllowedOrigins:      allowedOrigins,
 		DialTimeout:         5 * time.Second,
+		PingInterval:        pingInterval,
+		IdleTimeout:         idleTimeout,
 		MaxConnections:      maxConns,
 		MaxConnectionsPerIP: maxPerIP,
 		RateLimitPerSec:     ratePerSec,
@@ -108,4 +114,31 @@ func envBool(key string, def bool) bool {
 	default:
 		return def
 	}
+}
+
+func envCSV(key string) []string {
+	raw := strings.TrimSpace(os.Getenv(key))
+	if raw == "" {
+		return nil
+	}
+	parts := strings.Split(raw, ",")
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if trimmed := strings.TrimSpace(p); trimmed != "" {
+			out = append(out, trimmed)
+		}
+	}
+	return out
+}
+
+func envDuration(key string, def time.Duration) time.Duration {
+	raw := strings.TrimSpace(os.Getenv(key))
+	if raw == "" {
+		return def
+	}
+	d, err := time.ParseDuration(raw)
+	if err != nil {
+		return def
+	}
+	return d
 }

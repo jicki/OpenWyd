@@ -94,6 +94,9 @@ class TestComposeProdConfig(unittest.TestCase):
         self.assertEqual(env.get("OPENWYD_GATEWAY_LISTEN"), "0.0.0.0:8282")
         self.assertEqual(env.get("OPENWYD_GATEWAY_TARGET"), "tmsrv:8281")
         self.assertEqual(str(env.get("OPENWYD_GATEWAY_ALLOW_CLIENT_TARGET")).lower(), "false")
+        self.assertIn("OPENWYD_GATEWAY_ALLOWED_ORIGINS", env)
+        self.assertEqual(env.get("OPENWYD_GATEWAY_PING_INTERVAL"), "30s")
+        self.assertEqual(env.get("OPENWYD_GATEWAY_IDLE_TIMEOUT"), "90s")
         self.assertIn("healthcheck", gateway)
         self.assertEqual(gateway.get("depends_on", {}).get("tmsrv", {}).get("condition"), "service_healthy")
 
@@ -212,7 +215,8 @@ class TestComposeProdConfig(unittest.TestCase):
         self.assertIn("/etc/nginx/certs/fullchain.pem", content)
         self.assertIn("/etc/nginx/certs/privkey.pem", content)
 
-        # /ws -> gateway:8282 (not wsproxy) with WebSocket headers and client IP forwarding
+        # = /ws -> gateway:8282 (not wsproxy) with WebSocket headers and client IP forwarding
+        self.assertIn("location = /ws {", content)
         self.assertIn("proxy_pass http://gateway:8282;", content)
         self.assertNotIn("wsproxy", content)
         self.assertIn("proxy_set_header Upgrade $http_upgrade;", content)
@@ -230,6 +234,28 @@ class TestComposeProdConfig(unittest.TestCase):
             "nginx.prod.conf must explicitly block /v1/admin with 403",
         )
 
+        # Every location declaring Cache-Control must repeat security headers so Nginx does not drop them
+        location_blocks = re.findall(
+            r"(^\s*location\s+[^\n]+\{\n.*?\n\s*\})",
+            content,
+            flags=re.MULTILINE | re.DOTALL,
+        )
+        cache_blocks = [blk for blk in location_blocks if "add_header Cache-Control" in blk]
+        self.assertEqual(len(cache_blocks), 6, "expected 6 HTML/asset Cache-Control locations")
+        required_security_headers = (
+            "Strict-Transport-Security",
+            "X-Content-Type-Options",
+            "X-Frame-Options",
+            "Referrer-Policy",
+        )
+        for blk in cache_blocks:
+            for hdr in required_security_headers:
+                self.assertIn(
+                    hdr,
+                    blk,
+                    f"Nginx location with add_header Cache-Control must repeat {hdr}:\n{blk}",
+                )
+
     def test_env_example_documents_production_vars_without_weak_default(self) -> None:
         self.assertTrue(ENV_EXAMPLE.is_file(), f"Missing {ENV_EXAMPLE}")
         content = ENV_EXAMPLE.read_text(encoding="utf-8")
@@ -238,6 +264,9 @@ class TestComposeProdConfig(unittest.TestCase):
         self.assertIn("OPENWYD_ENV=production", content)
         self.assertIn("OPENWYD_PUBLIC_DEMO=0", content)
         self.assertIn("OPENWYD_TLS_CERT_DIR=", content)
+        self.assertIn("OPENWYD_GATEWAY_ALLOWED_ORIGINS=", content)
+        self.assertIn("OPENWYD_GATEWAY_PING_INTERVAL=", content)
+        self.assertIn("OPENWYD_GATEWAY_IDLE_TIMEOUT=", content)
         self.assertNotIn("openwyd_dev", content)
 
 
