@@ -5,15 +5,15 @@
         7,
         8
       ],
-      "bytes": 6352,
+      "bytes": 8888,
       "file": "wr010101.msh",
       "kind": "skinned_mesh",
       "mesh_id": 46,
       "palette_count": 2,
       "part": "face",
-      "sha256": "143bc16f6f92003418d26020087a23f7db674fb4c9b9883060fea63110133c65",
-      "triangle_count": 224,
-      "vertex_count": 121,
+      "sha256": "cc5822f14cf57e25c43853814357ddc328fe022e645421da93aded3ab736039a",
+      "triangle_count": 320,
+      "vertex_count": 170,
       "wasm_path": "/wydm-warrior/wr010101.msh"
     },
     {
@@ -21,15 +21,15 @@
         7,
         8
       ],
-      "bytes": 18040,
+      "bytes": 55400,
       "file": "wr010201.msh",
       "kind": "skinned_mesh",
       "mesh_id": 45,
       "palette_count": 2,
       "part": "helm",
-      "sha256": "d87030d948c9ab06f877e05a8264844f04d87b5a1dd0f6b6838994d39a0de66d",
-      "triangle_count": 472,
-      "vertex_count": 376,
+      "sha256": "d87e65bb2de2ead5f4eba61536192381b216dd1eaf4aa82b9e27d0391fe228ac",
+      "triangle_count": 1872,
+      "vertex_count": 1100,
       "wasm_path": "/wydm-warrior/wr010201.msh"
     },
     {
@@ -45,15 +45,15 @@
         23,
         24
       ],
-      "bytes": 21056,
+      "bytes": 59152,
       "file": "wr010301.msh",
       "kind": "skinned_mesh",
       "mesh_id": 41,
       "palette_count": 10,
       "part": "cuirass",
-      "sha256": "bce98685a0f6dded78e9ba529e83e671300ad145f1019832e7274d8acb67e510",
-      "triangle_count": 624,
-      "vertex_count": 415,
+      "sha256": "8e355db1e44096e57608ee2fdb8092a3eb202acc67585bf4d6233bb4a7ef096f",
+      "triangle_count": 2040,
+      "vertex_count": 1155,
       "wasm_path": "/wydm-warrior/wr010301.msh"
     },
     {
@@ -65,15 +65,15 @@
         33,
         34
       ],
-      "bytes": 15096,
+      "bytes": 30240,
       "file": "wr010401.msh",
       "kind": "skinned_mesh",
       "mesh_id": 42,
       "palette_count": 6,
       "part": "tassets",
-      "sha256": "8511df2a0dfd2802c41bdea3c9b2a0cdc499e5653cbb07423a6a8955e5350f85",
-      "triangle_count": 396,
-      "vertex_count": 307,
+      "sha256": "ceb764df0dc17e71d69eef9b08458e18b1fe250dfeeaa5cd4b9115a9e4225f28",
+      "triangle_count": 1040,
+      "vertex_count": 589,
       "wasm_path": "/wydm-warrior/wr010401.msh"
     },
     {
@@ -87,15 +87,15 @@
         25,
         26
       ],
-      "bytes": 11632,
+      "bytes": 34640,
       "file": "wr010501.msh",
       "kind": "skinned_mesh",
       "mesh_id": 43,
       "palette_count": 8,
       "part": "gauntlets",
-      "sha256": "c1b8d436aef35c6705087bedaf62737b54051bd502e0285171aa99b5f6486bd9",
-      "triangle_count": 336,
-      "vertex_count": 226,
+      "sha256": "0f0236214c3f4edd8b55b6a865e6f5811630761410d1cfd5b2812165e3b5844a",
+      "triangle_count": 1184,
+      "vertex_count": 674,
       "wasm_path": "/wydm-warrior/wr010501.msh"
     },
     {
@@ -109,88 +109,88 @@
         35,
         36
       ],
-      "bytes": 16160,
+      "bytes": 43312,
       "file": "wr010601.msh",
       "kind": "skinned_mesh",
       "mesh_id": 44,
       "palette_count": 8,
       "part": "greaves",
-      "sha256": "645a079c44696e5ec59e3617d246c844573ba08bcf4e2f5d5d971d5cc632669d",
-      "triangle_count": 544,
-      "vertex_count": 308,
+      "sha256": "ebf9a24772884bd9e4f554b79aaebf92a8c2be193453d33eb3e1d3ac1fcfd26e",
+      "triangle_count": 1496,
+      "vertex_count": 844,
       "wasm_path": "/wydm-warrior/wr010601.msh"
     },
     {
-      "bytes": 8091,
+      "bytes": 26819,
       "file": "wr01_greatsword.msa",
       "fvf": 274,
       "kind": "weapon_mesh",
-      "sha256": "3693217484fdc5f1d54516d16096198842a7e29cbd9d0f26dc4fccbf1a223f31",
+      "sha256": "f1bb8af58d118ef734c4f8dc02f93613ee2556fe613a52c321db7e3058780c73",
       "stride": 32,
       "texture_ref": "wr01_blade",
-      "triangle_count": 204,
-      "vertex_count": 213,
+      "triangle_count": 1080,
+      "vertex_count": 634,
       "wasm_path": "/wydm-warrior/wr01_greatsword.msa"
     },
     {
-      "bytes": 65558,
+      "bytes": 262166,
       "file": "wr01_face.wyt",
-      "height": 128,
+      "height": 256,
       "kind": "texture_wyt",
       "role": "face_texture",
-      "sha256": "eafa9f7f4ea58aeca2bb6dcb1c59c9252a9129ae6c1f9cad100dc3bdd74fc08b",
+      "sha256": "71c125e644ba92c3a919bccdc3fc79c8eaaed27490a9d4437afc3470ef5467d1",
       "wasm_path": "/wydm-warrior/wr01_face.wyt",
-      "width": 128
+      "width": 256
     },
     {
-      "bytes": 65558,
+      "bytes": 262166,
       "file": "wr01_helm.wyt",
-      "height": 128,
+      "height": 256,
       "kind": "texture_wyt",
       "role": "helm_texture",
-      "sha256": "d22bd4ac3e0b246c993bf6a48de73ae228f2a5bebcb6147a2635440cf8b8c4d5",
+      "sha256": "c194458f0f127fe1a5c9a4d17dbdf229a1366d8f3d1972f82b97fbb6b57a4449",
       "wasm_path": "/wydm-warrior/wr01_helm.wyt",
-      "width": 128
+      "width": 256
     },
     {
-      "bytes": 65558,
+      "bytes": 262166,
       "file": "wr01_armor.wyt",
-      "height": 128,
+      "height": 256,
       "kind": "texture_wyt",
       "role": "armor_texture",
-      "sha256": "c0c464e038e221b5a586de7ac4c88c43959aa9d27d4f9d64cb44db8d7e23f351",
+      "sha256": "6e736738db25767363b1026c0a6b935df7ad731a32b3b82167a5969973c9861e",
       "wasm_path": "/wydm-warrior/wr01_armor.wyt",
-      "width": 128
+      "width": 256
     },
     {
-      "bytes": 65558,
+      "bytes": 262166,
       "file": "wr01_greaves.wyt",
-      "height": 128,
+      "height": 256,
       "kind": "texture_wyt",
       "role": "greaves_texture",
-      "sha256": "f1b4e1443158b8f542563213b26c7594e3f07f36e551d7c44dfaa246d4587981",
+      "sha256": "7bda0da2db7327a664d99fc09f8cb5936b8f05722d7a96ba7b15d7a0cf1efce5",
       "wasm_path": "/wydm-warrior/wr01_greaves.wyt",
-      "width": 128
+      "width": 256
     },
     {
-      "bytes": 65558,
+      "bytes": 262166,
       "file": "wr01_blade.wyt",
-      "height": 128,
+      "height": 256,
       "kind": "texture_wyt",
       "role": "weapon_texture",
-      "sha256": "a963fdff19e031560f6593c66041e728ad3d4cfb393f5b01e82923d59f1bb2cd",
+      "sha256": "8a4d0b708d816d45300dbf07e9efb4f17b631ee7d267e178e2496011227d0541",
       "wasm_path": "/wydm-warrior/wr01_blade.wyt",
-      "width": 128
+      "width": 256
     },
     {
-      "bytes": 65558,
+      "bytes": 262166,
       "file": "wr01_slash_vfx.wyt",
-      "height": 128,
+      "height": 256,
       "kind": "texture_wyt",
       "role": "vfx_texture",
-      "sha256": "e22e9f5de3a6be8313f560683209257024b495282c9f9c406378ff45e73827c4",
+      "sha256": "d8bf0478d162c2ec2a6940e1c5ce99533c9ef428af4d66af463a66646359dd6d",
       "wasm_path": "/wydm-warrior/wr01_slash_vfx.wyt",
-      "width": 128
+      "width": 256
     }
   ],
   "class_id": 45,

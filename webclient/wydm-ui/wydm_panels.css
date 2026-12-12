@@ -312,6 +312,7 @@ body:not(.play) .wydm-dock {
 
 .wydm-field input[type="number"],
 .wydm-field input[type="text"],
+.wydm-field input[type="password"],
 .wydm-field select {
   width: 100%;
   min-width: 0;
@@ -332,6 +333,12 @@ body:not(.play) .wydm-dock {
 .wydm-field input[type="range"] {
   width: 100%;
   accent-color: #d6a442;
+}
+
+.wydm-field-hint {
+  font-size: 10px;
+  color: #9e9684;
+  line-height: 1.25;
 }
 
 .wydm-checkbox {
@@ -661,6 +668,11 @@ body:not(.play) .wydm-dock {
 
 .wydm-status.is-warn {
   color: #ffd38c;
+}
+
+.wydm-status.is-error {
+  color: #ffb0a8;
+  font-weight: 600;
 }
 
 /* Responsive Mobile Landscape (915x412 and similar) */

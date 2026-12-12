@@ -7,6 +7,11 @@ import { validateTransferPairing, createTransferPanel } from "../transfer_panel.
 import { createPresetEditor } from "../preset_editor.mjs";
 import { evaluateTierClaimState, createSeasonPassPanel } from "../season_pass_panel.mjs";
 import { clampAutoHuntConfig, createArenaAutoHuntPanel } from "../arena_autohunt_panel.mjs";
+import {
+  validateRegisterInput,
+  validateChangePasswordInput,
+  createAuthPanel,
+} from "../auth_panel.mjs";
 import { mountWydMPanels } from "../panel_host.mjs";
 
 function createFakeClassList(el) {
@@ -954,4 +959,281 @@ test("input editing & CJK IME composition: focused inputs are not clobbered mid-
   carryInput.value = "15";
   carryInput.dispatchEvent({ type: "change", bubbles: true });
   assert.equal(enhance.getState().carrySlot, 15);
+});
+
+test("auth_panel: client-side validation enforces username, 8..11 byte password, confirm, and optional 6-digit numeric", () => {
+  // Register validation
+  assert.equal(
+    validateRegisterInput({ username: "ab", password: "Password1", confirmPassword: "Password1" }).reason,
+    "invalid_username"
+  );
+  assert.equal(
+    validateRegisterInput({ username: "bad-user!", password: "Password1", confirmPassword: "Password1" }).reason,
+    "invalid_username"
+  );
+  assert.equal(
+    validateRegisterInput({ username: "ToolongName13", password: "Password1", confirmPassword: "Password1" }).reason,
+    "invalid_username"
+  );
+  assert.equal(
+    validateRegisterInput({ username: "Hero_01", password: "short77", confirmPassword: "short77" }).reason,
+    "invalid_password"
+  );
+  assert.equal(
+    validateRegisterInput({ username: "Hero_01", password: "TooLong12345", confirmPassword: "TooLong12345" }).reason,
+    "invalid_password"
+  );
+  assert.equal(
+    validateRegisterInput({ username: "Hero_01", password: "        ", confirmPassword: "        " }).reason,
+    "invalid_password"
+  );
+  assert.equal(
+    validateRegisterInput({ username: "Hero_01", password: "Password1", confirmPassword: "Password2" }).reason,
+    "password_mismatch"
+  );
+  assert.equal(
+    validateRegisterInput({
+      username: "Hero_01",
+      password: "Password1",
+      confirmPassword: "Password1",
+      numericPassword: "1234",
+    }).reason,
+    "invalid_numeric"
+  );
+  assert.equal(
+    validateRegisterInput({
+      username: "Hero_01",
+      password: "Password1",
+      confirmPassword: "Password1",
+      numericPassword: "12ab56",
+    }).reason,
+    "invalid_numeric"
+  );
+  assert.deepEqual(
+    validateRegisterInput({
+      username: "Hero_01",
+      password: "Password1",
+      confirmPassword: "Password1",
+      numericPassword: "",
+    }),
+    { valid: true, reason: null }
+  );
+  assert.deepEqual(
+    validateRegisterInput({
+      username: "Hero_01",
+      password: "Password123",
+      confirmPassword: "Password123",
+      numericPassword: "654321",
+    }),
+    { valid: true, reason: null }
+  );
+
+  // Change-password validation
+  assert.equal(
+    validateChangePasswordInput({ username: "x", oldPassword: "admin", newPassword: "NewPass12" }).reason,
+    "invalid_username"
+  );
+  assert.equal(
+    validateChangePasswordInput({ username: "Hero_01", oldPassword: "", newPassword: "NewPass12" }).reason,
+    "invalid_old_password"
+  );
+  assert.equal(
+    validateChangePasswordInput({ username: "Hero_01", oldPassword: "OldPass12", newPassword: "short" }).reason,
+    "invalid_new_password"
+  );
+  assert.equal(
+    validateChangePasswordInput({ username: "Hero_01", oldPassword: "OldPass12", newPassword: "123456789012" }).reason,
+    "invalid_new_password"
+  );
+  assert.equal(
+    validateChangePasswordInput({
+      username: "Hero_01",
+      oldPassword: "OldPass12",
+      newPassword: "NewPass12",
+      numericPassword: "999",
+    }).reason,
+    "invalid_numeric"
+  );
+  assert.deepEqual(
+    validateChangePasswordInput({
+      username: "Hero_01",
+      oldPassword: "admin",
+      newPassword: "NewPass12",
+      numericPassword: "123456",
+    }),
+    { valid: true, reason: null }
+  );
+});
+
+test("auth_panel: POST /api/auth/register & POST /api/auth/change-password handle 201/409/400/429 and 200/401/400/429", async () => {
+  const doc = createFakeDocument();
+  const requests = [];
+  const responses = [
+    { status: 201, body: { status: "created", account_id: 42, username: "Knight_01" } },
+    { status: 409, body: { error: "username already exists" } },
+    { status: 400, body: { error: "username is reserved" } },
+    { status: 429, headers: { "Retry-After": "12" }, body: { error: "rate limit exceeded" } },
+    { status: 200, body: { status: "ok", username: "Knight_01" } },
+    { status: 401, body: { error: "invalid username or password" } },
+    { status: 400, body: { error: "invalid old_password" } },
+    { status: 429, headers: { "Retry-After": "5" }, body: { error: "rate limit exceeded" } },
+  ];
+
+  const fakeFetch = async (url, init) => {
+    requests.push({ url, method: init?.method, headers: init?.headers, body: JSON.parse(init?.body || "{}") });
+    const next = responses.shift();
+    return {
+      ok: next.status >= 200 && next.status < 300,
+      status: next.status,
+      headers: {
+        get(name) {
+          const map = next.headers || {};
+          for (const [k, v] of Object.entries(map)) {
+            if (k.toLowerCase() === String(name).toLowerCase()) return v;
+          }
+          return null;
+        },
+      },
+      async json() {
+        return next.body;
+      },
+    };
+  };
+
+  let locale = "en";
+  const panel = createAuthPanel({
+    doc,
+    getLocale: () => locale,
+    fetchFn: fakeFetch,
+  });
+
+  // Invalid register input does not call fetch
+  panel.setRegisterState({ username: "ab", password: "123", confirmPassword: "456", numericPassword: "" });
+  const invalidRes = await panel.submitRegister();
+  assert.equal(invalidRes.ok, false);
+  assert.equal(requests.length, 0);
+
+  // 1. Register 201 Created (with optional 6-digit secondary password)
+  panel.setRegisterState({
+    username: "Knight_01",
+    password: "InitPass1",
+    confirmPassword: "InitPass1",
+    numericPassword: "123456",
+  });
+  const reg201 = await panel.submitRegister();
+  assert.equal(reg201.ok, true);
+  assert.equal(reg201.status, 201);
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].url, "/api/auth/register");
+  assert.equal(requests[0].method, "POST");
+  assert.deepEqual(requests[0].body, {
+    username: "Knight_01",
+    password: "InitPass1",
+    numeric_password: "123456",
+  });
+  assert.equal(panel.getState().register.password, "", "passwords must clear after successful register");
+  assert.equal(panel.getState().feedbackTone, "ok");
+
+  // 2. Register 409 Conflict (without optional numeric password -> omitted from payload)
+  panel.setRegisterState({
+    username: "Knight_01",
+    password: "InitPass1",
+    confirmPassword: "InitPass1",
+    numericPassword: "",
+  });
+  const reg409 = await panel.submitRegister();
+  assert.equal(reg409.ok, false);
+  assert.equal(reg409.status, 409);
+  assert.deepEqual(requests[1].body, {
+    username: "Knight_01",
+    password: "InitPass1",
+  });
+  assert.equal(panel.getState().feedbackTone, "error");
+
+  // 3. Register 400 Bad Request
+  const reg400 = await panel.submitRegister();
+  assert.equal(reg400.ok, false);
+  assert.equal(reg400.status, 400);
+  assert.ok(panel.getState().feedbackText.includes("reserved"));
+
+  // 4. Register 429 Too Many Requests
+  const reg429 = await panel.submitRegister();
+  assert.equal(reg429.ok, false);
+  assert.equal(reg429.status, 429);
+  assert.ok(panel.getState().feedbackText.includes("12"));
+
+  // Switch to Change Password tab
+  panel.setMode("change");
+  assert.equal(panel.getState().mode, "change");
+
+  // 5. Change Password 200 OK
+  panel.setChangeState({
+    username: "Knight_01",
+    oldPassword: "InitPass1",
+    newPassword: "NextPass9",
+    numericPassword: "654321",
+  });
+  const chg200 = await panel.submitChangePassword();
+  assert.equal(chg200.ok, true);
+  assert.equal(chg200.status, 200);
+  assert.equal(requests[4].url, "/api/auth/change-password");
+  assert.equal(requests[4].method, "POST");
+  assert.deepEqual(requests[4].body, {
+    username: "Knight_01",
+    old_password: "InitPass1",
+    new_password: "NextPass9",
+    numeric_password: "654321",
+  });
+  assert.equal(panel.getState().change.oldPassword, "");
+  assert.equal(panel.getState().change.newPassword, "");
+  assert.equal(panel.getState().feedbackTone, "ok");
+
+  // 6. Change Password 401 Unauthorized
+  panel.setChangeState({
+    username: "Knight_01",
+    oldPassword: "WrongPass",
+    newPassword: "NextPass9",
+    numericPassword: "",
+  });
+  const chg401 = await panel.submitChangePassword();
+  assert.equal(chg401.ok, false);
+  assert.equal(chg401.status, 401);
+  assert.deepEqual(requests[5].body, {
+    username: "Knight_01",
+    old_password: "WrongPass",
+    new_password: "NextPass9",
+  });
+  assert.equal(panel.getState().feedbackTone, "error");
+
+  // 7. Change Password 400 Bad Request
+  const chg400 = await panel.submitChangePassword();
+  assert.equal(chg400.ok, false);
+  assert.equal(chg400.status, 400);
+
+  // 8. Change Password 429 Too Many Requests in zh locale
+  locale = "zh";
+  panel.renderLocale();
+  const chg429 = await panel.submitChangePassword();
+  assert.equal(chg429.ok, false);
+  assert.equal(chg429.status, 429);
+  assert.ok(panel.getState().feedbackText.includes("5"));
+});
+
+test("panel_host: mounts account panel in dock and modal tabs across en/zh/pt", () => {
+  const doc = createFakeDocument();
+  const host = mountWydMPanels({ rootDocument: doc, getModule: () => ({}), locale: "zh" });
+  const dockAccountBtn = host.dock.querySelector('[data-testid="wydm-dock-account"]');
+  assert.ok(dockAccountBtn, "dock must include account button");
+  assert.equal(dockAccountBtn.textContent, "账号");
+
+  dockAccountBtn.click();
+  assert.equal(host.getActivePanel(), "account");
+  assert.ok(host.panels.account, "host.panels must expose account controller");
+
+  host.setLocale("en");
+  assert.equal(dockAccountBtn.textContent, "Account");
+  host.setLocale("pt");
+  assert.equal(dockAccountBtn.textContent, "Conta");
+
+  host.unmount();
 });

@@ -298,6 +298,66 @@ class MeshBuilder:
             ]
             self.add_quad(ids[0], ids[1], ids[2], ids[3])
 
+    def add_beveled_plate(
+        self,
+        center: Vec3,
+        half_extents: Vec3,
+        *,
+        bone0: int = 0,
+        bone1: int | None = None,
+        w0: float = 1.0,
+        u_range: tuple[float, float] = (0.56, 0.94),
+        v_range: tuple[float, float] = (0.06, 0.94),
+        taper_top: float = 0.88,
+        bevel_ratio: float = 0.22,
+        ridge_bulge: float = 0.24,
+    ) -> None:
+        """Build a sculpted 3-ring beveled gothic armor plate with chamfered edges and central ridge."""
+        cx, cy, cz = center
+        hx, hy, hz = half_extents
+        u0, u1 = u_range
+        v0, v1 = v_range
+        b = max(0.05, min(0.40, bevel_ratio))
+        levels = (
+            (cz - hz, hx * (1.0 - b), hy * (1.0 - b), v0),
+            (cz - hz * (1.0 - b * 1.4), hx, hy, v0 + (v1 - v0) * 0.16),
+            (cz, hx * (0.5 + 0.5 * taper_top) * (1.0 + ridge_bulge * 0.25), hy * (1.0 + ridge_bulge), (v0 + v1) * 0.5),
+            (cz + hz * (1.0 - b * 1.4), hx * taper_top, hy * taper_top, v0 + (v1 - v0) * 0.84),
+            (cz + hz, hx * taper_top * (1.0 - b), hy * taper_top * (1.0 - b), v1),
+        )
+        # 8-point chamfered octagon perimeter per ring for crisp gothic facets
+        cham = 0.72
+        ring_starts: list[int] = []
+        for li, (z, rx, ry, tv) in enumerate(levels):
+            ring_starts.append(len(self.positions))
+            nz = -0.55 if li == 0 else (0.55 if li == len(levels) - 1 else 0.0)
+            pts = (
+                (rx, -ry * cham, 0.92, -0.38, 0.0),
+                (rx * cham, -ry, 0.38, -0.92, 0.125),
+                (-rx * cham, -ry, -0.38, -0.92, 0.25),
+                (-rx, -ry * cham, -0.92, -0.38, 0.375),
+                (-rx, ry * cham, -0.92, 0.38, 0.50),
+                (-rx * cham, ry, -0.38, 0.92, 0.625),
+                (rx * cham, ry, 0.38, 0.92, 0.75),
+                (rx, ry * cham, 0.92, 0.38, 0.875),
+                (rx, -ry * cham, 0.92, -0.38, 1.0),
+            )
+            for dx, dy, nx, ny, tu in pts:
+                u_coord = u0 + (u1 - u0) * tu
+                self.add_vertex((cx + dx, cy + dy, z), (nx, ny, nz), (u_coord, tv), bone0, bone1, w0)
+
+        for li in range(len(levels) - 1):
+            a0 = ring_starts[li]
+            b0 = ring_starts[li + 1]
+            for si in range(8):
+                self.add_quad(a0 + si, a0 + si + 1, b0 + si + 1, b0 + si)
+
+        bot_i = self.add_vertex((cx, cy, cz - hz), (0.0, 0.0, -1.0), ((u0 + u1) * 0.5, v0), bone0, bone1, w0)
+        top_i = self.add_vertex((cx, cy, cz + hz), (0.0, 0.0, 1.0), ((u0 + u1) * 0.5, v1), bone0, bone1, w0)
+        for si in range(8):
+            self.add_tri(bot_i, ring_starts[0] + si + 1, ring_starts[0] + si)
+            self.add_tri(top_i, ring_starts[-1] + si, ring_starts[-1] + si + 1)
+
     def add_curved_horn(
         self,
         base: Vec3,
@@ -309,19 +369,21 @@ class MeshBuilder:
         u_range: tuple[float, float] = (0.55, 0.95),
         v_range: tuple[float, float] = (0.55, 0.95),
     ) -> None:
-        """Sweep a tapered Warlord bull/dragon horn curving outward, upward, and slightly forward."""
-        steps = 7
-        segs = 8
+        """Sweep a fluted, tapered Warlord dragon horn curving outward, upward, and slightly forward."""
+        steps = 10
+        segs = 10
         ring_starts: list[int] = []
         centers: list[Vec3] = []
         radii: list[float] = []
         for s in range(steps):
             t = s / (steps - 1)
-            cx = base[0] + side * (0.04 + 0.17 * t + 0.03 * math.sin(t * math.pi))
-            cy = base[1] - 0.05 * t - 0.06 * (t * t)
-            cz = base[2] + 0.02 * t + 0.21 * (t * t)
+            cx = base[0] + side * (0.036 + 0.195 * t + 0.036 * math.sin(t * math.pi))
+            cy = base[1] - 0.055 * t - 0.072 * (t * t)
+            cz = base[2] + 0.015 * t + 0.245 * (t * t)
             centers.append((cx, cy, cz))
-            radii.append(max(0.006, 0.036 * (1.0 - 0.82 * t)))
+            # Flared collar socket at base tapering sharply to curved tip
+            base_collar = 0.012 if s == 0 else (0.006 if s == 1 else 0.0)
+            radii.append(max(0.005, 0.040 * (1.0 - 0.85 * t) + base_collar))
 
         for s in range(steps):
             c = centers[s]
@@ -338,19 +400,20 @@ class MeshBuilder:
             for si in range(segs + 1):
                 t_u = si / segs
                 ang = t_u * 2.0 * math.pi
+                # Subtle fluted spiral ridge along horn circumference
+                flute = 1.0 + 0.08 * math.cos(ang * 5.0 + t_v * 4.0)
                 dir_v = _v_add(_v_scale(u_ax, math.cos(ang)), _v_scale(v_ax, math.sin(ang)))
-                pos = _v_add(c, _v_scale(dir_v, rad))
+                pos = _v_add(c, _v_scale(dir_v, rad * flute))
                 u_coord = u_range[0] + (u_range[1] - u_range[0]) * t_u
                 self.add_vertex(pos, dir_v, (u_coord, v_coord), bone0, bone1, w0)
 
-        stride = segs + 1
         for s in range(steps - 1):
             r0 = ring_starts[s]
             r1 = ring_starts[s + 1]
             for si in range(segs):
                 self.add_quad(r0 + si, r0 + si + 1, r1 + si + 1, r1 + si)
 
-        tip_c = _v_add(centers[-1], _v_scale(_v_norm(_v_sub(centers[-1], centers[-2])), 0.015))
+        tip_c = _v_add(centers[-1], _v_scale(_v_norm(_v_sub(centers[-1], centers[-2])), 0.018))
         tip_i = self.add_vertex(tip_c, _v_norm(_v_sub(centers[-1], centers[-2])), (u_range[1], v_range[1]), bone0, bone1, w0)
         last_r = ring_starts[-1]
         for si in range(segs):
@@ -532,73 +595,134 @@ def _build_warrior_face(bone_pos: dict[int, Vec3]) -> MeshBuilder:
     head = bone_pos[8]
     hx, hy, hz = head[0], head[1], head[2]
 
-    # Sculpted steel neck gorget & anatomical head core
+    # Sculpted steel neck gorget & anatomical head core (20-segment loft)
     rings = [
-        ((neck[0], neck[1], neck[2] - 0.02), 0.068, 0.064, 0.0, 7, 8, 0.80),
-        ((hx, hy, hz - 0.025), 0.060, 0.060, 0.0, 7, 8, 0.35),
-        ((hx, hy - 0.014, hz + 0.025), 0.074, 0.082, 0.0, 8, 7, 0.90),  # jawline
-        ((hx, hy - 0.018, hz + 0.075), 0.082, 0.092, 0.0, 8, 7, 1.00),  # cheekbones
-        ((hx, hy - 0.010, hz + 0.130), 0.084, 0.094, 0.0, 8, 7, 1.00),  # brow
-        ((hx, hy + 0.002, hz + 0.175), 0.074, 0.082, 0.0, 8, 7, 1.00),  # cranium
-        ((hx, hy + 0.006, hz + 0.205), 0.040, 0.046, 0.0, 8, 7, 1.00),  # crown
+        ((neck[0], neck[1], neck[2] - 0.025), 0.072, 0.068, 0.0, 7, 8, 0.85),
+        ((neck[0], neck[1], neck[2] + 0.015), 0.064, 0.062, 0.0, 7, 8, 0.55),
+        ((hx, hy, hz - 0.022), 0.060, 0.060, 0.0, 7, 8, 0.30),
+        ((hx, hy - 0.015, hz + 0.025), 0.075, 0.083, 0.0, 8, 7, 0.90),  # jawline
+        ((hx, hy - 0.019, hz + 0.075), 0.083, 0.093, 0.0, 8, 7, 1.00),  # cheekbones
+        ((hx, hy - 0.011, hz + 0.130), 0.085, 0.095, 0.0, 8, 7, 1.00),  # brow
+        ((hx, hy + 0.002, hz + 0.175), 0.075, 0.083, 0.0, 8, 7, 1.00),  # cranium
+        ((hx, hy + 0.006, hz + 0.208), 0.040, 0.046, 0.0, 8, 7, 1.00),  # crown
     ]
-    mb.add_loft(rings, segments=16, u_range=(0.05, 0.95), v_range=(0.05, 0.95))
+    mb.add_loft(rings, segments=20, u_range=(0.05, 0.95), v_range=(0.05, 0.95))
     return mb
 
 
 def _build_warrior_helm(bone_pos: dict[int, Vec3]) -> MeshBuilder:
-    """Part 2 (meshId=45): Sleek Horned Warlord Greathelm with crimson visor & dorsal crest."""
+    """Part 2 (meshId=45): Crowned & Horned Warlord Battle Helm with glowing eye-slit & crimson crest."""
     mb = MeshBuilder()
     head = bone_pos[8]
     hx, hy, hz = head[0], head[1], head[2]
 
-    # Tapered dark-obsidian greathelm dome with flared neck guard & V-visor
+    # Fuller sculpted obsidian greathelm dome with flared occipital neck guard & cheekplates
     rings = [
-        ((hx, hy + 0.005, hz - 0.010), 0.102, 0.106, 0.0, 8, 7, 0.85),
-        ((hx, hy - 0.010, hz + 0.055), 0.104, 0.112, 0.0, 8, 7, 1.00),
-        ((hx, hy - 0.014, hz + 0.120), 0.108, 0.116, 0.0, 8, 7, 1.00),
-        ((hx, hy - 0.004, hz + 0.180), 0.098, 0.105, 0.0, 8, 7, 1.00),
-        ((hx, hy + 0.006, hz + 0.228), 0.064, 0.072, 0.0, 8, 7, 1.00),
-        ((hx, hy + 0.010, hz + 0.252), 0.020, 0.026, 0.0, 8, 7, 1.00),
+        ((hx, hy + 0.012, hz - 0.022), 0.112, 0.116, 0.0, 8, 7, 0.78),
+        ((hx, hy + 0.004, hz + 0.018), 0.105, 0.110, 0.0, 8, 7, 0.92),
+        ((hx, hy - 0.010, hz + 0.062), 0.108, 0.116, 0.0, 8, 7, 1.00),
+        ((hx, hy - 0.016, hz + 0.118), 0.114, 0.122, 0.0, 8, 7, 1.00),
+        ((hx, hy - 0.006, hz + 0.178), 0.104, 0.112, 0.0, 8, 7, 1.00),
+        ((hx, hy + 0.004, hz + 0.228), 0.072, 0.080, 0.0, 8, 7, 1.00),
+        ((hx, hy + 0.010, hz + 0.258), 0.024, 0.030, 0.0, 8, 7, 1.00),
     ]
-    mb.add_loft(rings, segments=16, u_range=(0.04, 0.50), v_range=(0.04, 0.94))
+    mb.add_loft(rings, segments=20, u_range=(0.04, 0.50), v_range=(0.04, 0.94))
 
-    # Gilded V-brow crown plate facing forward (-Y)
-    mb.add_box(
-        (hx, hy - 0.108, hz + 0.132),
-        (0.082, 0.018, 0.020),
+    # Gilded battle crown / diadem band with raised front peak
+    mb.add_beveled_plate(
+        (hx, hy - 0.112, hz + 0.138),
+        (0.094, 0.020, 0.024),
         bone0=8,
         bone1=7,
         w0=1.0,
         u_range=(0.56, 0.94),
         v_range=(0.06, 0.24),
-        taper_top=0.80,
+        taper_top=0.82,
     )
-    # Central nasal faceplate guard
-    mb.add_box(
-        (hx, hy - 0.112, hz + 0.078),
-        (0.016, 0.018, 0.058),
+    # Central gothic crown spike above brow
+    mb.add_beveled_plate(
+        (hx, hy - 0.114, hz + 0.184),
+        (0.024, 0.018, 0.042),
         bone0=8,
         bone1=7,
         w0=1.0,
         u_range=(0.56, 0.94),
         v_range=(0.06, 0.24),
-        taper_top=0.65,
+        taper_top=0.22,
+    )
+    # Twin side crown finials
+    for side in (-1.0, +1.0):
+        mb.add_beveled_plate(
+            (hx + side * 0.072, hy - 0.082, hz + 0.172),
+            (0.018, 0.016, 0.032),
+            bone0=8,
+            bone1=7,
+            w0=1.0,
+            u_range=(0.56, 0.94),
+            v_range=(0.06, 0.24),
+            taper_top=0.28,
+        )
+
+    # Glowing molten-crimson eye-slit visor inset (mapped directly onto _tex_helm glowing visor band)
+    mb.add_box(
+        (hx, hy - 0.116, hz + 0.104),
+        (0.072, 0.012, 0.014),
+        bone0=8,
+        bone1=7,
+        w0=1.0,
+        u_range=(0.16, 0.36),
+        v_range=(0.39, 0.45),
+        taper_top=0.95,
     )
 
-    # Twin swept-back obsidian-gold dragon horns
-    mb.add_curved_horn((hx + 0.082, hy - 0.01, hz + 0.160), +1.0, bone0=8, bone1=7, w0=1.0)
-    mb.add_curved_horn((hx - 0.082, hy - 0.01, hz + 0.160), -1.0, bone0=8, bone1=7, w0=1.0)
+    # Sculpted gilded nasal faceplate guard + twin angled cheekplates
+    mb.add_beveled_plate(
+        (hx, hy - 0.122, hz + 0.078),
+        (0.016, 0.016, 0.056),
+        bone0=8,
+        bone1=7,
+        w0=1.0,
+        u_range=(0.56, 0.94),
+        v_range=(0.06, 0.24),
+        taper_top=0.62,
+    )
+    for side in (-1.0, +1.0):
+        mb.add_beveled_plate(
+            (hx + side * 0.086, hy - 0.072, hz + 0.042),
+            (0.022, 0.042, 0.056),
+            bone0=8,
+            bone1=7,
+            w0=0.92,
+            u_range=(0.08, 0.46),
+            v_range=(0.10, 0.34),
+            taper_top=0.86,
+        )
 
-    # Flowing crimson dorsal battle crest sweeping from crown over back of helm
+    # Flared gilded horn collars + twin swept-back fluted obsidian-gold dragon horns
+    for side in (+1.0, -1.0):
+        mb.add_beveled_plate(
+            (hx + side * 0.102, hy - 0.012, hz + 0.162),
+            (0.026, 0.036, 0.036),
+            bone0=8,
+            bone1=7,
+            w0=1.0,
+            u_range=(0.56, 0.94),
+            v_range=(0.06, 0.24),
+            taper_top=0.88,
+        )
+        mb.add_curved_horn((hx + side * 0.088, hy - 0.010, hz + 0.162), side, bone0=8, bone1=7, w0=1.0)
+
+    # Flowing 6-segment crimson dorsal battle crest sweeping from crown down back of helm
     crest_pts = [
-        ((hx, hy - 0.02, hz + 0.246), (0.014, 0.042, 0.038)),
-        ((hx, hy + 0.04, hz + 0.262), (0.016, 0.052, 0.048)),
-        ((hx, hy + 0.10, hz + 0.215), (0.018, 0.048, 0.056)),
-        ((hx, hy + 0.125, hz + 0.130), (0.018, 0.036, 0.058)),
+        ((hx, hy - 0.032, hz + 0.252), (0.014, 0.038, 0.036)),
+        ((hx, hy + 0.018, hz + 0.278), (0.016, 0.048, 0.046)),
+        ((hx, hy + 0.072, hz + 0.264), (0.018, 0.050, 0.052)),
+        ((hx, hy + 0.114, hz + 0.214), (0.018, 0.046, 0.054)),
+        ((hx, hy + 0.134, hz + 0.146), (0.017, 0.038, 0.054)),
+        ((hx, hy + 0.136, hz + 0.076), (0.015, 0.028, 0.046)),
     ]
     for pos, ext in crest_pts:
-        mb.add_box(
+        mb.add_beveled_plate(
             pos,
             ext,
             bone0=8,
@@ -606,85 +730,156 @@ def _build_warrior_helm(bone_pos: dict[int, Vec3]) -> MeshBuilder:
             w0=1.0,
             u_range=(0.56, 0.94),
             v_range=(0.30, 0.50),
-            taper_top=0.68,
+            taper_top=0.64,
         )
     return mb
 
 
 def _build_warrior_cuirass(bone_pos: dict[int, Vec3]) -> MeshBuilder:
-    """Part 3 (meshId=41): Athletic V-Tapered Obsidian Cuirass, Swept Spiked Pauldrons, & Sleeves."""
+    """Part 3 (meshId=41): Sculpted Gothic Chestplate, Gold Filigree, Crimson Mantle & Layered Pauldrons."""
     mb = MeshBuilder()
     pelvis = bone_pos[4]
     spine1 = bone_pos[5]
     spine2 = bone_pos[6]
     chest = bone_pos[7]
 
-    # Athletic heroic V-tapered obsidian cuirass (trimmed waist, broad armored chest)
+    # Athletic heroic V-tapered obsidian cuirass (7 articulated rings, 20 segments)
     torso_rings = [
-        ((pelvis[0], pelvis[1] + 0.01, pelvis[2] - 0.02), 0.145, 0.112, 0.0, 4, 5, 0.85),
-        ((spine1[0], spine1[1] + 0.00, spine1[2]), 0.160, 0.122, 0.0, 5, 6, 0.70),
-        ((spine2[0], spine2[1] - 0.01, spine2[2]), 0.198, 0.142, 0.0, 6, 7, 0.65),
-        ((chest[0], chest[1] - 0.01, chest[2] - 0.01), 0.228, 0.152, 0.0, 7, 6, 0.85),
-        ((chest[0], chest[1] + 0.00, chest[2] + 0.058), 0.135, 0.112, 0.0, 7, 6, 1.00),
+        ((pelvis[0], pelvis[1] + 0.010, pelvis[2] - 0.024), 0.148, 0.114, 0.0, 4, 5, 0.85),
+        ((spine1[0], spine1[1] + 0.004, spine1[2] - 0.010), 0.158, 0.122, 0.0, 5, 6, 0.78),
+        ((spine1[0], spine1[1] - 0.002, (spine1[2] + spine2[2]) * 0.5), 0.180, 0.134, 0.0, 5, 6, 0.45),
+        ((spine2[0], spine2[1] - 0.012, spine2[2]), 0.208, 0.148, 0.0, 6, 7, 0.65),
+        ((chest[0], chest[1] - 0.014, chest[2] - 0.018), 0.236, 0.158, 0.0, 7, 6, 0.85),
+        ((chest[0], chest[1] - 0.004, chest[2] + 0.026), 0.214, 0.146, 0.0, 7, 6, 0.95),
+        ((chest[0], chest[1] + 0.002, chest[2] + 0.066), 0.140, 0.116, 0.0, 7, 6, 1.00),
     ]
-    mb.add_loft(torso_rings, segments=16, u_range=(0.04, 0.50), v_range=(0.04, 0.94))
+    mb.add_loft(torso_rings, segments=20, u_range=(0.04, 0.50), v_range=(0.04, 0.94))
 
-    # Sculpted crimson-and-gold chest emblem & rear dorsal plate
-    mb.add_box(
-        (chest[0], chest[1] - 0.148, spine2[2] + 0.045),
-        (0.122, 0.026, 0.105),
+    # Raised beveled pectoral gothic breastplate with gold-filigree trim & crimson heart crest
+    mb.add_beveled_plate(
+        (chest[0], chest[1] - 0.154, spine2[2] + 0.050),
+        (0.136, 0.028, 0.112),
         bone0=6,
         bone1=7,
-        w0=0.45,
+        w0=0.40,
         u_range=(0.56, 0.94),
         v_range=(0.06, 0.44),
-        taper_top=1.12,
+        taper_top=1.14,
+        ridge_bulge=0.35,
     )
-    mb.add_box(
-        (chest[0], chest[1] + 0.144, spine2[2] + 0.045),
-        (0.098, 0.028, 0.118),
-        bone0=6,
-        bone1=7,
-        w0=0.45,
-        u_range=(0.56, 0.94),
-        v_range=(0.50, 0.92),
-        taper_top=0.86,
+    # Sculpted twin pectoral armor wings & lower abdominal gothic fauld plates
+    for side in (-1.0, +1.0):
+        mb.add_beveled_plate(
+            (chest[0] + side * 0.095, chest[1] - 0.138, chest[2] - 0.005),
+            (0.068, 0.026, 0.056),
+            bone0=7,
+            bone1=6,
+            w0=0.80,
+            u_range=(0.06, 0.48),
+            v_range=(0.56, 0.92),
+            taper_top=0.92,
+        )
+    mb.add_beveled_plate(
+        (spine1[0], spine1[1] - 0.128, spine1[2] + 0.010),
+        (0.092, 0.020, 0.052),
+        bone0=5,
+        bone1=6,
+        w0=0.72,
+        u_range=(0.06, 0.48),
+        v_range=(0.12, 0.46),
+        taper_top=1.08,
     )
 
-    # Swept Heavy Dual-Tier Warrior Pauldrons + Spikes + Upper Arm Plates
+    # Royal crimson mantle collar & sculpted rear mantle crest sweeping over the upper back
+    mb.add_beveled_plate(
+        (chest[0], chest[1] + 0.152, spine2[2] + 0.055),
+        (0.138, 0.032, 0.132),
+        bone0=6,
+        bone1=7,
+        w0=0.42,
+        u_range=(0.56, 0.94),
+        v_range=(0.50, 0.92),
+        taper_top=1.12,
+    )
+    # High crimson-gold mantle gorget collar behind neck
+    mb.add_beveled_plate(
+        (chest[0], chest[1] + 0.095, chest[2] + 0.088),
+        (0.132, 0.028, 0.052),
+        bone0=7,
+        bone1=6,
+        w0=0.95,
+        u_range=(0.56, 0.94),
+        v_range=(0.52, 0.90),
+        taper_top=1.18,
+    )
+
+    # Layered Beveled 3-Tier Shoulder Pauldrons + Blade Fins + Upper Arm Plates
     for side, clav_b, sh_b, el_b in ((+1.0, 16, 17, 18), (-1.0, 22, 23, 24)):
         sh = bone_pos[sh_b]
         el = bone_pos[el_b]
+        # Tier 1: Primary broad gothic pauldron dome (16 segments, 5 rings)
         p_rings = [
-            ((sh[0] + side * 0.048, sh[1], sh[2] - 0.068), 0.118, 0.126, 0.0, sh_b, clav_b, 0.85),
-            ((sh[0] + side * 0.056, sh[1], sh[2] + 0.005), 0.132, 0.138, 0.0, sh_b, clav_b, 0.80),
-            ((sh[0] + side * 0.036, sh[1], sh[2] + 0.075), 0.104, 0.108, 0.0, clav_b, sh_b, 0.65),
-            ((sh[0] + side * 0.008, sh[1], sh[2] + 0.112), 0.038, 0.042, 0.0, clav_b, 7, 0.85),
+            ((sh[0] + side * 0.052, sh[1], sh[2] - 0.074), 0.126, 0.132, 0.0, sh_b, clav_b, 0.85),
+            ((sh[0] + side * 0.064, sh[1], sh[2] - 0.015), 0.146, 0.148, 0.0, sh_b, clav_b, 0.82),
+            ((sh[0] + side * 0.054, sh[1], sh[2] + 0.045), 0.132, 0.136, 0.0, clav_b, sh_b, 0.55),
+            ((sh[0] + side * 0.028, sh[1], sh[2] + 0.092), 0.092, 0.096, 0.0, clav_b, 7, 0.72),
+            ((sh[0] + side * 0.006, sh[1], sh[2] + 0.122), 0.036, 0.040, 0.0, clav_b, 7, 0.88),
         ]
-        mb.add_loft(p_rings, segments=14, u_range=(0.56, 0.95), v_range=(0.06, 0.46))
+        mb.add_loft(p_rings, segments=16, u_range=(0.56, 0.95), v_range=(0.06, 0.46))
 
-        # Gilded shoulder blade-fin spike
-        mb.add_box(
-            (sh[0] + side * 0.138, sh[1], sh[2] + 0.065),
-            (0.034, 0.024, 0.068),
+        # Tier 2: Overlapping lower-outer beveled pauldron lame skirt
+        mb.add_beveled_plate(
+            (sh[0] + side * 0.122, sh[1], sh[2] - 0.072),
+            (0.054, 0.118, 0.048),
+            bone0=sh_b,
+            bone1=clav_b,
+            w0=0.90,
+            u_range=(0.06, 0.48),
+            v_range=(0.06, 0.46),
+            taper_top=0.86,
+        )
+        # Tier 3: Raised upper-outer beveled crest ridge + twin gilded dragon-wing spikes
+        mb.add_beveled_plate(
+            (sh[0] + side * 0.136, sh[1], sh[2] + 0.025),
+            (0.044, 0.096, 0.038),
+            bone0=sh_b,
+            bone1=clav_b,
+            w0=0.85,
+            u_range=(0.56, 0.94),
+            v_range=(0.06, 0.44),
+            taper_top=0.78,
+        )
+        mb.add_beveled_plate(
+            (sh[0] + side * 0.154, sh[1], sh[2] + 0.082),
+            (0.034, 0.024, 0.082),
             bone0=sh_b,
             bone1=clav_b,
             w0=0.85,
             u_range=(0.56, 0.94),
             v_range=(0.56, 0.92),
-            taper_top=0.22,
+            taper_top=0.18,
+        )
+        mb.add_beveled_plate(
+            (sh[0] + side * 0.092, sh[1], sh[2] + 0.118),
+            (0.028, 0.022, 0.056),
+            bone0=clav_b,
+            bone1=sh_b,
+            w0=0.78,
+            u_range=(0.56, 0.94),
+            v_range=(0.56, 0.92),
+            taper_top=0.20,
         )
 
         # Armored upper sleeve connecting shoulder -> elbow
         mb.add_limb_capsule(
             sh,
             el,
-            0.072,
-            0.058,
+            0.076,
+            0.062,
             bone0=sh_b,
             bone1=el_b,
-            segments=12,
-            rings=4,
+            segments=16,
+            rings=5,
             u_range=(0.06, 0.48),
             v_range=(0.08, 0.60),
         )
@@ -693,241 +888,362 @@ def _build_warrior_cuirass(bone_pos: dict[int, Vec3]) -> MeshBuilder:
 
 
 def _build_warrior_tassets(bone_pos: dict[int, Vec3]) -> MeshBuilder:
-    """Part 4 (meshId=42): Gilded Battle Belt, Layered Thigh Tassets, & Mail Under-Leggings."""
+    """Part 4 (meshId=42): Gilded Battle Belt, Layered Beveled Tassets, & Mail Under-Leggings."""
     mb = MeshBuilder()
     hips = bone_pos[3]
     pelvis = bone_pos[4]
 
     waist_rings = [
-        ((pelvis[0], pelvis[1] + 0.01, pelvis[2] - 0.15), 0.180, 0.138, 0.0, 4, 3, 0.60),
-        ((hips[0], hips[1] + 0.01, hips[2] - 0.04), 0.168, 0.130, 0.0, 4, 3, 0.85),
-        ((pelvis[0], pelvis[1] + 0.01, pelvis[2] + 0.04), 0.155, 0.120, 0.0, 4, 3, 0.95),
+        ((pelvis[0], pelvis[1] + 0.010, pelvis[2] - 0.155), 0.186, 0.142, 0.0, 4, 3, 0.60),
+        ((hips[0], hips[1] + 0.010, hips[2] - 0.045), 0.172, 0.134, 0.0, 4, 3, 0.85),
+        ((pelvis[0], pelvis[1] + 0.008, pelvis[2] + 0.010), 0.168, 0.130, 0.0, 4, 3, 0.92),
+        ((pelvis[0], pelvis[1] + 0.008, pelvis[2] + 0.048), 0.158, 0.122, 0.0, 4, 3, 0.98),
     ]
-    mb.add_loft(waist_rings, segments=16, u_range=(0.04, 0.50), v_range=(0.05, 0.48))
+    mb.add_loft(waist_rings, segments=20, u_range=(0.04, 0.50), v_range=(0.05, 0.48))
 
-    # Gilded belt buckle + crimson front & rear war tabards
-    mb.add_box(
-        (pelvis[0], pelvis[1] - 0.135, pelvis[2] - 0.01),
-        (0.058, 0.022, 0.042),
+    # Heavy sculpted gilded belt medallion buckle + twin hip clasps
+    mb.add_beveled_plate(
+        (pelvis[0], pelvis[1] - 0.140, pelvis[2] - 0.008),
+        (0.066, 0.024, 0.048),
         bone0=4,
         bone1=3,
         w0=0.90,
         u_range=(0.56, 0.94),
         v_range=(0.06, 0.34),
-        taper_top=0.92,
+        taper_top=0.90,
     )
+    # Crimson-gold royal front & rear war tabards
     for y_dir in (-1.0, +1.0):
-        mb.add_box(
-            (pelvis[0], pelvis[1] + y_dir * 0.132, pelvis[2] - 0.22),
-            (0.064, 0.016, 0.170),
+        mb.add_beveled_plate(
+            (pelvis[0], pelvis[1] + y_dir * 0.136, pelvis[2] - 0.230),
+            (0.072, 0.018, 0.182),
             bone0=4,
             bone1=3,
             w0=0.80,
             u_range=(0.56, 0.94),
             v_range=(0.40, 0.92),
-            taper_top=0.84,
+            taper_top=0.82,
         )
 
-    # Armored thigh plates + sleek flared side tassets
+    # Armored thigh cuisses + 2-tier overlapping beveled hip/thigh tassets
     for side, hip_b, knee_b in ((+1.0, 28, 29), (-1.0, 33, 34)):
         hip_p = bone_pos[hip_b]
         knee_p = bone_pos[knee_b]
         mb.add_limb_capsule(
             hip_p,
             knee_p,
-            0.092,
-            0.072,
+            0.096,
+            0.076,
             bone0=hip_b,
             bone1=knee_b,
-            segments=12,
+            segments=16,
             rings=5,
             u_range=(0.06, 0.48),
             v_range=(0.45, 0.95),
         )
         mid = _v_scale(_v_add(hip_p, knee_p), 0.5)
-        mb.add_box(
-            (mid[0] + side * 0.088, mid[1], mid[2] + 0.08),
-            (0.024, 0.076, 0.155),
+        # Upper beveled hip tasset plate
+        mb.add_beveled_plate(
+            (mid[0] + side * 0.098, mid[1], mid[2] + 0.125),
+            (0.028, 0.088, 0.098),
             bone0=hip_b,
             bone1=4,
-            w0=0.65,
+            w0=0.60,
+            u_range=(0.56, 0.94),
+            v_range=(0.06, 0.44),
+            taper_top=0.84,
+        )
+        # Lower overlapping beveled thigh tasset plate
+        mb.add_beveled_plate(
+            (mid[0] + side * 0.092, mid[1], mid[2] + 0.015),
+            (0.024, 0.078, 0.096),
+            bone0=hip_b,
+            bone1=4,
+            w0=0.72,
             u_range=(0.56, 0.94),
             v_range=(0.46, 0.92),
-            taper_top=0.72,
+            taper_top=0.76,
         )
     return mb
 
 
 def _build_warrior_gauntlets(bone_pos: dict[int, Vec3]) -> MeshBuilder:
-    """Part 5 (meshId=43): Heavy Flared Vambraces, Elbow Cops, & Plated Gauntlets."""
+    """Part 5 (meshId=43): Heavy Winged Elbow Couters, Flared Vambraces, & Plated War Gauntlets."""
     mb = MeshBuilder()
-    for sh_b, el_b, wr_b, hd_b in ((17, 18, 19, 20), (23, 24, 25, 26)):
+    for side, sh_b, el_b, wr_b, hd_b in ((+1.0, 17, 18, 19, 20), (-1.0, 23, 24, 25, 26)):
         el = bone_pos[el_b]
         wr = bone_pos[wr_b]
         hd = bone_pos[hd_b]
 
-        mb.add_box(
+        # Heavy sculpted gothic elbow couter with flared outer wing fin
+        mb.add_beveled_plate(
             el,
-            (0.056, 0.056, 0.052),
+            (0.066, 0.064, 0.058),
             bone0=el_b,
             bone1=sh_b,
             w0=0.75,
             u_range=(0.56, 0.94),
             v_range=(0.06, 0.45),
-            taper_top=0.80,
+            taper_top=0.78,
         )
+        mb.add_beveled_plate(
+            (el[0] + side * 0.058, el[1] + 0.022, el[2] + 0.012),
+            (0.028, 0.036, 0.052),
+            bone0=el_b,
+            bone1=sh_b,
+            w0=0.80,
+            u_range=(0.56, 0.94),
+            v_range=(0.06, 0.45),
+            taper_top=0.35,
+        )
+        # Heavier flared armored vambrace
         mb.add_limb_capsule(
             el,
             wr,
-            0.064,
-            0.054,
+            0.072,
+            0.060,
             bone0=el_b,
             bone1=wr_b,
-            segments=12,
-            rings=4,
+            segments=16,
+            rings=5,
             u_range=(0.06, 0.48),
             v_range=(0.06, 0.65),
         )
+        # Forearm cuff ridge plate
+        mid_arm = _v_scale(_v_add(el, wr), 0.5)
+        mb.add_beveled_plate(
+            (mid_arm[0] + side * 0.048, mid_arm[1], mid_arm[2]),
+            (0.022, 0.046, 0.068),
+            bone0=el_b,
+            bone1=wr_b,
+            w0=0.50,
+            u_range=(0.56, 0.94),
+            v_range=(0.48, 0.92),
+            taper_top=0.82,
+        )
+        # Heavy plated war gauntlet + beveled knuckle ridge
         mb.add_limb_capsule(
             wr,
             hd,
-            0.052,
-            0.042,
+            0.060,
+            0.048,
             bone0=wr_b,
             bone1=hd_b,
-            segments=10,
-            rings=3,
+            segments=14,
+            rings=4,
             u_range=(0.56, 0.94),
             v_range=(0.50, 0.94),
+        )
+        mb.add_beveled_plate(
+            (hd[0] + side * 0.022, hd[1], hd[2] - 0.010),
+            (0.036, 0.044, 0.034),
+            bone0=hd_b,
+            bone1=wr_b,
+            w0=0.85,
+            u_range=(0.56, 0.94),
+            v_range=(0.06, 0.44),
+            taper_top=0.88,
         )
     return mb
 
 
 def _build_warrior_greaves(bone_pos: dict[int, Vec3]) -> MeshBuilder:
-    """Part 6 (meshId=44): Sculpted Knee Poleyns, Tapered Shin Greaves, & Pointed Sabatons."""
+    """Part 6 (meshId=44): Winged Gothic Knee Poleyns, Heavy Shin Greaves, & Armored Sabatons."""
     mb = MeshBuilder()
-    for hip_b, kn_b, an_b, ft_b in ((28, 29, 30, 31), (33, 34, 35, 36)):
+    for side, hip_b, kn_b, an_b, ft_b in ((+1.0, 28, 29, 30, 31), (-1.0, 33, 34, 35, 36)):
         kn = bone_pos[kn_b]
         an = bone_pos[an_b]
         ft = bone_pos[ft_b]
 
-        # Tapered gothic knee poleyn
+        # Multi-ring sculpted gothic knee poleyn dome + pointed anterior knee crest + side wing
         mb.add_loft(
             [
-                ((kn[0], kn[1] - 0.015, kn[2] - 0.055), 0.072, 0.076, 0.0, kn_b, hip_b, 0.85),
-                ((kn[0], kn[1] - 0.025, kn[2] + 0.000), 0.082, 0.088, 0.0, kn_b, hip_b, 0.80),
-                ((kn[0], kn[1] - 0.012, kn[2] + 0.058), 0.068, 0.070, 0.0, kn_b, hip_b, 0.70),
+                ((kn[0], kn[1] - 0.018, kn[2] - 0.064), 0.080, 0.084, 0.0, kn_b, hip_b, 0.85),
+                ((kn[0], kn[1] - 0.030, kn[2] + 0.000), 0.094, 0.100, 0.0, kn_b, hip_b, 0.80),
+                ((kn[0], kn[1] - 0.016, kn[2] + 0.066), 0.076, 0.078, 0.0, kn_b, hip_b, 0.70),
             ],
-            segments=12,
+            segments=16,
             u_range=(0.56, 0.94),
             v_range=(0.06, 0.44),
         )
-        # Tapered shin greave
+        mb.add_beveled_plate(
+            (kn[0], kn[1] - 0.092, kn[2] + 0.008),
+            (0.034, 0.028, 0.068),
+            bone0=kn_b,
+            bone1=hip_b,
+            w0=0.85,
+            u_range=(0.56, 0.94),
+            v_range=(0.06, 0.44),
+            taper_top=0.42,
+        )
+        mb.add_beveled_plate(
+            (kn[0] + side * 0.084, kn[1] - 0.010, kn[2] + 0.006),
+            (0.024, 0.044, 0.056),
+            bone0=kn_b,
+            bone1=hip_b,
+            w0=0.82,
+            u_range=(0.56, 0.94),
+            v_range=(0.06, 0.44),
+            taper_top=0.58,
+        )
+
+        # Heavier anatomical shin greave + prominent anterior shin ridge plate
         mb.add_limb_capsule(
             kn,
             an,
-            0.074,
-            0.058,
+            0.084,
+            0.066,
             bone0=kn_b,
             bone1=an_b,
-            segments=12,
-            rings=5,
+            segments=16,
+            rings=6,
             u_range=(0.05, 0.48),
             v_range=(0.06, 0.72),
         )
-        # Sleek tapered armored sabaton (ankle -> toe)
-        toe = (ft[0], ft[1] - 0.055, max(0.026, ft[2] + 0.026))
-        heel = (an[0], an[1] + 0.032, max(0.048, an[2] - 0.058))
+        mid_shin = _v_scale(_v_add(kn, an), 0.5)
+        mb.add_beveled_plate(
+            (mid_shin[0], mid_shin[1] - 0.076, mid_shin[2]),
+            (0.044, 0.024, 0.145),
+            bone0=kn_b,
+            bone1=an_b,
+            w0=0.52,
+            u_range=(0.06, 0.48),
+            v_range=(0.08, 0.68),
+            taper_top=1.08,
+        )
+
+        # Heavy articulated armored sabaton (ankle -> toe) + beveled armored toe cap
+        toe = (ft[0], ft[1] - 0.064, max(0.026, ft[2] + 0.028))
+        heel = (an[0], an[1] + 0.036, max(0.048, an[2] - 0.060))
         mb.add_limb_capsule(
             heel,
             toe,
-            0.058,
-            0.034,
+            0.066,
+            0.040,
             bone0=an_b,
             bone1=ft_b,
-            segments=10,
-            rings=4,
+            segments=14,
+            rings=5,
             u_range=(0.56, 0.94),
             v_range=(0.52, 0.95),
+        )
+        mb.add_beveled_plate(
+            (toe[0], toe[1] + 0.028, toe[2] + 0.018),
+            (0.046, 0.056, 0.028),
+            bone0=ft_b,
+            bone1=an_b,
+            w0=0.80,
+            u_range=(0.56, 0.94),
+            v_range=(0.52, 0.95),
+            taper_top=0.62,
         )
     return mb
 
 
 def _build_warrior_greatsword() -> MeshBuilder:
-    """Original Forged Warlord Greatsword static weapon (.msa) along weapon +Z axis."""
+    """Original Sculpted Rune-Etched Warlord Greatsword (.msa) with glowing fuller channel."""
     mb = MeshBuilder()
 
-    # 1. Ruby-set octagonal pommel (z = -0.32 .. -0.22)
+    # 1. Ornate faceted ruby-set pommel with gilded collar (z = -0.34 .. -0.21)
     mb.add_loft(
         [
-            ((0.0, 0.0, -0.32), 0.025, 0.025, 0.0, 0, 0, 1.0),
-            ((0.0, 0.0, -0.27), 0.058, 0.050, 0.0, 0, 0, 1.0),
-            ((0.0, 0.0, -0.22), 0.032, 0.030, 0.0, 0, 0, 1.0),
+            ((0.0, 0.0, -0.34), 0.022, 0.022, 0.0, 0, 0, 1.0),
+            ((0.0, 0.0, -0.30), 0.056, 0.048, 0.0, 0, 0, 1.0),
+            ((0.0, 0.0, -0.26), 0.064, 0.054, 0.0, 0, 0, 1.0),
+            ((0.0, 0.0, -0.22), 0.036, 0.032, 0.0, 0, 0, 1.0),
         ],
-        segments=8,
+        segments=12,
         u_range=(0.60, 0.95),
-        v_range=(0.05, 0.25),
+        v_range=(0.04, 0.25),
     )
 
-    # 2. Ribbed two-handed grip (z = -0.22 .. +0.08)
+    # 2. Ribbed crimson-wrapped two-handed grip with gold ferrule bands (z = -0.22 .. +0.08)
     mb.add_loft(
         [
-            ((0.0, 0.0, -0.22), 0.030, 0.026, 0.0, 0, 0, 1.0),
-            ((0.0, 0.0, -0.07), 0.034, 0.028, 0.0, 0, 0, 1.0),
-            ((0.0, 0.0, 0.08), 0.038, 0.032, 0.0, 0, 0, 1.0),
+            ((0.0, 0.0, -0.22), 0.032, 0.028, 0.0, 0, 0, 1.0),
+            ((0.0, 0.0, -0.15), 0.035, 0.030, 0.0, 0, 0, 1.0),
+            ((0.0, 0.0, -0.07), 0.038, 0.032, 0.0, 0, 0, 1.0),
+            ((0.0, 0.0, +0.01), 0.036, 0.031, 0.0, 0, 0, 1.0),
+            ((0.0, 0.0, +0.08), 0.042, 0.036, 0.0, 0, 0, 1.0),
         ],
-        segments=8,
+        segments=12,
         u_range=(0.60, 0.95),
-        v_range=(0.25, 0.55),
+        v_range=(0.26, 0.54),
     )
 
-    # 3. Swept gilded dragon-wing crossguard (z = 0.08 .. 0.20, x = -0.34 .. +0.34)
-    mb.add_box(
+    # 3. Sculpted gilded dragon-wing crossguard + central jewel medallion + ricasso parry hooks
+    mb.add_beveled_plate(
         (0.0, 0.0, 0.13),
-        (0.11, 0.052, 0.052),
+        (0.125, 0.058, 0.058),
         u_range=(0.56, 0.96),
-        v_range=(0.55, 0.85),
-        taper_top=0.90,
+        v_range=(0.56, 0.86),
+        taper_top=0.92,
     )
+    # Central glowing ruby crossguard medallion on both faces
+    for y_dir in (-1.0, +1.0):
+        mb.add_beveled_plate(
+            (0.0, y_dir * 0.058, 0.135),
+            (0.044, 0.016, 0.044),
+            u_range=(0.68, 0.86),
+            v_range=(0.06, 0.22),
+            taper_top=0.72,
+        )
     for side in (-1.0, +1.0):
-        mb.add_box(
-            (side * 0.21, 0.0, 0.16),
-            (0.13, 0.036, 0.034),
+        # Primary swept dragon-wing quillon
+        mb.add_beveled_plate(
+            (side * 0.225, 0.0, 0.165),
+            (0.145, 0.040, 0.038),
             u_range=(0.56, 0.96),
-            v_range=(0.55, 0.92),
-            taper_top=0.55,
+            v_range=(0.56, 0.94),
+            taper_top=0.52,
         )
         # Forward-swept wing fang
-        mb.add_box(
-            (side * 0.31, 0.0, 0.22),
-            (0.045, 0.024, 0.055),
+        mb.add_beveled_plate(
+            (side * 0.335, 0.0, 0.235),
+            (0.048, 0.026, 0.064),
             u_range=(0.60, 0.96),
-            v_range=(0.65, 0.95),
-            taper_top=0.25,
+            v_range=(0.64, 0.96),
+            taper_top=0.22,
+        )
+        # Zweihander ricasso parrying lug hooks at z = 0.42
+        mb.add_beveled_plate(
+            (side * 0.182, 0.0, 0.435),
+            (0.052, 0.022, 0.046),
+            u_range=(0.56, 0.96),
+            v_range=(0.56, 0.94),
+            taper_top=0.24,
         )
 
-    # 4. Broad faceted obsidian greatsword blade with fuller ridge & honed silver bevels
-    #    z = 0.18 .. 1.62
+    # 4. Sculpted 8-facet gothic greatsword blade with razor bevels & recessed glowing rune fuller!
+    #    z = 0.18 .. 1.64 (preserves exact 1.64 weapon length)
     blade_profile = [
-        # (z, half_width_x, half_thick_y, v_uv)
-        (0.18, 0.135, 0.040, 0.05),
-        (0.42, 0.155, 0.038, 0.24),  # flared ricasso war-wings
-        (0.55, 0.125, 0.034, 0.34),
-        (0.95, 0.145, 0.032, 0.62),  # broad heavy belly
-        (1.32, 0.115, 0.026, 0.84),
-        (1.50, 0.055, 0.016, 0.93),
-        (1.64, 0.004, 0.004, 0.98),  # razor point
+        # (z, half_width_x, half_thick_y, fuller_half_w, fuller_depth_ratio, v_uv)
+        (0.18, 0.142, 0.044, 0.036, 0.72, 0.05),
+        (0.32, 0.148, 0.042, 0.038, 0.64, 0.15),
+        (0.42, 0.168, 0.040, 0.040, 0.62, 0.23),  # flared ricasso war-wings
+        (0.56, 0.132, 0.036, 0.036, 0.60, 0.34),
+        (0.76, 0.142, 0.035, 0.036, 0.60, 0.48),
+        (0.98, 0.152, 0.034, 0.034, 0.62, 0.64),  # broad heavy cleaver belly
+        (1.18, 0.136, 0.030, 0.028, 0.68, 0.77),
+        (1.36, 0.106, 0.024, 0.018, 0.80, 0.87),
+        (1.52, 0.052, 0.015, 0.008, 0.92, 0.94),
+        (1.64, 0.004, 0.004, 0.001, 1.00, 0.98),  # razor point
     ]
-    # 4-corner diamond cross-section: (+X edge, +Y ridge, -X edge, -Y ridge)
+    # 8-vertex cross-section per ring (+X razor edge, +X/+Y shoulder, fuller center +Y, -X/+Y shoulder,
+    # -X razor edge, -X/-Y shoulder, fuller center -Y, +X/-Y shoulder) + seam repeat
     ring_starts: list[int] = []
-    for z, hw, ht, tv in blade_profile:
+    for z, hw, ht, fw, fdr, tv in blade_profile:
         ring_starts.append(len(mb.positions))
-        # Repeat seam vertex for clean UV wrap across blade width
+        ft = ht * fdr
         pts = (
             ((+hw, 0.0, z), (1.0, 0.0, 0.0), (0.04, tv)),
-            ((0.0, +ht, z), (0.0, 1.0, 0.0), (0.27, tv)),
+            ((+fw, +ht, z), (0.28, 0.96, 0.0), (0.18, tv)),
+            ((0.0, +ft, z), (0.0, 1.0, 0.0), (0.27, tv)),
+            ((-fw, +ht, z), (-0.28, 0.96, 0.0), (0.36, tv)),
             ((-hw, 0.0, z), (-1.0, 0.0, 0.0), (0.50, tv)),
-            ((0.0, -ht, z), (0.0, -1.0, 0.0), (0.27, tv)),
+            ((-fw, -ht, z), (-0.28, -0.96, 0.0), (0.36, tv)),
+            ((0.0, -ft, z), (0.0, -1.0, 0.0), (0.27, tv)),
+            ((+fw, -ht, z), (0.28, -0.96, 0.0), (0.18, tv)),
             ((+hw, 0.0, z), (1.0, 0.0, 0.0), (0.04, tv)),
         )
         for pos, nrm, uv in pts:
@@ -936,7 +1252,7 @@ def _build_warrior_greatsword() -> MeshBuilder:
     for ri in range(len(blade_profile) - 1):
         r0 = ring_starts[ri]
         r1 = ring_starts[ri + 1]
-        for si in range(4):
+        for si in range(8):
             mb.add_quad(r0 + si, r0 + si + 1, r1 + si + 1, r1 + si)
 
     return mb
@@ -982,150 +1298,227 @@ def _encode_wyt(width: int, height: int, pixel_fn) -> bytes:
 
 def _metal_grain(u: float, v: float) -> float:
     return (
-        math.sin(u * 47.0 + v * 13.0) * 0.5
-        + math.cos(v * 61.0 - u * 19.0) * 0.5
+        math.sin(u * 47.0 + v * 13.0) * 0.45
+        + math.cos(v * 61.0 - u * 19.0) * 0.35
+        + math.sin((u * 93.0 + v * 71.0)) * 0.20
     )
 
 
+def _gold_filigree_shade(u: float, v: float, grain: float) -> tuple[float, float, float, float]:
+    scroll = 0.5 + 0.5 * math.sin(u * 68.0) * math.cos(v * 52.0)
+    hi = 26.0 * scroll + grain * 0.5
+    return (212.0 + hi, 162.0 + hi * 0.82, 58.0 + hi * 0.32, 255.0)
+
+
 def _tex_face(u: float, v: float, _x: int, _y: int) -> tuple[float, float, float, float]:
-    # Bottom band (v < 0.24): dark steel gorget with gold rim
+    # Bottom band (v < 0.24): forged obsidian steel gorget with ornate gold filigree rim
     if v < 0.24:
-        rim = abs(v - 0.22) < 0.025
-        if rim:
-            return (218.0, 172.0, 74.0, 255.0)
-        g = _metal_grain(u, v) * 10.0
-        return (54.0 + g, 52.0 + g, 60.0 + g, 255.0)
-    # Warm battle-hardened skin with sculpted brow shadow & crimson warpaint
-    shade = 0.85 + 0.15 * math.sin(u * math.pi)
-    r, g, b = 198.0 * shade, 148.0 * shade, 118.0 * shade
+        g = _metal_grain(u, v) * 9.0
+        if abs(v - 0.22) < 0.024 or abs(v - 0.06) < 0.016:
+            return _gold_filigree_shade(u, v, g)
+        rivet = math.hypot(((u * 14.0) % 1.0) - 0.5, (v - 0.14) * 14.0)
+        if rivet < 0.22:
+            return (226.0, 180.0, 78.0, 255.0)
+        return (48.0 + g, 48.0 + g, 58.0 + g, 255.0)
+    # Battle-hardened skin with brow contour, scar/warpaint, and fierce glowing eyes
+    shade = 0.84 + 0.16 * math.sin(u * math.pi)
+    brow_ao = 0.86 if 0.62 < v < 0.68 else 1.0
+    r, g, b = 198.0 * shade * brow_ao, 146.0 * shade * brow_ao, 114.0 * shade * brow_ao
     # Crimson warpaint band across cheekbones
-    if 0.46 < v < 0.56 and abs(u - 0.5) < 0.28:
-        r, g, b = 175.0, 28.0, 28.0
-    # Glowing fierce amber eyes
-    if 0.57 < v < 0.64 and (0.07 < abs(u - 0.5) < 0.17):
-        r, g, b = 255.0, 192.0, 64.0
-    # Dark hair / iron brow band at top
+    if 0.45 < v < 0.55 and abs(u - 0.5) < 0.29:
+        r, g, b = 178.0, 26.0, 28.0
+    # Fierce glowing amber-gold eyes with dark kohl rim
+    if 0.56 < v < 0.64 and (0.06 < abs(u - 0.5) < 0.18):
+        if 0.58 < v < 0.62 and (0.08 < abs(u - 0.5) < 0.16):
+            r, g, b = 255.0, 206.0, 72.0
+        else:
+            r, g, b = 34.0, 24.0, 26.0
+    # Dark hair / iron crown padding at top
     if v > 0.78:
-        r, g, b = 42.0, 36.0, 44.0
+        strand = 8.0 * math.sin(u * 90.0)
+        r, g, b = 38.0 + strand, 32.0 + strand, 42.0 + strand
     return (r, g, b, 255.0)
 
 
 def _tex_helm(u: float, v: float, _x: int, _y: int) -> tuple[float, float, float, float]:
     grain = _metal_grain(u, v) * 6.0
     if u < 0.53:
-        # Smooth dark forged obsidian greathelm with crisp bronze-gold trim bands & ember visor
-        if abs(v - 0.10) < 0.032 or abs(v - 0.86) < 0.028:
-            return (196.0 + grain * 0.4, 150.0 + grain * 0.4, 62.0, 255.0)
-        # Glowing crimson T-visor eye slit
-        if 0.38 < v < 0.46 and 0.14 < u < 0.38:
-            glow = 1.0 - abs(v - 0.42) / 0.04
-            return (255.0, 62.0 + 120.0 * glow, 22.0, 255.0)
-        # Smooth directional forged dark gunmetal (no stripes!)
-        vert_grad = 18.0 * v
-        return (36.0 + vert_grad + grain, 38.0 + vert_grad + grain, 48.0 + vert_grad + grain, 255.0)
-    # Right half: antique gold brow crown, rich crimson plume, and bone-obsidian horns
+        # Left half: forged obsidian battle helm with gold filigree trim & glowing ember eye-slit visor
+        if abs(v - 0.09) < 0.030 or abs(v - 0.86) < 0.026 or abs(v - 0.54) < 0.016:
+            return _gold_filigree_shade(u, v, grain)
+        # Intense molten crimson-amber eye-slit glow with soft bloom halo
+        if 0.36 < v < 0.48 and 0.12 < u < 0.40:
+            dy = abs(v - 0.42) / 0.06
+            dx = max(0.0, (abs(u - 0.26) - 0.09) / 0.05)
+            glow = max(0.0, 1.0 - math.hypot(dy, dx))
+            if glow > 0.05:
+                hot = glow * glow
+                return (
+                    70.0 + 185.0 * glow,
+                    28.0 + 195.0 * hot,
+                    18.0 + 96.0 * (hot * glow),
+                    255.0,
+                )
+        # Hammered dark obsidian gunmetal with vertical specular sheen & gothic rivets
+        rivet_u = ((u * 18.0) % 1.0) - 0.5
+        if abs(v - 0.16) < 0.022 and abs(rivet_u) < 0.18:
+            return (218.0, 172.0, 68.0, 255.0)
+        vert_grad = 22.0 * v + 10.0 * math.sin(u * math.pi * 2.0)
+        return (34.0 + vert_grad + grain, 36.0 + vert_grad + grain, 48.0 + vert_grad + grain, 255.0)
+    # Right half: antique filigree gold crown/diadem, ribbed crimson plume, & striated obsidian-gold dragon horns
     if v < 0.28:
-        return (206.0 + grain, 158.0 + grain, 60.0, 255.0)
+        return _gold_filigree_shade(u, v, grain)
     if v < 0.54:
-        plume = 16.0 * math.sin(v * 28.0)
-        return (176.0 + plume, 22.0, 28.0, 255.0)
+        plume = 22.0 * math.sin(v * 48.0 + u * 16.0) + 12.0 * math.cos(u * 40.0)
+        return (182.0 + plume, 20.0 + max(0.0, plume * 0.25), 26.0 + max(0.0, plume * 0.2), 255.0)
     t = (v - 0.54) / 0.46
-    r = 52.0 + 186.0 * t + grain * 0.4
-    g = 46.0 + 162.0 * t + grain * 0.4
-    b = 48.0 + 112.0 * t
+    ridge = 14.0 * math.sin(t * 36.0)
+    r = 46.0 + 196.0 * t + ridge * 0.5 + grain * 0.4
+    g = 40.0 + 166.0 * t + ridge * 0.4 + grain * 0.4
+    b = 44.0 + 104.0 * t + ridge * 0.2
     return (r, g, b, 255.0)
 
 
 def _tex_armor(u: float, v: float, _x: int, _y: int) -> tuple[float, float, float, float]:
     grain = _metal_grain(u, v) * 6.0
     if u < 0.53:
-        # Smooth obsidian plate cuirass with subtle horizontal articulated lames & fine gold trim
-        is_gold_trim = abs(v - 0.08) < 0.024 or abs(v - 0.90) < 0.024
+        # Left half: sculpted gothic obsidian plate cuirass with filigree trim, rivets & articulated lames
+        is_gold_trim = (
+            abs(v - 0.07) < 0.024
+            or abs(v - 0.91) < 0.024
+            or abs(v - 0.49) < 0.015
+        )
         if is_gold_trim:
-            return (202.0 + grain * 0.4, 154.0 + grain * 0.4, 60.0, 255.0)
-        # Subtle hammered-plate horizontal bevels
-        lame = abs(((v * 6.0) % 1.0) - 0.5)
-        bevel = 14.0 if lame > 0.45 else 0.0
-        grad = 20.0 * v
-        return (36.0 + grad - bevel + grain, 36.0 + grad - bevel + grain, 48.0 + grad - bevel + grain, 255.0)
-    # Right half: crimson-and-gold chest emblem, pauldrons, & war tabard
-    border = u < 0.565 or u > 0.935 or v < 0.075 or v > 0.925 or abs(v - 0.48) < 0.024
+            return _gold_filigree_shade(u, v, grain)
+        # Gothic vertical filigree rib & pectoral seam highlights
+        if abs(u - 0.265) < 0.014 and 0.14 < v < 0.86:
+            return _gold_filigree_shade(u, v, grain)
+        # Articulated horizontal gothic lames with crisp bevel AO + highlight
+        lame_phase = (v * 7.0) % 1.0
+        bevel = 18.0 if lame_phase > 0.88 else (-12.0 if lame_phase < 0.10 else 0.0)
+        rivet_u = ((u * 20.0) % 1.0) - 0.5
+        if 0.14 < lame_phase < 0.24 and abs(rivet_u) < 0.16:
+            return (210.0, 164.0, 62.0, 255.0)
+        grad = 22.0 * v + 8.0 * math.sin(u * math.pi * 2.0)
+        return (34.0 + grad + bevel + grain, 36.0 + grad + bevel + grain, 48.0 + grad + bevel + grain, 255.0)
+    # Right half: gold-filigree chest emblem, layered pauldrons, & royal crimson mantle/tabard
+    border = (
+        u < 0.565
+        or u > 0.935
+        or v < 0.075
+        or v > 0.925
+        or abs(v - 0.48) < 0.024
+    )
     if border:
-        return (212.0 + grain * 0.4, 162.0 + grain * 0.4, 62.0, 255.0)
-    chevron = abs((v - 0.25) - abs(u - 0.75) * 0.85) < 0.028
-    if chevron:
-        return (226.0, 178.0, 72.0, 255.0)
-    # Deep royal crimson war-enamel with subtle gradient
-    grad = 22.0 * (1.0 - abs(u - 0.75) * 2.0)
-    return (142.0 + grad + grain, 20.0 + grad * 0.15, 26.0 + grad * 0.15, 255.0)
+        return _gold_filigree_shade(u, v, grain)
+    # Ornate dual-chevron gothic filigree crest + diamond core
+    chevron1 = abs((v - 0.24) - abs(u - 0.75) * 0.88) < 0.024
+    chevron2 = abs((v - 0.34) - abs(u - 0.75) * 0.88) < 0.016
+    diamond = abs(u - 0.75) + abs(v - 0.70) < 0.095 and abs(u - 0.75) + abs(v - 0.70) > 0.060
+    if chevron1 or chevron2 or diamond:
+        return _gold_filigree_shade(u, v, grain)
+    # Deep royal crimson mantle weave with subtle satin sheen
+    weave = 6.0 * math.sin(u * 120.0) * math.cos(v * 120.0)
+    grad = 26.0 * (1.0 - abs(u - 0.75) * 2.0)
+    return (148.0 + grad + weave + grain, 18.0 + grad * 0.15, 24.0 + grad * 0.18, 255.0)
 
 
 def _tex_greaves(u: float, v: float, _x: int, _y: int) -> tuple[float, float, float, float]:
     grain = _metal_grain(u, v) * 6.0
     if u < 0.52:
-        # Smooth dark gunmetal steel greaves/vambraces (no vertical stripes!) with gold ankle/knee trim
-        if abs(v - 0.10) < 0.028 or abs(v - 0.66) < 0.028:
-            return (204.0, 156.0, 60.0, 255.0)
-        grad = 22.0 * v
-        return (38.0 + grad + grain, 38.0 + grad + grain, 50.0 + grad + grain, 255.0)
-    # Knee poleyn / sabaton / gauntlet steel with subtle crimson & burnished gold accent
+        # Forged dark steel greaves/vambraces with embossed filigree gold bands & vertical ridge sheen
+        if abs(v - 0.09) < 0.026 or abs(v - 0.66) < 0.026 or abs(v - 0.38) < 0.014:
+            return _gold_filigree_shade(u, v, grain)
+        ridge = 22.0 * max(0.0, 1.0 - abs(u - 0.26) * 7.5)
+        grad = 20.0 * v
+        return (36.0 + grad + ridge + grain, 38.0 + grad + ridge + grain, 52.0 + grad + ridge + grain, 255.0)
+    # Knee poleyn / gauntlet / sabaton with gold sunburst boss & crimson enamel band
     dist = math.hypot((u - 0.74) * 2.2, (v - 0.26) * 2.2)
-    if dist < 0.20:
-        return (216.0, 168.0, 64.0, 255.0)
+    if dist < 0.22:
+        if dist < 0.10:
+            return (242.0, 198.0, 86.0, 255.0)
+        return _gold_filigree_shade(u, v, grain)
     if abs(v - 0.50) < 0.032:
-        return (156.0, 24.0, 28.0, 255.0)
-    grad = 16.0 * (1.0 - v)
-    return (46.0 + grad + grain, 42.0 + grad + grain, 52.0 + grad + grain, 255.0)
+        return (164.0, 22.0, 26.0, 255.0)
+    if abs(v - 0.54) < 0.014 or abs(v - 0.46) < 0.014:
+        return _gold_filigree_shade(u, v, grain)
+    grad = 18.0 * (1.0 - v)
+    return (44.0 + grad + grain, 42.0 + grad + grain, 54.0 + grad + grain, 255.0)
 
 
 def _tex_blade(u: float, v: float, _x: int, _y: int) -> tuple[float, float, float, float]:
-    grain = _metal_grain(u, v) * 10.0
+    grain = _metal_grain(u, v) * 9.0
     if u < 0.54:
-        # Broad obsidian blade: bright honed silver bevel edges + molten crimson-gold fuller core!
+        # Sculpted obsidian greatsword blade:
+        # razor-honed mirror-silver bevels, Damascus dark steel flats, & glowing runic fuller channel
         edge_dist = min(abs(u - 0.04), abs(u - 0.50))
         core_dist = abs(u - 0.27)
-        if edge_dist < 0.055:
-            # Razor-honed silver steel bevel
-            return (218.0 + grain, 224.0 + grain, 236.0 + grain, 255.0)
-        if core_dist < 0.055 and 0.10 < v < 0.86:
-            # Molten crimson-gold runic fuller pulsing along blade length
-            rune = 0.5 + 0.5 * math.sin(v * 52.0)
-            return (255.0, 88.0 + 130.0 * rune, 26.0 + 36.0 * rune, 255.0)
-        # Forged obsidian blade body
-        return (48.0 + grain, 46.0 + grain, 60.0 + grain, 255.0)
-    # Right half: pommel, leather grip, and gilded dragon-wing crossguard
+        if edge_dist < 0.058:
+            sheen = 18.0 * (1.0 - edge_dist / 0.058) + 8.0 * math.sin(v * 64.0)
+            return (214.0 + sheen + grain * 0.5, 222.0 + sheen + grain * 0.5, 238.0 + sheen + grain * 0.5, 255.0)
+        if core_dist < 0.068 and 0.08 < v < 0.88:
+            # Incandescent crimson-gold rune-etched fuller channel
+            rune_band = 0.5 + 0.5 * math.sin(v * 72.0)
+            rune_glyph = 0.5 + 0.5 * math.cos(v * 144.0 + core_dist * 45.0)
+            center_hot = max(0.0, 1.0 - core_dist / 0.068)
+            glow = center_hot * (0.55 + 0.45 * rune_band * rune_glyph)
+            if core_dist > 0.052:
+                # Burnished gold fuller border inlay
+                return _gold_filigree_shade(u, v, grain)
+            return (
+                255.0,
+                76.0 + 174.0 * glow,
+                22.0 + 110.0 * (glow * glow),
+                255.0,
+            )
+        # Damascus-forged dark obsidian blade flats
+        damascus = 10.0 * math.sin(u * 78.0 + math.sin(v * 26.0) * 3.0)
+        return (44.0 + damascus + grain, 44.0 + damascus + grain, 58.0 + damascus + grain, 255.0)
+    # Right half: faceted ruby pommel, braided crimson leather grip, & ornate imperial gold crossguard
     if v < 0.26:
-        # Ruby-set gold pommel
-        return (215.0, 42.0, 42.0, 255.0) if abs(u - 0.77) < 0.08 else (228.0, 178.0, 64.0, 255.0)
+        if math.hypot((u - 0.77) * 2.4, (v - 0.14) * 4.0) < 0.22:
+            facet = 28.0 * (1.0 - abs(u - 0.77) * 8.0)
+            return (232.0 + facet, 32.0 + facet * 0.4, 38.0 + facet * 0.4, 255.0)
+        return _gold_filigree_shade(u, v, grain)
     if v < 0.55:
-        # Crimson-wrapped leather grip bands
-        wrap = 18.0 * math.sin((u + v) * 44.0)
-        return (108.0 + wrap, 24.0 + wrap * 0.2, 26.0 + wrap * 0.2, 255.0)
-    # Burnished imperial gold crossguard
-    return (236.0 + grain * 0.6, 186.0 + grain * 0.5, 68.0, 255.0)
+        # Cross-braided crimson leather grip with fine gold wire seams
+        braid = math.sin((u * 38.0) + (v * 52.0)) * math.sin((u * 38.0) - (v * 52.0))
+        if abs((v * 12.0) % 1.0 - 0.5) > 0.44:
+            return _gold_filigree_shade(u, v, grain)
+        return (112.0 + 24.0 * braid, 22.0 + 6.0 * braid, 26.0 + 6.0 * braid, 255.0)
+    # Burnished imperial gold filigree crossguard
+    return _gold_filigree_shade(u, v, grain)
 
 
 def _tex_slash_vfx(u: float, v: float, _x: int, _y: int) -> tuple[float, float, float, float]:
-    """Luminous crimson-gold crescent slash & transcendence aura VFX texture."""
-    # Ribbon profile along U (trail age 0..1) and V (blade edge 0..1)
+    """Multi-layer incandescent crimson-gold slash trail & transcendence cleave VFX texture."""
+    # U = trail head (1.0) to tail (0.0); V = blade inner (0.0) to outer razor arc (1.0)
     edge_profile = math.sin(v * math.pi)
-    core = pow(max(0.0, edge_profile), 1.4)
-    hot = pow(max(0.0, math.sin(v * math.pi)), 4.0)
-    fade = pow(max(0.0, u), 0.75)
-    spark = 0.85 + 0.15 * math.sin(u * 26.0 + v * 18.0)
+    outer_razor = math.exp(-((v - 0.78) / 0.11) ** 2)
+    mid_flame = pow(max(0.0, edge_profile), 1.35)
+    inner_crimson = math.exp(-((v - 0.36) / 0.22) ** 2)
 
-    r = 255.0 * fade * spark
-    g = (64.0 * core + 178.0 * hot) * fade
-    b = (20.0 * core + 72.0 * hot) * fade
-    a = 255.0 * core * fade
-    return (r, g, b, a)
+    fade = pow(max(0.0, u), 0.72)
+    head_boost = math.exp(-((1.0 - u) / 0.28) ** 2)
+
+    # Turbulent energy streaks & crisp ember flecks trailing behind the swing
+    streak = 0.78 + 0.22 * math.sin(u * 34.0 - v * 22.0) * math.cos(v * 38.0 + u * 14.0)
+    ember_wave = math.sin(u * 96.0 + v * 64.0) * math.cos(u * 71.0 - v * 89.0)
+    ember = 1.0 if (ember_wave > 0.82 and u > 0.18 and 0.15 < v < 0.90) else 0.0
+
+    # Layer 1: deep crimson plasma wake + Layer 2: molten amber core + Layer 3: white-gold razor edge
+    r = (230.0 * inner_crimson + 255.0 * mid_flame + 255.0 * outer_razor + 255.0 * ember) * fade * streak
+    g = (28.0 * inner_crimson + 112.0 * mid_flame + 230.0 * outer_razor * (0.75 + 0.35 * head_boost) + 210.0 * ember) * fade
+    b = (16.0 * inner_crimson + 24.0 * mid_flame + 150.0 * outer_razor * (0.55 + 0.45 * head_boost) + 95.0 * ember) * fade
+    alpha = min(1.0, (0.65 * inner_crimson + 0.85 * mid_flame + 0.95 * outer_razor + 0.8 * ember) * fade)
+    return (r, g, b, 255.0 * alpha)
 
 
 def build_warrior_assets(
     *,
     repo_root: Path,
     output_dir: Path,
-    texture_size: int = 128,
+    texture_size: int = 256,
 ) -> dict[str, object]:
     """Build all Warrior .msh/.msa/.wyt assets and write manifest.json."""
     repo_root = repo_root.resolve()
@@ -1215,7 +1608,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         type=Path,
         default=Path("webclient/client-wasm/assets/wydm-warrior"),
     )
-    parser.add_argument("--texture-size", type=int, default=128)
+    parser.add_argument("--texture-size", type=int, default=256)
     args = parser.parse_args(argv)
     repo_root = args.repo_root.resolve()
     out_dir = (

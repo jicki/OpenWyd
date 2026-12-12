@@ -283,3 +283,116 @@ All code, protocol, UI, asset, security, and operational automation requirements
 | Security & DB Integrity | Concurrent replay, fuzzing, auth, PG SQL = 0 | **6/6 security vectors PASS, 8/8 PG checks = 0** | **APPROVED** |
 | Backup & Recovery | SHA-256 + isolated restore verify | **Backup `231.9 ms`, Verify `2,312.0 ms`, 6/6 tables OK** | **APPROVED** |
 | Multi-Platform Packaging Docs | Actionable Web/Electron/Capacitor checklist | `docs/release/multiplatform-packaging-checklist.md` verified against repo | **APPROVED** |
+
+---
+
+## 10. Post-Launch Enhancements (Item 0, Batch 2A & Batch 2B) & 300-Bot High-Concurrency Verification (2026-12-13)
+
+Following the Phase 08–12 sign-off, three targeted hardening & polish batches were implemented on `main` and verified live against the `-p openwyd` Docker Compose stack:
+
+### 10.1 Item 0 & Batch 2A Summary (`a8f139d`, `8d497ac`)
+
+- **WebGL1/WebGL2 Rendering & Touch HUD Hygiene (`a8f139d`)**: Fixed WebGL1 NPOT black-texture fallback, added resilient WebGL2 context retry + diagnostic no-WebGL banner in `startup_harness.html`, and auto-hid mobile touch HUD controls off-field (`sceneType !== 30000`).
+- **Immediate GM Ban Kick (`OpDBSavingQuit`), Transcendence Skill Books, & Dev Auth Proxy (`8d497ac`)**: Wired immediate online disconnect on GM ban via `OpDBSavingQuit` (`0x080A`), added Transcendence skill books `6130..6134` to `ItemList.csv`/`ItemList.bin` (server + client), and mounted `/api/auth/` -> `http://dbsrv:7515/v1/auth/` in `docker/nginx.conf`.
+
+### 10.2 Batch 2B — In-Page Account Auth Panel, HD Warrior 3D Upgrade, & `CPSock` Partial-Send Fix
+
+1. **Original In-Page Account Registration & Change-Password Panel (`webclient/wydm-ui/auth_panel.mjs`)**:
+   - Added zero-dependency `auth_panel.mjs` (EN / ZH / PT parity in `i18n.mjs`, mounted as `Account` / `账号` / `Conta` in `panel_host.mjs`) with Register (`POST /api/auth/register`) and Change Password (`POST /api/auth/change-password`) subtabs, client-side validation (`^[A-Za-z0-9_]{4,12}$`, 8–11 byte 7.69 password window, optional 6-digit secondary PIN), IME isolation, and live status handling (`201`/`200`/`400`/`401`/`409`/`429`).
+   - Live Playwright verification against `http://127.0.0.1:8080/?lang=zh` confirmed `POST /api/auth/register` -> `201 Created`, `POST /api/auth/change-password` -> `200 OK`, clean dock fit at both `1280x720` (`578x40 px`) and `915x412` (`515x37 px`), and zero console/network errors (visual check `/tmp/opencode/verify_auth_panel.png`).
+2. **High-Detail Procedural Warrior 3D Mesh & Texture Upgrade (`webclient/client-wasm/tools/build_warrior_assets.py`)**:
+   - Upgraded Warrior geometry from 2,596 -> **7,952 armor triangles** (3.06x) and greatsword from 204 -> **1,080 triangles** (5.29x) with 3-tier beveled shoulder pauldrons, sculpted gothic breastplate + crimson mantle collar, crowned/horned battle helm with glowing eye-slit visor, winged elbow couters/knee poleyns, heavier gauntlets/greaves, and 8-facet rune-etched greatsword with recessed glowing fuller channel.
+   - Upgraded all 6 `.wyt` textures (including multi-layer incandescent crimson-gold `wr01_slash_vfx.wyt`) to **256×256**, strictly preserving `bone_id <= 36`, `palette <= 10`, and `tier0_boot` Brotli budget (`36,670,672 B` = **34.97 MiB**, **10.03 MiB under the 45 MiB budget**).
+   - Live Playwright `warrior_visual_regression_smoke.mjs`, `phase10_ui_tiered_utf8_smoke.mjs`, and `e2e_phase08_protocol_smoke.mjs` all passed with `glErrorTotal == 0`, `invalidIndexedDraws == 0`, `consoleErrors == []`, and visual verification of `/tmp/opencode/phase10_task4_warrior_select.png` & `/tmp/opencode/phase10_task4_warrior_field.png`.
+3. **Production Concurrency Bug Caught & Fixed During 300-Bot Load Test (`Servidor/Source/Code/CPSock.cpp`)**:
+   - Initial 300-bot run exposed a latent legacy WYD 7.69 bug in `CPSock::RefreshSendBuffer()` and `CPSock::RefreshRecvBuffer()`: on any partial non-blocking `send()` (triggered when 200+ bots entered Armia simultaneously and triggered >32 KB `MSG_CreateMob` bursts), `RefreshSendBuffer()` performed an overlapping `memcpy` and computed `nSendPosition -= left` instead of `nSendPosition = left`, emitting stale trailing bytes into the encrypted stream (23/300 early disconnects, `p99 = 326.386 ms`).
+   - Replaced overlapping `memcpy` with `memmove`, fixed `nSendPosition = left` / `nRecvPosition = left`, reclaimed sent space in `AddMessage()`, and drained up to 4 non-blocking chunks in `SendMessageA()`. Re-running 300 bots eliminated **100%** of disconnects and dropped `p99` by **23.4x** (`326.386 ms -> 13.938 ms`).
+
+### 10.3 Live 300-Bot High-Concurrency Load Verification (`ws://127.0.0.1:8080/ws`)
+
+Command:
+```bash
+(cd server-go && go run ./cmd/loadgen \
+  --target ws://127.0.0.1:8080/ws \
+  --bots 300 --duration 60s --ramp-up 20s \
+  --max-p99-ms 250 --max-error-rate 0.005 \
+  --report-out /tmp/opencode/phase12_loadgen_300bots.json)
+```
+
+Verbatim JSON telemetry (`/tmp/opencode/phase12_loadgen_300bots.json`):
+```json
+{
+  "target": "ws://127.0.0.1:8080/ws",
+  "bots_requested": 300,
+  "duration_sec": 60,
+  "elapsed_sec": 60.005,
+  "bots_connected": 300,
+  "bots_logged_in": 300,
+  "bots_token_unlocked": 300,
+  "char_create_attempted": 300,
+  "chars_created": 300,
+  "warrior_bots_created": 60,
+  "bots_entered_world": 300,
+  "bots_disconnected_early": 0,
+  "moves_attempted": 5865,
+  "moves_succeeded": 5865,
+  "preset_switches_attempted": 5924,
+  "preset_switches_succeeded": 5924,
+  "stage_success_rates": {
+    "connect": 1,
+    "login": 1,
+    "char_create": 1,
+    "move": 1,
+    "preset_switch": 1
+  },
+  "total_requests": 29304,
+  "success_requests": 29304,
+  "error_count": 0,
+  "error_rate": 0,
+  "throughput_rps": 488.356,
+  "latency_ms": {
+    "count": 29304,
+    "min": 0.205,
+    "mean": 1.623,
+    "p50": 0.854,
+    "p95": 3.746,
+    "p99": 13.938,
+    "max": 121.911
+  },
+  "opcode_counts": {
+    "0x036C": 5865,
+    "0x4101": 5924,
+    "0x4105": 17762,
+    "0x4107": 5798,
+    "0x4108": 5744
+  },
+  "slo_gate": {
+    "passed": true,
+    "max_p99_ms": 250,
+    "max_error_rate": 0.005
+  }
+}
+```
+
+#### Container Resource Stability During 300-Bot Run (Before vs. After)
+
+| Container | Before Mem | After Mem | Delta | CPU (After) | RestartCount | Status |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `openwyd-tmsrv-1` | 199.7 MiB | 202.4 MiB | +2.7 MiB | 3.39% | 0 | running (healthy) |
+| `openwyd-dbsrv-1` | 164.1 MiB | 26.9 MiB | -137.2 MiB (GC) | 2.62% | 0 | running (healthy) |
+| `openwyd-wsproxy-1` | 21.79 MiB | 22.79 MiB | +1.00 MiB | 0.00% | 0 | running |
+| `openwyd-web-1` | 13.69 MiB | 13.70 MiB | +0.01 MiB | 0.00% | 0 | running (healthy) |
+| `openwyd-postgres-1` | 53.23 MiB | 53.70 MiB | +0.47 MiB | 0.02% | 0 | running (healthy) |
+
+End-to-end PostgreSQL persistence verified immediately after the 300-bot run (before cleanup):
+- `lgb_accounts`: **300**, `lgb_chars`: **300** (including **60 Warriors**, `class_id = 4`), `lgb_presets`: **900** (all 300 synthetic `DEMOLGB*` accounts cleaned up cleanly afterward).
+
+### 10.4 Fresh Automated Test Suite Totals (Post-Batch 2B)
+
+- C++17 ASan+UBSan (`ctest --test-dir build/linux-asan`): **63/63 PASS**
+- Go `-race` (`server-go/...`): **11/11 packages PASS**
+- Node.js (`desktop`, `mobile-ui`, `wydm-ui`, `mobile`): **26/26 PASS**
+- Python WASM Build/Tier/Warrior Tools (`webclient/client-wasm/tools`): **45/45 PASS**
+- Python Game Data Tables (`tools/data`): **7/7 PASS**
+- Python Docker Ops & PG Backup/Restore (`tools/deploy`): **33/33 PASS**
+- Python Live Security & Protocol Fuzz (`tools/security`): **6/6 PASS**

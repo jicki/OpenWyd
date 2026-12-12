@@ -4,6 +4,7 @@ import { createTransferPanel } from "./transfer_panel.mjs";
 import { createPresetEditor } from "./preset_editor.mjs";
 import { createSeasonPassPanel } from "./season_pass_panel.mjs";
 import { createArenaAutoHuntPanel } from "./arena_autohunt_panel.mjs";
+import { createAuthPanel } from "./auth_panel.mjs";
 
 const LOCALE_STORAGE_KEY = "openwyd.wydmLocale.v1";
 
@@ -87,6 +88,7 @@ export function mountWydMPanels({
   const getLocale = () => currentLocale;
 
   const panelList = [
+    createAuthPanel({ doc: rootDocument, getLocale }),
     createEnhancePanel({ doc: rootDocument, getModule, getLocale }),
     createTransferPanel({ doc: rootDocument, getModule, getLocale }),
     createPresetEditor({ doc: rootDocument, getModule, getLocale }),

@@ -186,11 +186,13 @@ class TestBuildWarriorAssets(unittest.TestCase):
                 self.assertEqual(parsed["face_influence"], 2)
                 pal_cnt = int(parsed["palette_count"])
                 self.assertGreater(pal_cnt, 0)
+                self.assertLessEqual(pal_cnt, 10)
                 self.assertLessEqual(pal_cnt, MAX_SKIN_PALETTE_SIZE)
                 for bone_id in parsed["bone_names"]:
                     self.assertGreaterEqual(bone_id, 0)
+                    self.assertLessEqual(bone_id, 36)
                     self.assertLessEqual(bone_id, MAX_HUMANOID_ANIMATED_BONE_ID)
-                self.assertGreater(int(parsed["vertex_count"]), 24)
+                self.assertGreater(int(parsed["vertex_count"]), 100)
                 self.assertEqual(int(parsed["index_count"]) % 3, 0)
                 for idx in parsed["indices"]:
                     self.assertLess(idx, int(parsed["vertex_count"]))
@@ -219,10 +221,18 @@ class TestBuildWarriorAssets(unittest.TestCase):
             self.assertEqual(sword["stride"], 32)
             self.assertEqual(sword["att_count"], 1)
             self.assertEqual(sword["tex_refs"], ["wr01_blade"])
-            self.assertGreater(len(sword["vertices"]), 30)
+            self.assertGreater(len(sword["vertices"]), 260)
             self.assertEqual(len(sword["indices"]) % 3, 0)
             for idx in sword["indices"]:
                 self.assertLess(idx, len(sword["vertices"]))
+
+            # Verify high-detail armor geometry upgrade across cuirass/helm/gauntlets/greaves
+            total_armor_tris = sum(
+                int(entry["triangle_count"])
+                for entry in manifest["assets"]
+                if entry["kind"] == "skinned_mesh"
+            )
+            self.assertGreaterEqual(total_armor_tris, 3800)
 
             # Validate all 6 .wyt textures
             expected_wyt = (
@@ -237,8 +247,8 @@ class TestBuildWarriorAssets(unittest.TestCase):
                 tex_path = out_dir / tex_name
                 self.assertTrue(tex_path.is_file(), f"missing {tex_name}")
                 tex = _parse_wyt(tex_path.read_bytes())
-                self.assertGreaterEqual(int(tex["width"]), 64)
-                self.assertGreaterEqual(int(tex["height"]), 64)
+                self.assertGreaterEqual(int(tex["width"]), 256)
+                self.assertGreaterEqual(int(tex["height"]), 256)
                 pixels = bytes(tex["pixels"])
                 # Must not be flat white or flat black
                 unique_rgb = {

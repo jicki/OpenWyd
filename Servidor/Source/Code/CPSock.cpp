@@ -539,6 +539,9 @@ BOOL CPSock::AddMessage(char *pMsg, int Size)
 	char temp[256];
 	HEADER *pSMsg = (HEADER *)pMsg;
 
+	if (nSentPosition > 0 && nSendPosition + Size >= SEND_BUFFER_SIZE)
+		RefreshSendBuffer();
+
 	if (nSendPosition + Size >= SEND_BUFFER_SIZE)
 	{
 		sprintf(temp, "err,add buffer full %d %d %d %d", nSendPosition, Size, pSMsg->Type, Sock);
@@ -618,24 +621,32 @@ void CPSock::RefreshRecvBuffer()
 {
 	int left = nRecvPosition - nProcPosition;
 	if (left <= 0)
+	{
+		nProcPosition = 0;
+		nRecvPosition = 0;
 		return;
+	}
 
-	memcpy(pRecvBuffer, pRecvBuffer + nProcPosition, left);
+	memmove(pRecvBuffer, pRecvBuffer + nProcPosition, left);
 
 	nProcPosition = 0;
-	nRecvPosition -= left;
+	nRecvPosition = left;
 }
 
 void CPSock::RefreshSendBuffer()
 {
 	int left = nSendPosition - nSentPosition;
 	if (left <= 0)
+	{
+		nSentPosition = 0;
+		nSendPosition = 0;
 		return;
+	}
 
-	memcpy(pSendBuffer, pSendBuffer + nSentPosition, left);
+	memmove(pSendBuffer, pSendBuffer + nSentPosition, left);
 
 	nSentPosition = 0;
-	nSendPosition -= left;
+	nSendPosition = left;
 }
 
 BOOL CPSock::SendMessageA()
@@ -679,10 +690,23 @@ BOOL CPSock::SendMessageA()
 		nSentPosition = 0;
 	}
 
-	for (int i = 0; i < 1; i++)
+	if (nSendPosition <= nSentPosition)
+	{
+		nSendPosition = 0;
+		nSentPosition = 0;
+		return TRUE;
+	}
+
+	for (int i = 0; i < 4; i++)
 	{
 		int err = 0;
 		int	Left = nSendPosition - nSentPosition;
+		if (Left <= 0)
+		{
+			nSendPosition = 0;
+			nSentPosition = 0;
+			return TRUE;
+		}
 #ifdef __linux__
 		const int sendFlags = MSG_NOSIGNAL;
 #else
@@ -690,14 +714,16 @@ BOOL CPSock::SendMessageA()
 #endif
 		int tSend = send(Sock, pSendBuffer + nSentPosition, Left, sendFlags);
 
-		if (tSend != SOCKET_ERROR)
+		if (tSend > 0)
 			nSentPosition = nSentPosition + tSend;	// Bytes transmitted
 		else
-			err = WSAGetLastError();
+		{
+			if (tSend == SOCKET_ERROR)
+				err = WSAGetLastError();
+			break;
+		}
 
-		if (nSentPosition < nSendPosition || tSend == SOCKET_ERROR)
-			continue;
-		else
+		if (nSentPosition >= nSendPosition)
 		{
 			nSendPosition = 0;
 			nSentPosition = 0;
