@@ -50,11 +50,11 @@
   - `deploy/scripts/pg_backup_restore.sh verify --archive <file>`（校验 SHA-256 并拉起临时验证库执行 `pg_restore` 与关键表行数核对）
   - `deploy/scripts/pg_backup_restore.sh restore --archive <file> --confirm`（生产恢复）。
 
-- [ ] **Step 1: 编写失败测试 `tools/deploy/test_pg_backup_restore.py`**
+- [x] **Step 1: 编写失败测试 `tools/deploy/test_pg_backup_restore.py`**
 
 覆盖：对运行中的 `openwyd-postgres-1` 执行真实 `backup` → `verify`（恢复至临时库并校验 `accounts`/`characters`/`season_progress` 表存在）→ 篡改归档 1 字节后再次 `verify` 必须返回非零退出码。
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run:
 ```bash
@@ -62,9 +62,9 @@ python3 -m unittest discover -s tools/deploy -p 'test_pg_backup_restore.py' -v
 ```
 Expected: FAIL。
 
-- [ ] **Step 3: 实现 `deploy/scripts/pg_backup_restore.sh` 与 `compose.backup.yaml`**
+- [x] **Step 3: 实现 `deploy/scripts/pg_backup_restore.sh` 与 `compose.backup.yaml`**
 
-- [ ] **Step 4: 在真实 `openwyd-postgres-1` 上运行完整备份恢复与篡改必败演练**
+- [x] **Step 4: 在真实 `openwyd-postgres-1` 上运行完整备份恢复与篡改必败演练**
 
 Run:
 ```bash
@@ -72,7 +72,7 @@ python3 -m unittest discover -s tools/deploy -p 'test_pg_backup_restore.py' -v
 ```
 Expected: 100% PASS。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add deploy/scripts/pg_backup_restore.sh compose.backup.yaml tools/deploy/test_pg_backup_restore.py
@@ -94,11 +94,11 @@ git commit -m "feat(ops): add PostgreSQL backup, SHA-256 verification, and resto
   - `GET /v1/admin/audit/items?character_id=<id>&limit=<n>`（查询 `item_audit_logs`）
   - `PUT /v1/admin/seasons/active`（切换活跃赛季配置）。
 
-- [ ] **Step 1: 编写失败测试 `server-go/internal/dbsrv/admin_http_test.go`**
+- [x] **Step 1: 编写失败测试 `server-go/internal/dbsrv/admin_http_test.go`**
 
 覆盖：未配 Token 返回 `403`、错误 Token 返回 `401`、正确 Token 成功封禁/解封/查审计/切赛季且所有写操作记录审计日志。
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run:
 ```bash
@@ -106,9 +106,9 @@ cd server-go && go test -race ./internal/dbsrv/... -run TestAdminHTTP -v
 ```
 Expected: FAIL。
 
-- [ ] **Step 3: 实现 `admin_http.go` 并在 `docker/nginx.prod.conf` 明确屏蔽 `/v1/admin`**
+- [x] **Step 3: 实现 `admin_http.go` 并在 `docker/nginx.prod.conf` 明确屏蔽 `/v1/admin`**
 
-- [ ] **Step 4: 运行 Go 全量 `-race` 测试确认通过**
+- [x] **Step 4: 运行 Go 全量 `-race` 测试确认通过**
 
 Run:
 ```bash
@@ -116,7 +116,7 @@ cd server-go && go test -race -count=1 ./...
 ```
 Expected: PASS。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add server-go/ docker/nginx.prod.conf
@@ -136,9 +136,9 @@ git commit -m "feat(admin): add token-protected internal GM ops and item audit A
   - `deploy/scripts/compose_ops.sh {up|status|health|graceful-restart|backup}`
   - 完整中文/英文正式开服步骤（`.env` 准备、TLS 证书挂载、首次启动、备份定时任务、故障恢复）。
 
-- [ ] **Step 1: 编写失败测试 `tools/deploy/test_compose_ops.py` 校验 `compose.prod.yaml` 日志轮转、资源限额与 `compose_ops.sh health` 输出**
+- [x] **Step 1: 编写失败测试 `tools/deploy/test_compose_ops.py` 校验 `compose.prod.yaml` 日志轮转、资源限额与 `compose_ops.sh health` 输出**
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run:
 ```bash
@@ -146,9 +146,9 @@ python3 -m unittest discover -s tools/deploy -p 'test_compose_ops.py' -v
 ```
 Expected: FAIL。
 
-- [ ] **Step 3: 实现 `compose_ops.sh`、补充 `compose.prod.yaml` 运维配置并更新 `docs/linux-docker.md`**
+- [x] **Step 3: 实现 `compose_ops.sh`、补充 `compose.prod.yaml` 运维配置并更新 `docs/linux-docker.md`**
 
-- [ ] **Step 4: 运行测试并实测 `compose_ops.sh health` 验证全部 5 个容器健康**
+- [x] **Step 4: 运行测试并实测 `compose_ops.sh health` 验证全部 5 个容器健康**
 
 Run:
 ```bash
@@ -157,9 +157,15 @@ bash deploy/scripts/compose_ops.sh health
 ```
 Expected: 全部 PASS。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add deploy/scripts/compose_ops.sh compose.prod.yaml docs/linux-docker.md tools/deploy/test_compose_ops.py
 git commit -m "docs(ops): add Docker Compose lifecycle scripts, log rotation, and production runbook"
 ```
+
+---
+
+## Completion Record (2026-12-12)
+- Branch: `feat/wydm-launch-08-12`, commits `8939670..897065b`
+- All 3 tasks implemented, independently reviewed, and verified (Python `tools/deploy/test_*.py` 33/33 PASS including live PG backup/verify/tamper drill & stubbed `graceful-restart`, Go `-race` 10/10 packages PASS with `0005_admin_audit_logs`, `bash deploy/scripts/compose_ops.sh health` 5/5 healthy on `-p openwyd`).
