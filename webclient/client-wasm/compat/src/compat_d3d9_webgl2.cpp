@@ -1970,6 +1970,7 @@ bool EnsureWasmContext() {
   attrs.antialias = EM_FALSE;
   attrs.premultipliedAlpha = EM_FALSE;
   attrs.preserveDrawingBuffer = EM_FALSE;
+  attrs.failIfMajorPerformanceCaveat = EM_FALSE;
   attrs.powerPreference = wyd_optimized_view_enabled() != 0
       ? EM_WEBGL_POWER_PREFERENCE_HIGH_PERFORMANCE
       : EM_WEBGL_POWER_PREFERENCE_DEFAULT;
@@ -1977,8 +1978,13 @@ bool EnsureWasmContext() {
   attrs.minorVersion = 0;
 
   EMSCRIPTEN_WEBGL_CONTEXT_HANDLE ctx = emscripten_webgl_create_context("#canvas", &attrs);
+  if (ctx <= 0 && attrs.powerPreference != EM_WEBGL_POWER_PREFERENCE_DEFAULT) {
+    attrs.powerPreference = EM_WEBGL_POWER_PREFERENCE_DEFAULT;
+    ctx = emscripten_webgl_create_context("#canvas", &attrs);
+  }
   bool webgl2 = (ctx > 0);
   if (ctx <= 0) {
+    attrs.powerPreference = EM_WEBGL_POWER_PREFERENCE_DEFAULT;
     attrs.majorVersion = 1;
     attrs.minorVersion = 0;
     ctx = emscripten_webgl_create_context("#canvas", &attrs);
@@ -4990,6 +4996,10 @@ extern "C" float wyd_d3d9_optimized_sharpen_strength() {
   return RequestedOptimizedWorldSharpness();
 }
 
+extern "C" unsigned int wyd_d3d9_has_context() {
+  return g_wasm_d3d9_state.ctx > 0 ? 1u : 0u;
+}
+
 extern "C" unsigned int wyd_d3d9_is_webgl2() {
   return g_wasm_d3d9_state.ctx > 0 && g_wasm_d3d9_state.webgl2 ? 1u : 0u;
 }
@@ -6715,6 +6725,7 @@ void ApplyTextureSamplerState(DWORD stage, DummyDirect3DTexture9* tex) {
   const DWORD mag_filter = g_ffp_state.sampler[stage][D3DSAMP_MAGFILTER];
   const DWORD mip_filter = g_ffp_state.sampler[stage][D3DSAMP_MIPFILTER];
   const bool mipmaps_available =
+      g_wasm_d3d9_state.webgl2 &&
       (tex->optimized_hd_valid
           ? tex->optimized_hd_mips.size()
           : tex->embedded_mips.size()) > 1u &&

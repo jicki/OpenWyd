@@ -2,6 +2,16 @@ import { createJoystickController } from "./joystick.mjs";
 import { createSkillWheelController } from "./skill_wheel.mjs";
 import { createWasmInputBridge } from "./wasm_input_bridge.mjs";
 
+export const FIELD_SCENE_TYPE = 30000;
+
+export function isFieldHudVisibleForScene(sceneType) {
+  // Keep HUD visible when sceneType is unknown/unavailable (e.g. unit tests without WASM).
+  if (sceneType === null || sceneType === undefined) return true;
+  const numeric = Number(sceneType);
+  if (!Number.isFinite(numeric)) return true;
+  return numeric === FIELD_SCENE_TYPE;
+}
+
 export function shouldMountMobileHud(win = globalThis.window) {
   if (!win) return false;
   const params = new URLSearchParams(win.location?.search || "");
@@ -23,6 +33,7 @@ function isolateControlEvents(el) {
 export function mountMobileHud({
   rootDocument = globalThis.document,
   getModule = () => globalThis.Module,
+  pollIntervalMs = 200,
 } = {}) {
   if (!rootDocument || rootDocument.getElementById("openwyd-mobile-hud")) {
     return null;
@@ -238,13 +249,49 @@ export function mountMobileHud({
   hud.appendChild(quickBar);
   rootDocument.body.appendChild(hud);
 
+  let lastFieldHudVisible = true;
+  function readCurrentSceneType() {
+    const mod = typeof getModule === "function" ? getModule() : null;
+    if (!mod || typeof mod._wyd_get_scene_type !== "function") return null;
+    const raw = Number(mod._wyd_get_scene_type());
+    return Number.isFinite(raw) ? raw : null;
+  }
+
+  function syncSceneVisibility(explicitSceneType = undefined) {
+    const sceneType =
+      explicitSceneType !== undefined ? explicitSceneType : readCurrentSceneType();
+    const visible = isFieldHudVisibleForScene(sceneType);
+    hud.classList.toggle("is-hidden-off-field", !visible);
+    hud.setAttribute("data-scene-visible", visible ? "1" : "0");
+    if (lastFieldHudVisible && !visible) {
+      const active = joystick.getState().activePointerId;
+      if (active !== null) joystick.handlePointerUp(active);
+      bridge.releaseAll();
+    }
+    lastFieldHudVisible = visible;
+    return visible;
+  }
+
   renderPresetButtons();
   renderSkillButtons();
+  syncSceneVisibility();
+
+  let scenePollTimer = null;
+  if (pollIntervalMs > 0 && typeof setInterval === "function") {
+    scenePollTimer = setInterval(() => {
+      syncSceneVisibility();
+    }, pollIntervalMs);
+    scenePollTimer?.unref?.();
+  }
 
   function unmount() {
     if (cooldownTimer !== null) {
       clearTimeout(cooldownTimer);
       cooldownTimer = null;
+    }
+    if (scenePollTimer !== null) {
+      clearInterval(scenePollTimer);
+      scenePollTimer = null;
     }
     globalThis.window?.removeEventListener("blur", onWindowBlur);
     bridge.releaseAll();
@@ -254,7 +301,7 @@ export function mountMobileHud({
     }
   }
 
-  const api = { hud, joystick, wheel, bridge, unmount };
+  const api = { hud, joystick, wheel, bridge, syncSceneVisibility, unmount };
   if (globalThis.window) globalThis.window.openwydMobileHud = api;
   return api;
 }

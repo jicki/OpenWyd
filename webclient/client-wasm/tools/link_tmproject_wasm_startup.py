@@ -1222,6 +1222,7 @@ def main() -> int:
         "_wyd_optimized_ui_scale_percent",
         "_wyd_optimized_ui_scale",
         "_wyd_optimized_world_scale",
+        "_wyd_d3d9_has_context",
         "_wyd_d3d9_is_webgl2",
         "_wyd_d3d9_optimized_world_samples",
         "_wyd_d3d9_set_optimized_sharpen_enabled",

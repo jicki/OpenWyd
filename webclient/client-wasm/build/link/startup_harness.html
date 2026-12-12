@@ -297,8 +297,35 @@
       font-size: 11px;
       text-shadow: 0 1px 1px #000;
     }
-    body.play.loading .loading-overlay {
+    body.play.loading .loading-overlay,
+    body.webgl-diagnostic .loading-overlay {
       display: flex;
+    }
+    .loading-overlay.is-diagnostic {
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at center, rgba(24, 18, 14, 0.96), rgba(7, 7, 7, 0.98));
+    }
+    .loading-overlay.is-diagnostic .loading-panel {
+      width: min(620px, calc(100% - 24px));
+      padding: 20px 22px 18px;
+      text-align: left;
+    }
+    .loading-overlay.is-diagnostic .loading-progress {
+      display: none;
+    }
+    .loading-overlay.is-diagnostic .loading-message {
+      margin-bottom: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffdf9a;
+    }
+    .loading-overlay.is-diagnostic .loading-detail {
+      margin-top: 0;
+      font-size: 12px;
+      line-height: 1.6;
+      white-space: pre-line;
+      color: #efe4ce;
     }
     .ok { color: #7CFC7C; }
     .err { color: #ff7070; }
@@ -630,7 +657,9 @@
       });
       return promise;
     };
+    let webglDiagnosticActive = false;
     const showFieldTierGate = () => {
+      if (webglDiagnosticActive) return;
       tieredState.fieldGateWaiting = true;
       if (loadingActionsEl) loadingActionsEl.classList.remove('is-visible');
       if (publicPlayMode && loadingOverlayEl) {
@@ -648,6 +677,7 @@
       updateTierStatusPill();
     };
     const showFieldTierGateError = (errorText) => {
+      if (webglDiagnosticActive) return;
       tieredState.fieldGateWaiting = true;
       if (loadingOverlayEl) {
         document.body.classList.add('loading');
@@ -658,6 +688,7 @@
       updateTierStatusPill();
     };
     const hideFieldTierGate = () => {
+      if (webglDiagnosticActive) return;
       if (loadingActionsEl) loadingActionsEl.classList.remove('is-visible');
       if (!tieredState.fieldGateWaiting) return;
       tieredState.fieldGateWaiting = false;
@@ -666,8 +697,69 @@
       }
       updateTierStatusPill();
     };
+    const showWebglDiagnosticOverlay = (reason = 'no-webgl') => {
+      webglDiagnosticActive = true;
+      if (typeof window.stopAutoTick === 'function' && autoTickRunning) {
+        window.stopAutoTick();
+      }
+      document.body.classList.add('loading', 'webgl-diagnostic');
+      if (loadingOverlayEl) {
+        loadingOverlayEl.classList.add('is-diagnostic');
+        loadingOverlayEl.setAttribute('data-webgl-diagnostic', reason);
+      }
+      if (reason === 'context-lost') {
+        if (loadingMessageEl) {
+          loadingMessageEl.textContent =
+            'WebGL 渲染上下文已丢失 · WebGL Context Lost · Contexto WebGL perdido';
+        }
+        if (loadingDetailEl) {
+          loadingDetailEl.textContent = [
+            '【中文】浏览器 GPU 进程或显卡驱动发生重置，导致画面中断。请点击下方按钮重新加载，或在 chrome://gpu 检查图形加速状态。',
+            '【EN】The browser GPU process or graphics driver reset interrupted rendering. Click Retry / Reload below, or check chrome://gpu.',
+            '【PT】O processo de GPU ou driver gráfico reiniciou e interrompeu a renderização. Clique em Recarregar abaixo ou verifique chrome://gpu.'
+          ].join('\n\n');
+        }
+      } else {
+        if (loadingMessageEl) {
+          loadingMessageEl.textContent =
+            '无法启动 3D 渲染（WebGL 已禁用或受阻） · WebGL Unavailable · WebGL indisponível';
+        }
+        if (loadingDetailEl) {
+          loadingDetailEl.textContent = [
+            '【中文】当前浏览器未能创建 WebGL 图形上下文，游戏无法渲染画面：\n1. 在 Chrome / Edge 地址栏打开 chrome://settings/system → 开启“使用图形加速功能”并重启浏览器。\n2. 打开 chrome://gpu 确认 WebGL / WebGL2 状态未显示为 Disabled。\n3. 如使用隐私/防指纹插件或远程桌面，请为本站允许 WebGL 后点击重试。',
+            '【EN】Your browser could not create a WebGL graphics context:\n1. Open chrome://settings/system → enable "Use graphics acceleration when available" and relaunch.\n2. Open chrome://gpu and verify WebGL / WebGL2 is not Disabled.\n3. Allow WebGL for this site in any privacy/anti-fingerprinting extensions, then click Retry.',
+            '【PT】O navegador não conseguiu criar um contexto gráfico WebGL:\n1. Abra chrome://settings/system → ative "Usar aceleração gráfica quando disponível" e reinicie.\n2. Verifique em chrome://gpu se WebGL / WebGL2 não está desativado.\n3. Permita WebGL para este site em extensões de privacidade e clique em Tentar novamente.'
+          ].join('\n\n');
+        }
+      }
+      if (loadingRetryBtn) {
+        loadingRetryBtn.textContent = '重试 · Retry · Tentar novamente';
+      }
+      if (loadingReloadBtn) {
+        loadingReloadBtn.textContent = '重新加载 · Reload · Recarregar';
+      }
+      if (loadingActionsEl) {
+        loadingActionsEl.classList.add('is-visible');
+      }
+    };
+    window.__wydShowWebglDiagnostic = showWebglDiagnosticOverlay;
+    if (canvasEl) {
+      canvasEl.addEventListener('webglcontextlost', (event) => {
+        event.preventDefault();
+        write('WebGL context lost on #canvas', 'err');
+        setStatus('webgl context lost');
+        showWebglDiagnosticOverlay('context-lost');
+      });
+      canvasEl.addEventListener('webglcontextrestored', () => {
+        write('WebGL context restored on #canvas — reload to resume rendering', 'ok');
+      });
+    }
     if (loadingRetryBtn) {
       loadingRetryBtn.addEventListener('click', () => {
+        if (webglDiagnosticActive) {
+          window.location.reload();
+          return;
+        }
         if (!tieredAssetMode || tieredState.tier1Ready) {
           hideFieldTierGate();
           return;
@@ -920,6 +1012,7 @@
     };
 
     const setLoadingDependencies = (left) => {
+      if (webglDiagnosticActive) return;
       loadingDependencyCount = Math.max(0, Number(left) || 0);
       loadingDependencyMaximum = Math.max(loadingDependencyMaximum, loadingDependencyCount);
 
@@ -956,6 +1049,7 @@
     };
 
     const setLoadingStatus = (message) => {
+      if (webglDiagnosticActive) return;
       if (!publicPlayMode || !loadingOverlayEl) return;
       const raw = String(message || '');
       const download = raw.match(/Downloading data\.\.\. \((\d+)\/(\d+)\)/);
@@ -1010,6 +1104,7 @@
     };
 
     const hideLoadingOverlay = () => {
+      if (webglDiagnosticActive) return;
       if (publicPlayMode) {
         setLoadingProgress(100);
         document.body.classList.remove('loading');
@@ -1240,8 +1335,18 @@
       };
     };
 
+    let lastMobileHudSceneType = null;
+    const syncMobileHudScene = (sceneType) => {
+      if (sceneType === lastMobileHudSceneType) return;
+      lastMobileHudSceneType = sceneType;
+      if (window.openwydMobileHud && typeof window.openwydMobileHud.syncSceneVisibility === 'function') {
+        window.openwydMobileHud.syncSceneVisibility(sceneType);
+      }
+    };
+
     const refreshStateInfo = () => {
       const info = readStateDebug();
+      syncMobileHudScene(info.sceneType);
       const field = info.gameState === 0 || info.fieldFixture
         ? ` fieldMode=${info.fieldMode} fixture=${info.fieldFixture} ground=${info.fieldGround} human=${info.fieldHuman} map=${info.fieldMapX},${info.fieldMapY} critical=${info.criticalType}`
         : '';
@@ -1604,6 +1709,9 @@
         if (advanceTime) advanceTickTime();
         const ret = Module._wyd_tick_client();
         syncTextInputFocus();
+        if (typeof Module._wyd_get_scene_type === 'function') {
+          syncMobileHudScene(Module._wyd_get_scene_type());
+        }
         if (!silent) write(`_wyd_tick_client returned: ${ret}`, ret >= 0 ? 'ok' : 'err');
         setStatus(`tick=${ret}`);
         if (!silent) refreshStateInfo();
@@ -2209,13 +2317,24 @@
           return;
         }
         const boot = window.bootClient();
+        const hasWebglContext =
+          typeof Module._wyd_d3d9_has_context === 'function'
+            ? Module._wyd_d3d9_has_context() === 1
+            : true;
+        if (!hasWebglContext) {
+          write('WebGL context creation failed (ctx == 0); displaying diagnostic overlay', 'err');
+          setStatus('webgl unavailable');
+          showWebglDiagnosticOverlay('no-webgl');
+          return;
+        }
         if (boot) {
           if (autoConfig.displayMode === 'optimized' &&
               typeof Module._wyd_d3d9_is_webgl2 === 'function' &&
               Module._wyd_d3d9_is_webgl2() !== 1) {
-            writeDisplayPreference(DISPLAY_MODE_STORAGE_KEY, 'legacy');
-            loadingMessageEl.textContent = 'WebGL2 não está disponível neste navegador.';
-            loadingDetailEl.textContent = 'Abrindo o modo legado compatível...';
+            loadingMessageEl.textContent =
+              'WebGL2 不可用，正在切换到兼容模式... · WebGL2 não está disponível neste navegador.';
+            loadingDetailEl.textContent =
+              'Switching to compatible Legacy mode... · Abrindo o modo legado compatível...';
             setTimeout(() => {
               const target = new URL(window.location.href);
               target.searchParams.set('displayMode', 'legacy');

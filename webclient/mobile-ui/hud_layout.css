@@ -10,6 +10,12 @@
   font-family: system-ui, -apple-system, sans-serif;
 }
 
+#openwyd-mobile-hud.is-hidden-off-field,
+body.loading #openwyd-mobile-hud,
+body.webgl-diagnostic #openwyd-mobile-hud {
+  display: none;
+}
+
 .owm-zone {
   position: absolute;
   pointer-events: auto;
