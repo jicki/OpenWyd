@@ -12265,6 +12265,12 @@ namespace
 			return false;
 		if (pMob[conn].CheckSpellState[CH_SPEEL_CANCELATION])
 			return false;
+		if (pUser[conn].PotionTime != 0)
+		{
+			const int isTime = static_cast<int>(GetTickCount() - pUser[conn].PotionTime);
+			if (isTime < PotionDelay)
+				return false;
+		}
 
 		for (int slot = 0; slot < MAX_CARRY - 4; ++slot)
 		{
@@ -12277,6 +12283,8 @@ namespace
 			const int gain = BASE_GetItemAbility(item, isHp ? EF_HP : EF_MP);
 			if (gain <= 0)
 				continue;
+
+			pUser[conn].PotionTime = GetTickCount();
 
 			const int amount = BASE_GetItemAmount(item);
 			if (isHp)
@@ -12379,10 +12387,16 @@ void WydM_TickAutoHunt(uint64_t nowMs)
 
 		const bool inSafeZone = (BASE_GetVillage(px, py) < 5) || ((GetAttribute(px, py) & 1) != 0);
 		bool isCrowdControlled = (pUser[conn].TradeMode != 0) || pMob[conn].CheckSpellState[CH_SPEEL_CANCELATION];
+		// Active hard CC / silence affects from EffectString.txt & skilldata.csv:
+		// 32 = CANCEL_SPEEL_INDEX (Potion.Block / Cancelamento),
+		// 40 = faint (Atordoado / Stun), 43 = AntiMagic (Silence),
+		// 44 = Cannotmove (Paralysis / Root), 45 = Freezing (Congelar).
 		for (int a = 0; !isCrowdControlled && a < MAX_AFFECT; ++a)
 		{
+			if (pMob[conn].Affect[a].Time <= 0)
+				continue;
 			const int affType = pMob[conn].Affect[a].Type;
-			if (affType == CANCEL_SPEEL_INDEX || affType == 7 || affType == 40)
+			if (affType == CANCEL_SPEEL_INDEX || affType == 40 || affType == 43 || affType == 44 || affType == 45)
 				isCrowdControlled = true;
 		}
 

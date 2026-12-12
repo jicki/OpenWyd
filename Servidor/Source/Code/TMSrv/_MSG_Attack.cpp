@@ -3,6 +3,7 @@
 #include "BossCamp.h"
 #include "TitleSystem.h"
 #include "IlegalCMD.h"
+#include "WydM/AutoHunt.h"
 #include "WydM/ClassSystem.h"
 
 void Exec_MSG_Attack(int a_iConn, char* pMsg)
@@ -54,6 +55,15 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 		SaveInfoDetect(a_iConn, temp);
 
 		return;
+	}
+
+	int64_t manualAttackNowMs = 0;
+	if (ClientTick != SKIPCHECKTICK)
+	{
+		manualAttackNowMs = wydm::AutoHuntNowMs();
+		auto& autoHunt = wydm::AutoHuntController::Default();
+		if (autoHunt.IsEnabled(a_iConn) && !autoHunt.CanManualAttack(a_iConn, manualAttackNowMs))
+			return;
 	}
 
 	if (ClientTick != SKIPCHECKTICK && pUser[a_iConn].LastAttackTick != SKIPCHECKTICK)
@@ -174,6 +184,9 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 			return;
 		}
 	}
+
+	if (ClientTick != SKIPCHECKTICK)
+		wydm::AutoHuntController::Default().RecordExternalAttack(a_iConn, manualAttackNowMs);
 
 	int Level = 0;
 	int Delay = 100;

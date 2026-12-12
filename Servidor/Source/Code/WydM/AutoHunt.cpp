@@ -1,8 +1,16 @@
 #include "WydM/AutoHunt.h"
 
 #include <algorithm>
+#include <chrono>
 
 namespace wydm {
+
+int64_t AutoHuntNowMs() {
+    return static_cast<int64_t>(
+        std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now().time_since_epoch())
+            .count());
+}
 
 AutoHuntConfig ClampAutoHuntConfig(const AutoHuntConfig& cfg) {
     AutoHuntConfig out{};
@@ -32,6 +40,7 @@ AutoHuntConfig AutoHuntController::Configure(int conn, const AutoHuntConfig& cfg
     auto& state = states_[conn];
     // Preserve attack/potion cooldown timestamps so re-configuring or toggling
     // cannot reset server-enforced rate limits.
+    state.configured = true;
     state.config = clamped;
     return clamped;
 }
@@ -51,7 +60,17 @@ bool AutoHuntController::HasConfig(int conn) const {
         return false;
     }
     std::lock_guard<std::mutex> lock(mutex_);
-    return states_.find(conn) != states_.end();
+    const auto it = states_.find(conn);
+    return it != states_.end() && it->second.configured;
+}
+
+bool AutoHuntController::IsEnabled(int conn) const {
+    if (conn <= 0) {
+        return false;
+    }
+    std::lock_guard<std::mutex> lock(mutex_);
+    const auto it = states_.find(conn);
+    return it != states_.end() && it->second.configured && it->second.config.enabled;
 }
 
 AutoHuntConfig AutoHuntController::GetConfig(int conn) const {
@@ -60,10 +79,59 @@ AutoHuntConfig AutoHuntController::GetConfig(int conn) const {
     }
     std::lock_guard<std::mutex> lock(mutex_);
     const auto it = states_.find(conn);
-    if (it == states_.end()) {
+    if (it == states_.end() || !it->second.configured) {
         return AutoHuntConfig{};
     }
     return it->second.config;
+}
+
+bool AutoHuntController::CanManualAttack(int conn, int64_t nowMs) const {
+    if (conn <= 0 || nowMs < 0) {
+        return true;
+    }
+    std::lock_guard<std::mutex> lock(mutex_);
+    const auto it = states_.find(conn);
+    if (it == states_.end() || !it->second.configured || !it->second.config.enabled) {
+        return true;
+    }
+    const ConnectionState& state = it->second;
+    if (!state.hasAttacked) {
+        return true;
+    }
+    const uint64_t now = static_cast<uint64_t>(nowMs);
+    const uint64_t effectiveIntervalMs =
+        static_cast<uint64_t>(std::max<uint16_t>(state.config.attackIntervalMs, kMinAutoHuntIntervalMs));
+    return now >= state.lastAttackMs && (now - state.lastAttackMs) >= effectiveIntervalMs;
+}
+
+void AutoHuntController::RecordExternalAttack(int conn, int64_t nowMs) {
+    if (conn <= 0 || nowMs < 0) {
+        return;
+    }
+    const uint64_t now = static_cast<uint64_t>(nowMs);
+    std::lock_guard<std::mutex> lock(mutex_);
+    auto& state = states_[conn];
+    if (!state.hasAttacked || now >= state.lastAttackMs) {
+        state.hasAttacked = true;
+        state.lastAttackMs = now;
+    }
+}
+
+void AutoHuntController::RecordExternalPotion(int conn, int64_t nowMs, bool isHp, bool isMp) {
+    if (conn <= 0 || nowMs < 0 || (!isHp && !isMp)) {
+        return;
+    }
+    const uint64_t now = static_cast<uint64_t>(nowMs);
+    std::lock_guard<std::mutex> lock(mutex_);
+    auto& state = states_[conn];
+    if (isHp && (!state.hasUsedHpPotion || now >= state.lastHpPotionMs)) {
+        state.hasUsedHpPotion = true;
+        state.lastHpPotionMs = now;
+    }
+    if (isMp && (!state.hasUsedMpPotion || now >= state.lastMpPotionMs)) {
+        state.hasUsedMpPotion = true;
+        state.lastMpPotionMs = now;
+    }
 }
 
 AutoHuntDecision AutoHuntController::Tick(int conn, const AutoHuntContext& ctx) {
@@ -75,7 +143,7 @@ AutoHuntDecision AutoHuntController::Tick(int conn, const AutoHuntContext& ctx) 
 
     std::lock_guard<std::mutex> lock(mutex_);
     const auto it = states_.find(conn);
-    if (it == states_.end() || !it->second.config.enabled) {
+    if (it == states_.end() || !it->second.configured || !it->second.config.enabled) {
         decision.blockReason = AutoHuntBlockReason::Disabled;
         return decision;
     }

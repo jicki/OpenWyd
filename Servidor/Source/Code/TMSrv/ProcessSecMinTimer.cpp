@@ -16,11 +16,11 @@
 #include "ProcessClientMessage.h"
 #include "ProcessDBMessage.h"
 #include "MacroPerga.h"
-#include <chrono>
 #include <thread>
 #include "WarOfNoatum.h"
 #include "WarOfCity.h"
 #include "WarOfKingdom.h"
+#include "../WydM/AutoHunt.h"
 #include "../WydM/DungeonAndWarRules.h"
 #include "../WydM/SessionRegistry.h"
 #include "../WydM/SidecarClient.h"
@@ -133,9 +133,7 @@ lbl_PST1:
 			sessionReg.ApplyHydratedSession(hydrated.conn, hydrated.generation, hydrated.data);
 		}
 
-		const auto autoHuntNowMs = static_cast<uint64_t>(
-			std::chrono::duration_cast<std::chrono::milliseconds>(
-				std::chrono::steady_clock::now().time_since_epoch()).count());
+		const auto autoHuntNowMs = static_cast<uint64_t>(wydm::AutoHuntNowMs());
 		WydM_TickAutoHunt(autoHuntNowMs);
 	}
 

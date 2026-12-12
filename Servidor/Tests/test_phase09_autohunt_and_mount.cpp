@@ -294,4 +294,115 @@ TEST_CASE(AutoHuntWirePacketLayout) {
     EXPECT_EQ(sizeof(MSG_AutoHuntConfig), static_cast<size_t>(24u));
 }
 
+TEST_CASE(AutoHuntBlocksManualAttackInterleavingAndSharesCadence) {
+    wydm::AutoHuntController ctrl;
+
+    // External attack recorded before Auto-Hunt is configured must not mark config active,
+    // yet must still prevent an immediate attack burst when Auto-Hunt is turned on right after.
+    ctrl.RecordExternalAttack(55, 1000);
+    EXPECT_FALSE(ctrl.HasConfig(55));
+    EXPECT_FALSE(ctrl.IsEnabled(55));
+
+    wydm::AutoHuntConfig cfg{};
+    cfg.enabled = true;
+    cfg.searchRadius = 8;
+    cfg.attackIntervalMs = 600;
+    ctrl.Configure(55, cfg);
+    EXPECT_TRUE(ctrl.HasConfig(55));
+    EXPECT_TRUE(ctrl.IsEnabled(55));
+
+    wydm::AutoHuntContext ctx{};
+    ctx.isPlaying = true;
+    ctx.inSafeZone = false;
+    ctx.isCrowdControlled = false;
+    ctx.hp = 1000;
+    ctx.maxHp = 1000;
+    ctx.mp = 500;
+    ctx.maxMp = 500;
+
+    // 300ms after manual attack at t=1000: Auto-Hunt must wait
+    ctx.nowMs = 1300;
+    const auto d0 = ctrl.Tick(55, ctx);
+    EXPECT_FALSE(d0.allowAttack);
+    EXPECT_EQ(static_cast<int>(d0.blockReason),
+              static_cast<int>(wydm::AutoHuntBlockReason::AttackCooldown));
+
+    // At t=1600 (600ms elapsed): Auto-Hunt fires
+    ctx.nowMs = 1600;
+    const auto d1 = ctrl.Tick(55, ctx);
+    EXPECT_TRUE(d1.allowAttack);
+
+    // Client tries to interleave manual attack inside 600ms Auto-Hunt cadence -> BLOCKED
+    EXPECT_FALSE(ctrl.CanManualAttack(55, 1800));
+    EXPECT_FALSE(ctrl.CanManualAttack(55, 2199));
+
+    // At t=2200 (600ms after Auto-Hunt attack): manual attack allowed
+    EXPECT_TRUE(ctrl.CanManualAttack(55, 2200));
+    ctrl.RecordExternalAttack(55, 2200);
+
+    // Auto-Hunt tick 400ms later (t=2600) must respect manual attack cooldown
+    ctx.nowMs = 2600;
+    const auto d2 = ctrl.Tick(55, ctx);
+    EXPECT_FALSE(d2.allowAttack);
+    EXPECT_EQ(static_cast<int>(d2.blockReason),
+              static_cast<int>(wydm::AutoHuntBlockReason::AttackCooldown));
+
+    // At t=2800 (600ms after manual attack): Auto-Hunt fires again
+    ctx.nowMs = 2800;
+    const auto d3 = ctrl.Tick(55, ctx);
+    EXPECT_TRUE(d3.allowAttack);
+
+    // Disabling Auto-Hunt allows manual attacks normally
+    cfg.enabled = false;
+    ctrl.Configure(55, cfg);
+    EXPECT_FALSE(ctrl.IsEnabled(55));
+    EXPECT_TRUE(ctrl.CanManualAttack(55, 2850));
+}
+
+TEST_CASE(AutoHuntSharesPotionCooldownWithManualPotionUse) {
+    wydm::AutoHuntController ctrl;
+    wydm::AutoHuntConfig cfg{};
+    cfg.enabled = true;
+    cfg.hpThresholdPct = 70;
+    cfg.mpThresholdPct = 50;
+    cfg.searchRadius = 8;
+    cfg.attackIntervalMs = 600;
+    cfg.potionCooldownMs = 2000;
+    ctrl.Configure(66, cfg);
+
+    // Manual HP potion consumed at t=1000ms
+    ctrl.RecordExternalPotion(66, 1000, /*isHp=*/true, /*isMp=*/false);
+
+    wydm::AutoHuntContext ctx{};
+    ctx.isPlaying = true;
+    ctx.inSafeZone = false;
+    ctx.isCrowdControlled = false;
+    ctx.hp = 400;   // 40% <= 70%
+    ctx.maxHp = 1000;
+    ctx.mp = 150;   // 30% <= 50%
+    ctx.maxMp = 500;
+
+    // At t=1500ms: HP potion blocked by shared cooldown (only 500ms since manual sip),
+    // MP potion triggers normally.
+    ctx.nowMs = 1500;
+    const auto d1 = ctrl.Tick(66, ctx);
+    EXPECT_FALSE(d1.useHpPotion);
+    EXPECT_TRUE(d1.useMpPotion);
+
+    // Manual MP potion consumed at t=1800ms extends MP cooldown
+    ctrl.RecordExternalPotion(66, 1800, /*isHp=*/false, /*isMp=*/true);
+
+    // At t=3000ms: HP cooldown expired (2000ms since t=1000), MP still on cooldown (1200ms since t=1800)
+    ctx.nowMs = 3000;
+    const auto d2 = ctrl.Tick(66, ctx);
+    EXPECT_TRUE(d2.useHpPotion);
+    EXPECT_FALSE(d2.useMpPotion);
+
+    // At t=3800ms: MP cooldown expired (2000ms since t=1800)
+    ctx.nowMs = 3800;
+    const auto d3 = ctrl.Tick(66, ctx);
+    EXPECT_FALSE(d3.useHpPotion);
+    EXPECT_TRUE(d3.useMpPotion);
+}
+
 } // namespace

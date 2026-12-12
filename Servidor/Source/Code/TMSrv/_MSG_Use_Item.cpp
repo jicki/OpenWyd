@@ -12,6 +12,7 @@
 #include "../ConfigIni.h"
 #include "GuildHall.h"
 #include "TitleSystem.h"
+#include "../WydM/AutoHunt.h"
 #include "../WydM/ClassSystem.h"
 #include "../WydM/DungeonAndWarRules.h"
 #include "../WydM/TranscendenceSkills.h"
@@ -190,6 +191,11 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		pUser[a_iConn].Unk_2688 = 1;
 		//SendSetHpMp(a_iConn);
+		wydm::AutoHuntController::Default().RecordExternalPotion(
+			a_iConn,
+			wydm::AutoHuntNowMs(),
+			Hp > 0,
+			Mp > 0);
 
 		if (amount > 1)
 			BASE_SetItemAmount(item, amount - 1);
@@ -2901,38 +2907,68 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 		if (mount == racao)
 		{
-			if (dest->stEffect[0].sValue > 0)
+			if (dest->sIndex >= 2360 && dest->sIndex < 2390)
 			{
-				if ((pMob[a_iConn].MOB.Equip[14].stEffect[0].sValue + 5000) > 30000)
-					pMob[a_iConn].MOB.Equip[14].stEffect[0].sValue = 30000;
-				else
-					pMob[a_iConn].MOB.Equip[14].stEffect[0].sValue += 5000;
+				const int midx = dest->sIndex - 2360;
+				const int maxMountHp = mSummon.Mob[midx + 10].CurrentScore.MaxHp > 0
+					? mSummon.Mob[midx + 10].CurrentScore.MaxHp
+					: wydm::kMaxMountHp;
+				const auto fed = wydm::EvaluateMountCombatState(
+					dest->stEffect[0].sValue,
+					static_cast<unsigned char>(dest->stEffect[2].cEffect),
+					/*damageTaken=*/0,
+					/*healFeed=*/2,
+					maxMountHp,
+					wydm::kMaxMountFeed);
 
+				if (!fed.feedConsumed)
+				{
+					SendItem(a_iConn, m->SourType, m->SourPos, item);
+					return;
+				}
 
-				int _racao = dest->stEffect[2].cEffect + 2;
+				dest->stEffect[0].sValue = static_cast<short>(fed.hp);
+				dest->stEffect[2].cEffect = static_cast<unsigned char>(fed.feed);
 
-				if (_racao > 100)
-					_racao = 100;
-
-				dest->stEffect[2].cEffect = _racao;
-
-				SendItem(a_iConn, ITEM_PLACE_EQUIP, 14, &pMob[a_iConn].MOB.Equip[14]);
-
-				STRUCT_ITEM *Mount = &pMob[a_iConn].MOB.Equip[14];
-
-				if (dest->sIndex >= 2330 && dest->sIndex < 2360)
-					MountProcess(a_iConn, dest);
-
-				if (dest->sIndex >= 2360 && dest->sIndex < 2390)
-					ProcessAdultMount(a_iConn, 0);
+				SendItem(a_iConn, ITEM_PLACE_EQUIP, 14, dest);
+				ProcessAdultMount(a_iConn, 0);
 
 				if (amount > 1)
 					BASE_SetItemAmount(item, amount - 1);
-
 				else
 					memset(item, 0, sizeof(STRUCT_ITEM));
 
-				MountProcess(a_iConn, Mount);
+				MountProcess(a_iConn, dest);
+				SendClientSignalParm(a_iConn, ESCENE_FIELD, _MSG_SoundEffect, 270);
+				SendItem(a_iConn, m->DestType, m->DestPos, dest);
+			}
+			else if (dest->stEffect[0].sValue > 0)
+			{
+				const auto fed = wydm::EvaluateMountCombatState(
+					dest->stEffect[0].sValue,
+					static_cast<unsigned char>(dest->stEffect[2].cEffect),
+					/*damageTaken=*/0,
+					/*healFeed=*/2,
+					wydm::kMaxMountHp,
+					wydm::kMaxMountFeed);
+
+				if (!fed.feedConsumed)
+				{
+					SendItem(a_iConn, m->SourType, m->SourPos, item);
+					return;
+				}
+
+				dest->stEffect[0].sValue = static_cast<short>(fed.hp);
+				dest->stEffect[2].cEffect = static_cast<unsigned char>(fed.feed);
+
+				SendItem(a_iConn, ITEM_PLACE_EQUIP, 14, dest);
+				MountProcess(a_iConn, dest);
+
+				if (amount > 1)
+					BASE_SetItemAmount(item, amount - 1);
+				else
+					memset(item, 0, sizeof(STRUCT_ITEM));
+
 				SendClientSignalParm(a_iConn, ESCENE_FIELD, _MSG_SoundEffect, 270);
 				SendItem(a_iConn, m->DestType, m->DestPos, dest);
 			}

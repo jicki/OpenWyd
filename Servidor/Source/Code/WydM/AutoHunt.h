@@ -57,6 +57,7 @@ struct AutoHuntDecision {
 };
 
 AutoHuntConfig ClampAutoHuntConfig(const AutoHuntConfig& cfg);
+int64_t AutoHuntNowMs();
 
 class AutoHuntController {
 public:
@@ -67,12 +68,18 @@ public:
     void ClearAll();
 
     bool HasConfig(int conn) const;
+    bool IsEnabled(int conn) const;
     AutoHuntConfig GetConfig(int conn) const;
+
+    bool CanManualAttack(int conn, int64_t nowMs) const;
+    void RecordExternalAttack(int conn, int64_t nowMs);
+    void RecordExternalPotion(int conn, int64_t nowMs, bool isHp, bool isMp);
 
     AutoHuntDecision Tick(int conn, const AutoHuntContext& ctx);
 
 private:
     struct ConnectionState {
+        bool           configured      = false;
         AutoHuntConfig config{};
         bool           hasAttacked     = false;
         uint64_t       lastAttackMs    = 0;
