@@ -4,7 +4,11 @@ from __future__ import annotations
 
 import os
 import re
+import shutil
+import stat
 import subprocess
+import tempfile
+import textwrap
 import unittest
 from pathlib import Path
 
@@ -222,6 +226,256 @@ class TestComposeOpsScript(unittest.TestCase):
         self.assertNotIn("kill -9", body)
         self.assertNotRegex(body, r"\bcompose\b[^\n]*\bdown\b")
 
+    def _make_stub_docker_env(self, *, include_pg_backup: bool = False) -> tuple[Path, Path, dict[str, str]]:
+        base_tmp = Path("/tmp/opencode")
+        base_tmp.mkdir(parents=True, exist_ok=True)
+        tmp_dir = Path(tempfile.mkdtemp(prefix="compose_ops_stub_", dir=base_tmp))
+        self.addCleanup(shutil.rmtree, tmp_dir, True)
+
+        state_dir = tmp_dir / "state"
+        state_dir.mkdir()
+        log_file = tmp_dir / "docker.log"
+        log_file.write_text("", encoding="utf-8")
+
+        present_services = ["postgres", "dbsrv", "tmsrv", "gateway", "web"]
+        if include_pg_backup:
+            present_services.append("pg-backup")
+        for svc in present_services:
+            (state_dir / f"openwyd-{svc}-1.status").write_text("running", encoding="utf-8")
+            health = "none" if svc == "pg-backup" else "healthy"
+            (state_dir / f"openwyd-{svc}-1.health").write_text(health, encoding="utf-8")
+
+        stub_docker = tmp_dir / "docker"
+        stub_docker.write_text(
+            textwrap.dedent(
+                f"""\
+                #!/usr/bin/env bash
+                set -euo pipefail
+                LOG_FILE="{log_file}"
+                STATE_DIR="{state_dir}"
+                printf '%s\\n' "$*" >> "$LOG_FILE"
+
+                sub="${{1:-}}"
+                shift || true
+
+                case "$sub" in
+                  ps)
+                    svc=""
+                    while [[ $# -gt 0 ]]; do
+                      case "$1" in
+                        --filter)
+                          case "${{2:-}}" in
+                            label=com.docker.compose.service=*)
+                              svc="${{2#label=com.docker.compose.service=}}"
+                              ;;
+                          esac
+                          shift 2
+                          ;;
+                        *)
+                          shift
+                          ;;
+                      esac
+                    done
+                    if [[ -n "$svc" ]]; then
+                      cname="openwyd-${{svc}}-1"
+                      if [[ -f "${{STATE_DIR}}/${{cname}}.status" ]]; then
+                        printf '%s\\n' "$cname"
+                      fi
+                    fi
+                    ;;
+                  inspect)
+                    fmt=""
+                    target=""
+                    while [[ $# -gt 0 ]]; do
+                      case "$1" in
+                        --format|-f)
+                          fmt="$2"
+                          shift 2
+                          ;;
+                        *)
+                          target="$1"
+                          shift
+                          ;;
+                      esac
+                    done
+                    if [[ "$fmt" == *"State.Health"* ]]; then
+                      cat "${{STATE_DIR}}/${{target}}.health" 2>/dev/null || printf 'none'
+                    else
+                      cat "${{STATE_DIR}}/${{target}}.status" 2>/dev/null || printf 'missing'
+                    fi
+                    ;;
+                  exec)
+                    exit 0
+                    ;;
+                  compose)
+                    # Strip leading global compose options to find action
+                    while [[ $# -gt 0 ]]; do
+                      case "$1" in
+                        --project-directory|-p|-f)
+                          shift 2
+                          ;;
+                        *)
+                          break
+                          ;;
+                      esac
+                    done
+                    action="${{1:-}}"
+                    shift || true
+                    case "$action" in
+                      stop)
+                        while [[ $# -gt 0 ]]; do
+                          case "$1" in
+                            -t|--timeout)
+                              shift 2
+                              ;;
+                            *)
+                              cname="openwyd-${{1}}-1"
+                              if [[ -f "${{STATE_DIR}}/${{cname}}.status" ]]; then
+                                printf 'exited' > "${{STATE_DIR}}/${{cname}}.status"
+                              fi
+                              shift
+                              ;;
+                          esac
+                        done
+                        ;;
+                      up)
+                        while [[ $# -gt 0 ]]; do
+                          case "$1" in
+                            -d|--no-deps|--build)
+                              shift
+                              ;;
+                            *)
+                              cname="openwyd-${{1}}-1"
+                              printf 'running' > "${{STATE_DIR}}/${{cname}}.status"
+                              if [[ "$1" != "pg-backup" ]]; then
+                                printf 'healthy' > "${{STATE_DIR}}/${{cname}}.health"
+                              else
+                                printf 'none' > "${{STATE_DIR}}/${{cname}}.health"
+                              fi
+                              shift
+                              ;;
+                          esac
+                        done
+                        ;;
+                      restart)
+                        while [[ $# -gt 0 ]]; do
+                          case "$1" in
+                            -t|--timeout)
+                              shift 2
+                              ;;
+                            *)
+                              cname="openwyd-${{1}}-1"
+                              printf 'running' > "${{STATE_DIR}}/${{cname}}.status"
+                              shift
+                              ;;
+                          esac
+                        done
+                        ;;
+                    esac
+                    ;;
+                  *)
+                    exit 0
+                    ;;
+                esac
+                """
+            ),
+            encoding="utf-8",
+        )
+        stub_docker.chmod(stub_docker.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+
+        env = {"PATH": f"{tmp_dir}:{os.environ.get('PATH', '')}"}
+        return tmp_dir, log_file, env
+
+    def test_graceful_restart_runtime_sequence_with_stub_docker(self) -> None:
+        _, log_file, stub_env = self._make_stub_docker_env(include_pg_backup=False)
+
+        res = run_ops(
+            [
+                "--mode",
+                "prod",
+                "graceful-restart",
+                "--skip-backup",
+                "--stop-timeout",
+                "30",
+            ],
+            extra_env=stub_env,
+        )
+        self.assertEqual(
+            res.returncode,
+            0,
+            f"graceful-restart failed with stub docker (rc={res.returncode}):\n"
+            f"STDOUT:\n{res.stdout}\nSTDERR:\n{res.stderr}",
+        )
+
+        lines = log_file.read_text(encoding="utf-8").splitlines()
+
+        def find_index(pattern: str) -> int:
+            for idx, line in enumerate(lines):
+                if re.search(pattern, line):
+                    return idx
+            self.fail(f"Expected docker invocation matching {pattern!r} not found in log:\n" + "\n".join(lines))
+
+        idx_stop_tmsrv = find_index(r"^compose .* stop -t 30 tmsrv$")
+        idx_stop_dbsrv = find_index(r"^compose .* stop -t 30 dbsrv$")
+        idx_up_dbsrv = find_index(r"^compose .* up -d --no-deps dbsrv$")
+        idx_up_tmsrv = find_index(r"^compose .* up -d --no-deps tmsrv$")
+        idx_restart_edge = find_index(r"^compose .* restart -t 15 gateway web$")
+        idx_health_probe = find_index(r"^exec openwyd-(dbsrv|gateway|web)-1 wget .*/healthz$")
+
+        self.assertLess(idx_stop_tmsrv, idx_stop_dbsrv, "tmsrv must stop BEFORE dbsrv")
+        self.assertLess(idx_stop_dbsrv, idx_up_dbsrv, "dbsrv must stop BEFORE coming back up")
+        self.assertLess(idx_up_dbsrv, idx_up_tmsrv, "dbsrv must come up BEFORE tmsrv")
+        self.assertLess(idx_up_tmsrv, idx_restart_edge, "tmsrv must come up BEFORE edge/web restart")
+        self.assertLess(idx_restart_edge, idx_health_probe, "edge/web restart must happen BEFORE final health probes")
+
+        for line in lines:
+            self.assertNotRegex(line, r"^compose .* down\b", f"graceful-restart must never call compose down: {line}")
+            self.assertNotRegex(line, r"^(compose .* )?kill\b", f"graceful-restart must never kill containers: {line}")
+
+    def test_health_with_backup_requires_pg_backup_container(self) -> None:
+        # When pg-backup is missing: health without --with-backup passes, health --with-backup fails.
+        _, _, stub_env_missing = self._make_stub_docker_env(include_pg_backup=False)
+
+        res_without = run_ops(["--mode", "prod", "health"], extra_env=stub_env_missing)
+        self.assertEqual(
+            res_without.returncode,
+            0,
+            f"health without --with-backup should pass when pg-backup is absent:\n"
+            f"STDOUT:\n{res_without.stdout}\nSTDERR:\n{res_without.stderr}",
+        )
+
+        res_with_missing = run_ops(["--mode", "prod", "health", "--with-backup"], extra_env=stub_env_missing)
+        self.assertNotEqual(
+            res_with_missing.returncode,
+            0,
+            f"health --with-backup MUST fail when pg-backup is missing:\n"
+            f"STDOUT:\n{res_with_missing.stdout}\nSTDERR:\n{res_with_missing.stderr}",
+        )
+        combined = f"{res_with_missing.stdout}\n{res_with_missing.stderr}"
+        self.assertIn("pg-backup", combined)
+        self.assertIn("FAIL", combined)
+
+        # When pg-backup is running: health --with-backup passes.
+        tmp_present, _, stub_env_present = self._make_stub_docker_env(include_pg_backup=True)
+        res_with_present = run_ops(["--mode", "prod", "health", "--with-backup"], extra_env=stub_env_present)
+        self.assertEqual(
+            res_with_present.returncode,
+            0,
+            f"health --with-backup should pass when pg-backup is running:\n"
+            f"STDOUT:\n{res_with_present.stdout}\nSTDERR:\n{res_with_present.stderr}",
+        )
+        self.assertIn("pg-backup", res_with_present.stdout)
+
+        # When pg-backup exists but is exited: --with-backup fails, without --with-backup warns & passes.
+        (tmp_present / "state" / "openwyd-pg-backup-1.status").write_text("exited", encoding="utf-8")
+        res_exited_required = run_ops(["--mode", "prod", "health", "--with-backup"], extra_env=stub_env_present)
+        self.assertNotEqual(res_exited_required.returncode, 0)
+        self.assertIn("FAIL", res_exited_required.stdout)
+
+        res_exited_optional = run_ops(["--mode", "prod", "health"], extra_env=stub_env_present)
+        self.assertEqual(res_exited_optional.returncode, 0)
+        self.assertIn("WARN", res_exited_optional.stdout)
+
 
 class TestProductionRunbookDoc(unittest.TestCase):
     def test_linux_docker_doc_covers_production_runbook_sections(self) -> None:
@@ -246,6 +500,14 @@ class TestProductionRunbookDoc(unittest.TestCase):
                 content,
                 f"docs/linux-docker.md missing required runbook content: {snippet!r}",
             )
+
+        self.assertNotIn(
+            "stop -t 30 tmsrv dbsrv",
+            content,
+            "docs/linux-docker.md must stop tmsrv and dbsrv sequentially (tmsrv before dbsrv), never in one command",
+        )
+        self.assertIn("stop -t 30 tmsrv", content)
+        self.assertIn("stop -t 30 dbsrv", content)
 
 
 if __name__ == "__main__":

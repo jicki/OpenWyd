@@ -251,6 +251,9 @@ cmd_health() {
   local edge_svc
   edge_svc="$(edge_service_for_mode)"
   local -a required_services=("postgres" "dbsrv" "tmsrv" "$edge_svc" "web")
+  if [[ "$WITH_BACKUP" -eq 1 ]]; then
+    required_services+=("pg-backup")
+  fi
 
   printf '%-10s %-24s %-10s %-10s %-18s %s\n' "SERVICE" "CONTAINER" "STATE" "HEALTH" "PROBE" "RESULT"
 
@@ -321,7 +324,7 @@ cmd_health() {
             ok=0
           fi
           ;;
-        wsproxy)
+        wsproxy|pg-backup)
           probe="running:ok"
           ;;
       esac
@@ -338,16 +341,18 @@ cmd_health() {
     printf '%-10s %-24s %-10s %-10s %-18s %s\n' "$svc" "$cname" "$state" "$health" "$probe" "$result"
   done
 
-  # Report optional pg-backup sidecar if deployed in this project
-  local backup_cname
-  backup_cname="$(find_service_container pg-backup)"
-  if [[ -n "$backup_cname" ]]; then
-    state="$(inspect_container_state "$backup_cname")"
-    health="$(inspect_container_health "$backup_cname")"
-    if [[ "$state" == "running" ]]; then
-      printf '%-10s %-24s %-10s %-10s %-18s %s\n' "pg-backup" "$backup_cname" "$state" "$health" "optional:ok" "PASS"
-    else
-      printf '%-10s %-24s %-10s %-10s %-18s %s\n' "pg-backup" "$backup_cname" "$state" "$health" "optional:${state}" "WARN"
+  # Report optional pg-backup sidecar when --with-backup was not explicitly requested
+  if [[ "$WITH_BACKUP" -eq 0 ]]; then
+    local backup_cname
+    backup_cname="$(find_service_container pg-backup)"
+    if [[ -n "$backup_cname" ]]; then
+      state="$(inspect_container_state "$backup_cname")"
+      health="$(inspect_container_health "$backup_cname")"
+      if [[ "$state" == "running" ]]; then
+        printf '%-10s %-24s %-10s %-10s %-18s %s\n' "pg-backup" "$backup_cname" "$state" "$health" "optional:ok" "PASS"
+      else
+        printf '%-10s %-24s %-10s %-10s %-18s %s\n' "pg-backup" "$backup_cname" "$state" "$health" "optional:${state}" "WARN"
+      fi
     fi
   fi
 
@@ -415,6 +420,9 @@ cmd_up() {
     wait_service_healthy tmsrv 90 || true
     wait_service_healthy "$edge_svc" 60 || true
     wait_service_healthy web 60 || true
+    if [[ "$WITH_BACKUP" -eq 1 ]]; then
+      wait_service_healthy pg-backup 30 || true
+    fi
     cmd_health
   fi
 }

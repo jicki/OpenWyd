@@ -205,8 +205,9 @@ deploy/scripts/pg_backup_restore.sh verify --archive /var/backups/openwyd/<archi
 
 2. **正式恢复到目标库（高危操作，必须停止写流量并显式传入 `--confirm`）**：
    ```bash
-   # 1) 优雅停止游戏逻辑服与 DB 代理，防止并发写入
-   docker compose -f compose.yaml -f compose.postgres.yaml -f compose.prod.yaml stop -t 30 tmsrv dbsrv
+   # 1) 按顺序优雅停止游戏逻辑服与 DB 代理（先停 tmsrv 刷盘，再停 dbsrv），防止并发写入
+   docker compose -f compose.yaml -f compose.postgres.yaml -f compose.prod.yaml stop -t 30 tmsrv
+   docker compose -f compose.yaml -f compose.postgres.yaml -f compose.prod.yaml stop -t 30 dbsrv
 
    # 2) 单事务原子还原（自动校验 SHA-256）
    deploy/scripts/pg_backup_restore.sh restore \
@@ -307,11 +308,14 @@ docker compose -f compose.yaml -f compose.postgres.yaml -f compose.prod.yaml log
 # 2) 切换回上一个已知稳定版本标签/提交
 git checkout <previous-known-good-tag-or-sha>
 
-# 3) 优雅停止当前游戏服并重新构建拉起旧版本
+# 3) 先按顺序优雅停止当前游戏服（先停 tmsrv 刷盘，再停 dbsrv），再重新构建拉起旧版本
+docker compose -f compose.yaml -f compose.postgres.yaml -f compose.prod.yaml stop -t 30 tmsrv
+docker compose -f compose.yaml -f compose.postgres.yaml -f compose.prod.yaml stop -t 30 dbsrv
 deploy/scripts/compose_ops.sh --mode prod up --build
 
 # 4) 若新版本包含不可兼容的数据变更，使用发布前备份执行原子回滚：
-#    a) docker compose -f compose.yaml -f compose.postgres.yaml -f compose.prod.yaml stop -t 30 tmsrv dbsrv
+#    a) docker compose -f compose.yaml -f compose.postgres.yaml -f compose.prod.yaml stop -t 30 tmsrv
+#       docker compose -f compose.yaml -f compose.postgres.yaml -f compose.prod.yaml stop -t 30 dbsrv
 #    b) deploy/scripts/pg_backup_restore.sh restore --archive /var/backups/openwyd/<pre-release>.dump --confirm
 #    c) deploy/scripts/compose_ops.sh --mode prod up
 
