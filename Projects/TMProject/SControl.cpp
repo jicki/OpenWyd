@@ -1337,6 +1337,74 @@ int SEditableText::OnCharEvent(char iCharCode, int lParam)
 		if (nTextLen == 0)
 			return 1;
 
+		// Preserve valid UTF-8 sequences when the buffer is full; legacy
+		// 2-byte DBCS IsClearString would otherwise slice 1 byte off a
+		// trailing 3-byte UTF-8 character (e.g. odd counts of CJK glyphs).
+		bool isValidUtf8 = true;
+		{
+			const unsigned char* u = reinterpret_cast<const unsigned char*>(m_strText);
+			int i = 0;
+			while (i < nTextLen)
+			{
+				const unsigned char b0 = u[i];
+				if (b0 <= 0x7Fu)
+				{
+					i += 1;
+				}
+				else if (b0 >= 0xC2u && b0 <= 0xDFu)
+				{
+					if (i + 2 <= nTextLen && (u[i + 1] & 0xC0u) == 0x80u)
+						i += 2;
+					else
+					{
+						isValidUtf8 = false;
+						break;
+					}
+				}
+				else if (b0 >= 0xE0u && b0 <= 0xEFu)
+				{
+					if (i + 3 <= nTextLen &&
+						(u[i + 1] & 0xC0u) == 0x80u &&
+						(u[i + 2] & 0xC0u) == 0x80u &&
+						!(b0 == 0xE0u && u[i + 1] < 0xA0u) &&
+						!(b0 == 0xEDu && u[i + 1] >= 0xA0u))
+						i += 3;
+					else
+					{
+						isValidUtf8 = false;
+						break;
+					}
+				}
+				else if (b0 >= 0xF0u && b0 <= 0xF4u)
+				{
+					if (i + 4 <= nTextLen &&
+						(u[i + 1] & 0xC0u) == 0x80u &&
+						(u[i + 2] & 0xC0u) == 0x80u &&
+						(u[i + 3] & 0xC0u) == 0x80u &&
+						!(b0 == 0xF0u && u[i + 1] < 0x90u) &&
+						!(b0 == 0xF4u && u[i + 1] > 0x8Fu))
+						i += 4;
+					else
+					{
+						isValidUtf8 = false;
+						break;
+					}
+				}
+				else
+				{
+					isValidUtf8 = false;
+					break;
+				}
+			}
+		}
+
+		if (isValidUtf8)
+		{
+			m_strComposeText[0] = 0;
+			Update();
+			return 1;
+		}
+
 		if (!IsClearString(m_strText, nTextLen - 1))
 		{
 			m_strText[nTextLen - 1] = 0;

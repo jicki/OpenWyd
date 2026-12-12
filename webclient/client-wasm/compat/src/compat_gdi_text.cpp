@@ -165,8 +165,8 @@ EM_JS(int, WydBrowserRenderText,
     const copyTop = Math.max(0, py - 2);
     const copyRight = Math.min(width, Math.ceil(px + measured + 6));
     const copyBottom = Math.min(height, py + Math.max(size + 6, Math.ceil(size * 1.35) + 2));
-    if (opaque) {
-      context.clearRect(px, py, Math.ceil(measured + 4), Math.max(size + scale, Math.ceil(size * 1.35)));
+    if (opaque && copyRight > copyLeft && copyBottom > copyTop) {
+      context.clearRect(copyLeft, copyTop, copyRight - copyLeft, copyBottom - copyTop);
     }
     context.fillStyle = 'rgba(255,255,255,1)';
     context.fillText(value, px, py);
@@ -487,6 +487,12 @@ int g_raster_probe_width = 0;
 int g_raster_probe_height = 0;
 int g_raster_probe_lit_pixels = 0;
 uint32_t g_raster_probe_hash = 0;
+int g_atlas_reuse_first_width = 0;
+int g_atlas_reuse_second_width = 0;
+int g_atlas_reuse_first_lit = 0;
+int g_atlas_reuse_second_lit = 0;
+int g_atlas_reuse_ghost_pixels = 0;
+int g_atlas_reuse_exact_match = 0;
 
 }  // namespace
 
@@ -538,6 +544,15 @@ BOOL TextOutA(HDC hdc, int x, int y, LPCSTR text, int count) {
   FontInfo* finfo = FontInfoFor(state->font);
   const bool optimized = wyd_optimized_view_enabled() != 0;
   const int atlas_scale = optimized ? 2 : 1;
+  const uint32_t rgb_color = static_cast<uint32_t>(state->text_color & 0x00FFFFFFu);
+  const uint32_t text_color = 0xFF000000u | rgb_color;
+  const std::string utf8 =
+      wyd_compat::DecodeTextToUtf8(text, static_cast<size_t>(chars));
+  const bool use_browser =
+      !utf8.empty() &&
+      ((optimized && WydBrowserFontReady()) ||
+       (wyd_compat::HasNonLatin1Utf8(utf8.data(), utf8.size()) &&
+        WydBrowserCanvasAvailable()));
   if (state->bk_mode == OPAQUE) {
     // TMFont2 reuses a DIB atlas and erases each line with an opaque run of
     // spaces before drawing the new text.  The old stub ignored bk_mode, so
@@ -556,16 +571,11 @@ BOOL TextOutA(HDC hdc, int x, int y, LPCSTR text, int count) {
           std::max(0, right - left),
           0u);
     }
+    if (!use_browser) {
+      WydBrowserClearFontSurface(
+          dib->pixels, dib->width, dib->height, left, top, right, bottom);
+    }
   }
-  const uint32_t rgb_color = static_cast<uint32_t>(state->text_color & 0x00FFFFFFu);
-  const uint32_t text_color = 0xFF000000u | rgb_color;
-  const std::string utf8 =
-      wyd_compat::DecodeTextToUtf8(text, static_cast<size_t>(chars));
-  const bool use_browser =
-      !utf8.empty() &&
-      ((optimized && WydBrowserFontReady()) ||
-       (wyd_compat::HasNonLatin1Utf8(utf8.data(), utf8.size()) &&
-        WydBrowserCanvasAvailable()));
   if (use_browser) {
     const int browser_width = WydBrowserRenderText(
         dib->pixels,
@@ -697,5 +707,122 @@ int wyd_compat_rasterize_probe_width() { return g_raster_probe_width; }
 int wyd_compat_rasterize_probe_height() { return g_raster_probe_height; }
 int wyd_compat_rasterize_probe_lit_pixels() { return g_raster_probe_lit_pixels; }
 unsigned int wyd_compat_rasterize_probe_hash() { return g_raster_probe_hash; }
+
+int wyd_compat_rasterize_atlas_reuse_probe(const char* first_text,
+                                           const char* second_text,
+                                           int font_height) {
+  g_atlas_reuse_first_width = 0;
+  g_atlas_reuse_second_width = 0;
+  g_atlas_reuse_first_lit = 0;
+  g_atlas_reuse_second_lit = 0;
+  g_atlas_reuse_ghost_pixels = -1;
+  g_atlas_reuse_exact_match = 0;
+  if (!first_text || !*first_text || !second_text || !*second_text) return -1;
+
+  constexpr int kProbeWidth = 512;
+  constexpr int kProbeHeight = 64;
+  const int height = font_height != 0 ? font_height : 14;
+  const int atlas_scale = wyd_optimized_view_enabled() != 0 ? 2 : 1;
+
+  BITMAPINFO bmi{};
+  bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+  bmi.bmiHeader.biWidth = kProbeWidth;
+  bmi.bmiHeader.biHeight = -kProbeHeight;
+  bmi.bmiHeader.biPlanes = 1;
+  bmi.bmiHeader.biBitCount = 32;
+  bmi.bmiHeader.biCompression = 0;
+
+  HDC hdc = CreateCompatibleDC(nullptr);
+  void* bits = nullptr;
+  HBITMAP bmp = CreateDIBSection(hdc, &bmi, 0, &bits, nullptr, 0);
+  HFONT font = CreateFontA(height, 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 0, 0, "Tahoma");
+  SelectObject(hdc, bmp);
+  SelectObject(hdc, font);
+  SetTextColor(hdc, static_cast<COLORREF>(0x00FFFFFF));
+  SetBkColor(hdc, 0);
+  SetBkMode(hdc, OPAQUE);
+
+  auto count_and_hash = [](const void* raw_bits, int tail_start_x, int* out_lit, int* out_tail) -> uint32_t {
+    int lit = 0;
+    int tail = 0;
+    uint32_t hash = 2166136261u;
+    if (raw_bits) {
+      const auto* pixels = static_cast<const uint32_t*>(raw_bits);
+      for (int y = 0; y < kProbeHeight; ++y) {
+        for (int x = 0; x < kProbeWidth; ++x) {
+          const uint32_t px = pixels[static_cast<size_t>(y) * kProbeWidth + static_cast<size_t>(x)];
+          const uint8_t alpha = static_cast<uint8_t>((px >> 24) & 0xFFu);
+          if (alpha > 0u) {
+            ++lit;
+            if (x >= tail_start_x) ++tail;
+          }
+          hash ^= px;
+          hash *= 16777619u;
+        }
+      }
+    }
+    if (out_lit) *out_lit = lit;
+    if (out_tail) *out_tail = tail;
+    return hash;
+  };
+
+  // Pass 1: Draw wide first_text onto DIB (creating OffscreenCanvas surface).
+  RECT full_rect{0, 0, kProbeWidth, kProbeHeight};
+  FillRect(hdc, &full_rect, nullptr);
+  const int first_len = static_cast<int>(std::strlen(first_text));
+  SIZE first_sz{0, 0};
+  GetTextExtentPoint32A(hdc, first_text, first_len, &first_sz);
+  TextOutA(hdc, 2, 2, first_text, first_len);
+  int first_lit = 0;
+  count_and_hash(bits, kProbeWidth, &first_lit, nullptr);
+
+  // Pass 2: Reuse the SAME DIB exactly like TMFont2 (FillRect + opaque spaces + shorter second_text).
+  FillRect(hdc, &full_rect, nullptr);
+  const char kSpaces[] = "                                            ";
+  TextOutA(hdc, 2, 2, kSpaces, static_cast<int>(sizeof(kSpaces) - 1));
+  const int second_len = static_cast<int>(std::strlen(second_text));
+  SIZE second_sz{0, 0};
+  GetTextExtentPoint32A(hdc, second_text, second_len, &second_sz);
+  TextOutA(hdc, 2, 2, second_text, second_len);
+
+  const int tail_start_x = std::min(kProbeWidth, (2 + static_cast<int>(second_sz.cx) + 6) * atlas_scale);
+  int second_lit = 0;
+  int ghost_pixels = 0;
+  const uint32_t reused_hash = count_and_hash(bits, tail_start_x, &second_lit, &ghost_pixels);
+
+  // Pass 3: Render second_text onto a fresh DIB to confirm bit-exact equality (zero ghosting anywhere).
+  HDC hdc_fresh = CreateCompatibleDC(nullptr);
+  void* bits_fresh = nullptr;
+  HBITMAP bmp_fresh = CreateDIBSection(hdc_fresh, &bmi, 0, &bits_fresh, nullptr, 0);
+  SelectObject(hdc_fresh, bmp_fresh);
+  SelectObject(hdc_fresh, font);
+  SetTextColor(hdc_fresh, static_cast<COLORREF>(0x00FFFFFF));
+  SetBkColor(hdc_fresh, 0);
+  SetBkMode(hdc_fresh, OPAQUE);
+  FillRect(hdc_fresh, &full_rect, nullptr);
+  TextOutA(hdc_fresh, 2, 2, second_text, second_len);
+  const uint32_t fresh_hash = count_and_hash(bits_fresh, kProbeWidth, nullptr, nullptr);
+
+  g_atlas_reuse_first_width = static_cast<int>(first_sz.cx);
+  g_atlas_reuse_second_width = static_cast<int>(second_sz.cx);
+  g_atlas_reuse_first_lit = first_lit;
+  g_atlas_reuse_second_lit = second_lit;
+  g_atlas_reuse_ghost_pixels = ghost_pixels;
+  g_atlas_reuse_exact_match = (reused_hash == fresh_hash) ? 1 : 0;
+
+  DeleteObject(bmp_fresh);
+  DeleteDC(hdc_fresh);
+  DeleteObject(bmp);
+  DeleteObject(font);
+  DeleteDC(hdc);
+  return ghost_pixels;
+}
+
+int wyd_compat_atlas_reuse_first_width() { return g_atlas_reuse_first_width; }
+int wyd_compat_atlas_reuse_second_width() { return g_atlas_reuse_second_width; }
+int wyd_compat_atlas_reuse_first_lit() { return g_atlas_reuse_first_lit; }
+int wyd_compat_atlas_reuse_second_lit() { return g_atlas_reuse_second_lit; }
+int wyd_compat_atlas_reuse_ghost_pixels() { return g_atlas_reuse_ghost_pixels; }
+int wyd_compat_atlas_reuse_exact_match() { return g_atlas_reuse_exact_match; }
 
 }  // extern "C"

@@ -182,9 +182,10 @@ inline void AppendUtf8Codepoint(std::string& out, uint32_t cp) {
 }
 
 // Dual-encoding decoder for LPCSTR text coming from both modern UTF-8 input
-// (IME, chat, CJK) and legacy Windows-1252 v769 game tables (StrDef/ItemList).
-// Valid UTF-8 is passed through verbatim; invalid-UTF-8 byte strings with high
-// bytes (>= 0x80) are decoded from Windows-1252 into clean UTF-8.
+// (IME, chat, CJK) and legacy Windows-1252 v769 game tables (StrDef/ItemList),
+// including mixed strings (e.g. CP-1252 template prefix + UTF-8 CJK name).
+// Valid UTF-8 sequences are preserved verbatim; only invalid bytes are decoded
+// via Windows-1252 into clean UTF-8.
 inline std::string DecodeTextToUtf8(const char* src, size_t len) {
   if (!src || len == 0) return std::string();
   if (IsValidUtf8(src, len)) {
@@ -193,8 +194,19 @@ inline std::string DecodeTextToUtf8(const char* src, size_t len) {
   std::string out;
   out.reserve(len + len / 4);
   const auto* u = reinterpret_cast<const unsigned char*>(src);
-  for (size_t i = 0; i < len; ++i) {
-    AppendUtf8Codepoint(out, Cp1252ToCodepoint(u[i]));
+  size_t i = 0;
+  while (i < len) {
+    const size_t cp_len = Utf8CodepointLength(u + i, len - i);
+    if (cp_len >= 2) {
+      out.append(src + i, cp_len);
+      i += cp_len;
+    } else if (cp_len == 1) {
+      out.push_back(src[i]);
+      ++i;
+    } else {
+      AppendUtf8Codepoint(out, Cp1252ToCodepoint(u[i]));
+      ++i;
+    }
   }
   return out;
 }

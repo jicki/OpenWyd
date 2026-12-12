@@ -92,6 +92,19 @@ int main() {
   const char kLegacyEuro[] = {'\x80', '1', '0', '\x99', '\0'};
   AssertEq(DecodeTextToUtf8(kLegacyEuro, 4), "\xE2\x82\xAC" "10" "\xE2\x84\xA2", "decode-cp1252-special");
 
+  // 7. Mixed CP-1252 + UTF-8 string (e.g. legacy Portuguese label + UTF-8 CJK player/item name).
+  const char kMixedCp1252Utf8[] = "Po\xE7\xE3o: \xE6\x88\x98\xE5\xA3\xAB";
+  assert(!IsValidUtf8(kMixedCp1252Utf8, sizeof(kMixedCp1252Utf8) - 1, &has_mb));
+  AssertEq(DecodeTextToUtf8(kMixedCp1252Utf8, sizeof(kMixedCp1252Utf8) - 1),
+           "Po\xC3\xA7\xC3\xA3o: \xE6\x88\x98\xE5\xA3\xAB",
+           "decode-mixed-cp1252-and-utf8");
+
+  // Mixed UTF-8 CJK prefix + legacy CP-1252 suffix ("战士 - Força").
+  const char kMixedUtf8ThenCp1252[] = "\xE6\x88\x98\xE5\xA3\xAB - For\xE7" "a";
+  AssertEq(DecodeTextToUtf8(kMixedUtf8ThenCp1252, sizeof(kMixedUtf8ThenCp1252) - 1),
+           "\xE6\x88\x98\xE5\xA3\xAB - For\xC3\xA7" "a",
+           "decode-mixed-utf8-then-cp1252");
+
   std::printf("ALL compat_utf8 tests PASSED\n");
   return 0;
 }

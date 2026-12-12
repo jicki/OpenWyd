@@ -989,10 +989,10 @@ BOOL FillRect(HDC hdc, const RECT* rect, HBRUSH) {
         right - left,
         0u);
   }
-  if (wyd_optimized_view_enabled() != 0 && wyd_compat::BrowserFontReady()) {
-    wyd_compat::BrowserClearFontSurface(
-        dib->pixels, dib->width, dib->height, left, top, right, bottom);
-  }
+  // Always clear any existing OffscreenCanvas cached for this DIB (both
+  // Optimized and Legacy modes, since Legacy can create a surface for CJK).
+  wyd_compat::BrowserClearFontSurface(
+      dib->pixels, dib->width, dib->height, left, top, right, bottom);
   return TRUE;
 }
 

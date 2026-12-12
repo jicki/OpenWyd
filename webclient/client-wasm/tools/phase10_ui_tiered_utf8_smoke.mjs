@@ -343,14 +343,25 @@ try {
     };
 
     let cp1252Decoded = null;
+    let mixedCp1252Utf8Decoded = null;
     if (hasDecode && typeof M._malloc === "function" && typeof M._free === "function") {
+      const decodeRaw = (bytes) => {
+        const buf = new Uint8Array(bytes.length + 1);
+        buf.set(bytes, 0);
+        const ptr = M._malloc(buf.length);
+        M.HEAPU8.set(buf, ptr);
+        const outPtr = M._wyd_compat_decode_text_to_utf8(ptr, bytes.length);
+        const out = outPtr ? M.UTF8ToString(outPtr >>> 0) : "";
+        M._free(ptr);
+        return out;
+      };
       // Legacy CP-1252 "Poção" = [0x50, 0x6F, 0xE7, 0xE3, 0x6F]
-      const raw = new Uint8Array([0x50, 0x6f, 0xe7, 0xe3, 0x6f, 0x00]);
-      const ptr = M._malloc(raw.length);
-      M.HEAPU8.set(raw, ptr);
-      const outPtr = M._wyd_compat_decode_text_to_utf8(ptr, 5);
-      cp1252Decoded = outPtr ? M.UTF8ToString(outPtr >>> 0) : "";
-      M._free(ptr);
+      cp1252Decoded = decodeRaw([0x50, 0x6f, 0xe7, 0xe3, 0x6f]);
+      // Mixed CP-1252 "Poção: " + UTF-8 "战士"
+      mixedCp1252Utf8Decoded = decodeRaw([
+        0x50, 0x6f, 0xe7, 0xe3, 0x6f, 0x3a, 0x20,
+        0xe6, 0x88, 0x98, 0xe5, 0xa3, 0xab,
+      ]);
     }
 
     const probeText = (text) => {
@@ -371,12 +382,33 @@ try {
       return { text, width, height, litPixels, hash };
     };
 
+    const probeAtlasReuse = (firstText, secondText) => {
+      if (typeof M._wyd_compat_rasterize_atlas_reuse_probe !== "function" || typeof M.ccall !== "function") {
+        return null;
+      }
+      const ghostPixels = M.ccall(
+        "wyd_compat_rasterize_atlas_reuse_probe",
+        "number",
+        ["string", "string", "number"],
+        [firstText, secondText, 14],
+      );
+      return {
+        firstWidth: M._wyd_compat_atlas_reuse_first_width(),
+        secondWidth: M._wyd_compat_atlas_reuse_second_width(),
+        firstLit: M._wyd_compat_atlas_reuse_first_lit(),
+        secondLit: M._wyd_compat_atlas_reuse_second_lit(),
+        ghostPixels,
+        exactMatch: M._wyd_compat_atlas_reuse_exact_match(),
+      };
+    };
+
     const rasterProbes = {
       zh: probeText("战士测试"),
       pt: probeText("Poção de Força"),
       en: probeText("Warrior Test"),
       qmark: probeText("????"),
     };
+    const atlasReuseOptimized = probeAtlasReuse("战士测试属性强化转移", "战");
 
     return {
       exportsPresent: {
@@ -384,10 +416,13 @@ try {
         hasDecode,
         hasRasterProbe,
         hasImeLast,
+        hasAtlasReuse: typeof M._wyd_compat_rasterize_atlas_reuse_probe === "function",
       },
       truncateResults,
       cp1252Decoded,
+      mixedCp1252Utf8Decoded,
       rasterProbes,
+      atlasReuseOptimized,
     };
   });
 
@@ -438,6 +473,46 @@ try {
 
   await page.locator("#canvas").screenshot({ path: screenshotPath });
 
+  // Verify full-buffer ASCII input does NOT split a trailing 3-byte UTF-8 character
+  // in SEditableText::OnCharEvent: reset chat box, enter 'a' (1 byte) + 20 x "战"
+  // so the 46-byte buffer fills to exact capacity ending on an odd count (15) of
+  // 3-byte CJK glyphs ("a" + 15*"战" = 46 bytes), then press 'x' repeatedly.
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(100);
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(150);
+  await page.keyboard.press("a");
+  await page.waitForTimeout(80);
+  await page.evaluate(() => {
+    const el = document.getElementById("wyd-text-input") || document.getElementById("canvas") || window;
+    const filler = "战".repeat(20);
+    el.dispatchEvent(new CompositionEvent("compositionstart", { data: "", bubbles: true }));
+    el.dispatchEvent(new CompositionEvent("compositionend", { data: filler, bubbles: true }));
+  });
+  await page.waitForTimeout(150);
+  const fullBefore = await page.evaluate(() => {
+    const M = window.Module || {};
+    const ptr = typeof M._wyd_text_input_value === "function" ? M._wyd_text_input_value() : 0;
+    const val = ptr && typeof M.UTF8ToString === "function" ? M.UTF8ToString(ptr >>> 0) : "";
+    return { val, byteLen: new TextEncoder().encode(val).length };
+  });
+  // Press ASCII keys multiple times at exact 46-byte capacity ending on a 3-byte CJK glyph.
+  for (let i = 0; i < 4; i += 1) {
+    await page.keyboard.press("x");
+    await page.waitForTimeout(40);
+  }
+  const fullAfter = await page.evaluate(() => {
+    const M = window.Module || {};
+    const ptr = typeof M._wyd_text_input_value === "function" ? M._wyd_text_input_value() : 0;
+    const val = ptr && typeof M.UTF8ToString === "function" ? M.UTF8ToString(ptr >>> 0) : "";
+    return {
+      val,
+      byteLen: new TextEncoder().encode(val).length,
+      hasReplacementChar: val.includes("\uFFFD"),
+    };
+  });
+  report.utf8Checks.fullBufferAsciiGuard = { before: fullBefore, after: fullAfter };
+
   // Also verify tier2_ondemand completes silent background mount cleanly (fail if timeout or error).
   let tier2Completed = false;
   try {
@@ -464,6 +539,69 @@ try {
         }
       : null;
   });
+
+  // 5. Verify Legacy 800x600 mode (displayMode=legacy): CJK rasterization + atlas reuse
+  //    (wide CJK followed by narrower CJK on the SAME DIB -> zero ghosting + glErrorTotal === 0).
+  const legacyConsoleErrors = [];
+  const legacyPage = await context.newPage();
+  legacyPage.on("console", (msg) => {
+    if (msg.type() === "error") legacyConsoleErrors.push(msg.text());
+  });
+  legacyPage.on("pageerror", (err) => legacyConsoleErrors.push(err?.message || String(err)));
+  const legacyUrl = new URL(targetUrl);
+  legacyUrl.searchParams.set("displayMode", "legacy");
+  await legacyPage.goto(legacyUrl.toString(), { waitUntil: "domcontentloaded", timeout: timeoutMs });
+  await legacyPage.waitForFunction(
+    () =>
+      window.__runtimeReady === true &&
+      window.__openwydTieredState?.tier0Ready === true &&
+      window.Module &&
+      typeof window.Module._wyd_get_game_state === "function" &&
+      window.Module._wyd_get_game_state() === 7,
+    null,
+    { timeout: timeoutMs },
+  );
+  await legacyPage.waitForTimeout(300);
+  const legacyChecks = await legacyPage.evaluate(() => {
+    const M = window.Module || {};
+    const optimizedViewEnabled =
+      typeof M._wyd_optimized_view_enabled === "function" ? M._wyd_optimized_view_enabled() : -1;
+    const probeText = (text) => {
+      const litPixels = M.ccall("wyd_compat_rasterize_utf8_probe", "number", ["string", "number"], [text, 14]);
+      return {
+        text,
+        width: M._wyd_compat_rasterize_probe_width(),
+        height: M._wyd_compat_rasterize_probe_height(),
+        litPixels,
+        hash: M._wyd_compat_rasterize_probe_hash() >>> 0,
+      };
+    };
+    const zh = probeText("战士测试");
+    const pt = probeText("Poção de Força");
+    const en = probeText("Warrior Test");
+    const qmark = probeText("????");
+    const ghostPixels = M.ccall(
+      "wyd_compat_rasterize_atlas_reuse_probe",
+      "number",
+      ["string", "string", "number"],
+      ["战士测试属性强化转移", "战", 14],
+    );
+    return {
+      optimizedViewEnabled,
+      glErrorTotal: typeof M._wyd_d3d9_gl_error_total === "function" ? M._wyd_d3d9_gl_error_total() : -1,
+      rasterProbes: { zh, pt, en, qmark },
+      atlasReuse: {
+        firstWidth: M._wyd_compat_atlas_reuse_first_width(),
+        secondWidth: M._wyd_compat_atlas_reuse_second_width(),
+        firstLit: M._wyd_compat_atlas_reuse_first_lit(),
+        secondLit: M._wyd_compat_atlas_reuse_second_lit(),
+        ghostPixels,
+        exactMatch: M._wyd_compat_atlas_reuse_exact_match(),
+      },
+    };
+  });
+  await legacyPage.close();
+  report.legacyChecks = { ...legacyChecks, consoleErrors: legacyConsoleErrors };
 
   const capturedFailedRequests = [...failedRequests];
   const capturedHttpErrors = [...httpErrorResponses];
@@ -515,8 +653,11 @@ try {
     tr.ptMax4 === "Poç" &&
     tr.ptMax5 === "Poç" &&
     tr.ptMax7 === "Poção";
-  const cp1252DecodeOk = report.utf8Checks?.cp1252Decoded === "Poção";
+  const cp1252DecodeOk =
+    report.utf8Checks?.cp1252Decoded === "Poção" &&
+    report.utf8Checks?.mixedCp1252Utf8Decoded === "Poção: 战士";
   const rp = report.utf8Checks?.rasterProbes || {};
+  const arOpt = report.utf8Checks?.atlasReuseOptimized || {};
   const rasterProbesOk =
     Boolean(rp.zh && rp.pt && rp.en && rp.qmark) &&
     rp.zh.width > 0 &&
@@ -533,7 +674,43 @@ try {
     rp.en.hash !== rp.qmark.hash &&
     rp.zh.hash !== rp.pt.hash &&
     rp.zh.hash !== rp.en.hash &&
-    rp.pt.hash !== rp.en.hash;
+    rp.pt.hash !== rp.en.hash &&
+    arOpt.firstWidth > arOpt.secondWidth &&
+    arOpt.secondWidth > 0 &&
+    arOpt.firstLit > arOpt.secondLit &&
+    arOpt.secondLit > 0 &&
+    arOpt.ghostPixels === 0 &&
+    arOpt.exactMatch === 1;
+  const fbg = report.utf8Checks?.fullBufferAsciiGuard || {};
+  const fullBufferAsciiGuardOk =
+    Boolean(fbg.before && fbg.after) &&
+    fbg.before.byteLen === 46 &&
+    fbg.before.val.endsWith("战") &&
+    fbg.after.hasReplacementChar === false &&
+    fbg.after.val === fbg.before.val &&
+    fbg.after.byteLen === 46;
+  const lc = report.legacyChecks || {};
+  const lrp = lc.rasterProbes || {};
+  const lar = lc.atlasReuse || {};
+  const legacyCjkAtlasOk =
+    lc.optimizedViewEnabled === 0 &&
+    lc.glErrorTotal === 0 &&
+    Array.isArray(lc.consoleErrors) &&
+    lc.consoleErrors.length === 0 &&
+    Boolean(lrp.zh && lrp.pt && lrp.en && lrp.qmark) &&
+    lrp.zh.width > 0 &&
+    lrp.zh.litPixels > 0 &&
+    lrp.zh.hash !== lrp.qmark.hash &&
+    lrp.pt.width > 0 &&
+    lrp.pt.litPixels > 0 &&
+    lrp.en.width > 0 &&
+    lrp.en.litPixels > 0 &&
+    lar.firstWidth > lar.secondWidth &&
+    lar.secondWidth > 0 &&
+    lar.firstLit > lar.secondLit &&
+    lar.secondLit > 0 &&
+    lar.ghostPixels === 0 &&
+    lar.exactMatch === 1;
   const imeCommitOk =
     (report.utf8Checks?.imeAfter?.imeCount || 0) >=
       (report.utf8Checks?.imeBefore?.imeCount || 0) + 1 &&
@@ -546,6 +723,8 @@ try {
     cp1252DecodeOk,
     rasterProbesOk,
     imeCommitOk,
+    fullBufferAsciiGuardOk,
+    legacyCjkAtlasOk,
   };
 
   report.ok =
@@ -567,6 +746,8 @@ try {
     cp1252DecodeOk &&
     rasterProbesOk &&
     imeCommitOk &&
+    fullBufferAsciiGuardOk &&
+    legacyCjkAtlasOk &&
     tier2Completed &&
     report.finalTieredState?.tier2Ready === true &&
     report.finalTieredState?.activeError === null &&
