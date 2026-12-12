@@ -19,7 +19,7 @@ Before cutting a release tag or producing installers, run and verify all mandato
   git status --short
   git rev-parse --short HEAD
   ```
-- [ ] **C++17 ASan+UBSan gameplay & protocol tests (includes `layout_asserts.cpp` 9 `static_assert` invariants)**
+- [ ] **C++17 ASan+UBSan gameplay & protocol tests (includes `layout_asserts.cpp` 34 `static_assert` invariants: 11 base 7.69 structs + 23 WYD M `0x4101..0x4108` size/offset checks)**
   ```bash
   cmake --build build/linux-asan --parallel
   ctest --test-dir build/linux-asan --output-on-failure
@@ -147,7 +147,7 @@ Run on the respective target OS (or CI matrix runner with platform toolchains):
 
 ```bash
 cd desktop
-npm ci
+npm install   # use `npm ci` only when a package-lock.json is committed in release CI
 ```
 
 | Platform | Script (`desktop/package.json`) | Exact `electron-builder` Output Targets | Signing & Notarization Requirements |
@@ -158,13 +158,18 @@ npm ci
 
 ### 2.3 Desktop Smoke & WSS Runtime Verification
 
+Run from inside `desktop/`:
+
 - [ ] Launch packaged binary with production URL:
   ```bash
   OPENWYD_CLIENT_URL="https://<prod-domain>/startup_harness.html?mode=play&displayMode=optimized&assetMode=tiered&autoboot=1&autostart=1" ./dist/OpenWyd*.AppImage
   ```
 - [ ] Verify `window.openwydDesktop.getCacheStats()` resolves and writes cached asset chunks under `app.getPath("userData")/asset-cache`.
 - [ ] Confirm WebGL2 renders at 60 FPS (`glErrorTotal == 0`), WSS connects over TLS 1.2/1.3 without certificate errors, CJK/PT/EN keyboard & IME input work cleanly, and closing all windows exits cleanly on Windows/Linux.
-- [ ] Publish checksums (`sha256sum desktop/dist/* > desktop/dist/SHA256SUMS.txt`).
+- [ ] Publish checksums:
+  ```bash
+  sha256sum dist/* > dist/SHA256SUMS.txt
+  ```
 
 ---
 
@@ -174,13 +179,12 @@ Mobile packaging bundles the prepared WASM web site plus `webclient/mobile-ui/` 
 
 ### 3.1 Prepare Web Site & Sync into `mobile/www`
 
-1. Ensure the prepared web site exists at `webclient/client-wasm/build/site` (containing `index.html`, `startup_harness.html`, tiered bundles, `tiered_asset_manifest.json`, and `wydm-ui/`):
+1. Ensure the prepared web site exists at `webclient/client-wasm/build/site` (containing `index.html`, `startup_harness.html`, tiered bundles, `tiered_asset_manifest.json`, and `wydm-ui/`). Omitting `--loading-art` lets `prepare_pages_site.py` convert `v769ClientRelease/UI/newtitle.wyt` automatically:
    ```bash
    python3 webclient/client-wasm/tools/prepare_pages_site.py \
      --link-dir webclient/client-wasm/build/link \
      --out-dir webclient/client-wasm/build/site \
-     --max-bytes 2800000000 \
-     --loading-art webclient/client-wasm/build/generated/openwyd_loading.png
+     --max-bytes 2800000000
    ```
    *(Or extract `/usr/share/nginx/html` from the verified `openwyd-web` release image.)*
 2. Verify sync guard test:
@@ -190,7 +194,7 @@ Mobile packaging bundles the prepared WASM web site plus `webclient/mobile-ui/` 
 3. Install Capacitor dependencies and sync web + mobile UI assets:
    ```bash
    cd mobile
-   npm ci
+   npm install   # use `npm ci` only when a package-lock.json is committed in release CI
    npm run sync:web   # copies prepared site + webclient/mobile-ui -> mobile/www
    ```
 4. Initialize native project directories (first time on a build host) and sync plugins/assets:
