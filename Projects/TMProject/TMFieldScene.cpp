@@ -2,6 +2,7 @@
 #include "TMFieldScene.h"
 #include "OpenWydOptimized.h"
 #include "WydMProtocol.h"
+#include "WydMZhLocalizer.h"
 #include "TMGlobal.h"
 #include "TMLog.h"
 #include "dsutil.h"
@@ -4091,7 +4092,11 @@ int TMFieldScene::OnControlEvent(unsigned int idwControlID, unsigned int idwEven
 			m_pQuestList[0]->m_bSelectEnable = 1;
 		}
 		if (m_pQuestContentList[0])
+		{
 			m_pQuestContentList[0]->SetVisible(1);
+			if (m_pQuestContentList[0]->m_nNumItem <= 0)
+				TMScene::LoadMsgText2(m_pQuestContentList[0], (char*)"UI\\QuestContents.txt", 0, 19);
+		}
 		if (m_pQuestList[1])
 		{
 			m_pQuestList[1]->SetVisible(0);
@@ -4133,7 +4138,11 @@ int TMFieldScene::OnControlEvent(unsigned int idwControlID, unsigned int idwEven
 			m_pQuestList[1]->m_bSelectEnable = 1;
 		}
 		if (m_pQuestContentList[1])
+		{
 			m_pQuestContentList[1]->SetVisible(1);
+			if (m_pQuestContentList[1]->m_nNumItem <= 0)
+				TMScene::LoadMsgText2(m_pQuestContentList[1], (char*)"UI\\QuestContents2.txt", 0, 19);
+		}
 		if (m_pQuestList[2])
 		{
 			m_pQuestList[2]->SetVisible(0);
@@ -4174,7 +4183,11 @@ int TMFieldScene::OnControlEvent(unsigned int idwControlID, unsigned int idwEven
 			m_pQuestList[2]->m_bSelectEnable = 1;
 		}
 		if (m_pQuestContentList[2])
+		{
 			m_pQuestContentList[2]->SetVisible(1);
+			if (m_pQuestContentList[2]->m_nNumItem <= 0)
+				TMScene::LoadMsgText2(m_pQuestContentList[2], (char*)"UI\\QuestContents3.txt", 0, 19);
+		}
 		if (m_pQuestList[3])
 		{
 			m_pQuestList[3]->SetVisible(0);
@@ -4215,7 +4228,11 @@ int TMFieldScene::OnControlEvent(unsigned int idwControlID, unsigned int idwEven
 			m_pQuestList[3]->m_bSelectEnable = 1;
 		}
 		if (m_pQuestContentList[3])
+		{
 			m_pQuestContentList[3]->SetVisible(1);
+			if (m_pQuestContentList[3]->m_nNumItem <= 0)
+				TMScene::LoadMsgText2(m_pQuestContentList[3], (char*)"UI\\QuestContents4.txt", 0, 19);
+		}
 		m_pQuestMemo->SetVisible(0);
 		return 1;
 	}
@@ -6791,7 +6808,7 @@ int TMFieldScene::FrameMove(unsigned int dwServerTime)
 
 	if (m_bCriticalError == 1 && m_pMessagePanel)
 	{
-		m_pMessagePanel->SetMessage("Critical Data Error In Client", 0);
+		m_pMessagePanel->SetMessage("客户端关键数据错误", 0);
 		m_pMessagePanel->SetVisible(1, 0);
 		return 1;
 	}
@@ -17849,8 +17866,13 @@ int TMFieldScene::OnPacketMessageChat(MSG_MessageChat* pStd)
 
 				auto pChatList = m_pChatList;
 
-				char szMsg[128]{};
-				sprintf(szMsg, "[%s]> %s", pPartyItem->GetText(), pStd->String);
+				char szDispSender[64]{};
+				char szDispBody[256]{};
+				WydZhTranslateEntityName(pPartyItem->GetText(), szDispSender, sizeof(szDispSender));
+				WydZhTranslateMessage(pStd->String, szDispBody, sizeof(szDispBody));
+
+				char szMsg[320]{};
+				snprintf(szMsg, sizeof(szMsg), "[%s]> %s", szDispSender, szDispBody);
 
 				pChatList->AddItem(new SListBoxItem(szMsg, 0xFFAAFFAA, 0.0f, 0.0f, 300.0f, 16.0f, 0, 0x77777777, 1, 0));
 
@@ -17898,8 +17920,13 @@ int TMFieldScene::OnPacketMessageChat_Index(MSG_MessageChat* pStd)
 
 				auto pChatList = m_pChatList;
 
-				char szMsg[128]{};
-				sprintf(szMsg, "[%s]> %s", pPartyItem->GetText(), pStd->String);
+				char szDispSender[64]{};
+				char szDispBody[256]{};
+				WydZhTranslateEntityName(pPartyItem->GetText(), szDispSender, sizeof(szDispSender));
+				WydZhTranslateMessage(str, szDispBody, sizeof(szDispBody));
+
+				char szMsg[320]{};
+				snprintf(szMsg, sizeof(szMsg), "[%s]> %s", szDispSender, szDispBody);
 
 				pChatList->AddItem(new SListBoxItem(szMsg, 0xFFAAFFAA, 0.0f, 0.0f, 300.0f, 16.0f, 0, 0x77777777, 1, 0));
 
@@ -17930,8 +17957,12 @@ int TMFieldScene::OnPacketMessageWhisper(MSG_MessageWhisper* pMsg)
 	int nIndex = 0;
 	unsigned int dwColor = 0xFFFFFF00;
 	bool bDrawText = true;
-	
-	char szMsg[128]{};
+
+	char szDispFrom[64]{};
+	char szDispBody[256]{};
+	WydZhTranslateEntityName(pMsg->MobName, szDispFrom, sizeof(szDispFrom));
+
+	char szMsg[320]{};
 	if (pMsg->String[0] == '-' && pMsg->Color == 3)
 	{
 		if (m_pChatGuild && !m_pChatGuild->m_bSelected)
@@ -17945,13 +17976,15 @@ int TMFieldScene::OnPacketMessageWhisper(MSG_MessageWhisper* pMsg)
 			nIndex = 2;
 		}
 
-		sprintf(szMsg, "[%s]> %s", pMsg->MobName, &pMsg->String[nIndex]);	
+		WydZhTranslateMessage(&pMsg->String[nIndex], szDispBody, sizeof(szDispBody));
+		snprintf(szMsg, sizeof(szMsg), "[%s]> %s", szDispFrom, szDispBody);
 	}
 	else if (pMsg->Color == 7)
 	{
 		dwColor = 0xFFBBBBBB;
 		nIndex = 0;
-		sprintf(szMsg, "[%s]> %s", pMsg->MobName, pMsg->String);		
+		WydZhTranslateMessage(pMsg->String, szDispBody, sizeof(szDispBody));
+		snprintf(szMsg, sizeof(szMsg), "[%s]> %s", szDispFrom, szDispBody);
 	}
 	else if (pMsg->String[0] == '=')
 	{
@@ -17961,7 +17994,8 @@ int TMFieldScene::OnPacketMessageWhisper(MSG_MessageWhisper* pMsg)
 			nIndex = 1;
 		}
 
-		sprintf(szMsg, "[%s]> %s", pMsg->MobName, &pMsg->String[nIndex]);		
+		WydZhTranslateMessage(&pMsg->String[nIndex], szDispBody, sizeof(szDispBody));
+		snprintf(szMsg, sizeof(szMsg), "[%s]> %s", szDispFrom, szDispBody);
 	}
 	else if (pMsg->String[0] == '@')
 	{
@@ -17979,7 +18013,8 @@ int TMFieldScene::OnPacketMessageWhisper(MSG_MessageWhisper* pMsg)
 			nIndex = 1;
 		}
 
-		sprintf(szMsg, "[%s]> %s", pMsg->MobName, &pMsg->String[nIndex]);
+		WydZhTranslateMessage(&pMsg->String[nIndex], szDispBody, sizeof(szDispBody));
+		snprintf(szMsg, sizeof(szMsg), "[%s]> %s", szDispFrom, szDispBody);
 	}
 	else if (pMsg->String[0] != '!')
 	{
@@ -17988,53 +18023,42 @@ int TMFieldScene::OnPacketMessageWhisper(MSG_MessageWhisper* pMsg)
 
 		m_pHelpList[3]->AddItem(new SListBoxItem((char*)" ", 0xFFFFFFFF, 0.0f, 0.0f, 300.0f, 16.0f, 0, 0x77777777, 1, 0));
 
-		sprintf(szMsg, g_pMessageStringTable[226], pMsg->MobName);
-		char szTime[128]{};
-		sprintf(szTime, "%s [%02d:%02d:%02d]", szMsg, sysTime.wHour, sysTime.wMinute, sysTime.wSecond);
+		snprintf(szMsg, sizeof(szMsg), g_pMessageStringTable[226], szDispFrom);
+		char szTime[160]{};
+		snprintf(szTime, sizeof(szTime), "%s [%02d:%02d:%02d]", szMsg, sysTime.wHour, sysTime.wMinute, sysTime.wSecond);
 		m_pHelpList[3]->AddItem(new SListBoxItem(szTime, 0xFFFFFFFF, 0.0f, 0.0f, 300.0f, 16.0f, 0, 0x77777777, 1, 0));
 
-		sprintf(szMsg, "%s", &pMsg->String[1]);
-		m_pHelpList[3]->AddItem(new SListBoxItem(szMsg, 0xFFFFFFCC, 0.0f, 0.0f, 300.0f, 16.0f, 0, 0x77777777, 1, 0));
+		WydZhTranslateMessage(&pMsg->String[1], szDispBody, sizeof(szDispBody));
+		m_pHelpList[3]->AddItem(new SListBoxItem(szDispBody, 0xFFFFFFCC, 0.0f, 0.0f, 300.0f, 16.0f, 0, 0x77777777, 1, 0));
 
 		if (m_pHelpMemo)
 			m_pHelpMemo->SetVisible(1);
 
 		return 1;
 	}
+	else
+	{
+		WydZhTranslateMessage(&pMsg->String[1], szDispBody, sizeof(szDispBody));
+		snprintf(szMsg, sizeof(szMsg), "[%s]> %s", szDispFrom, szDispBody);
+	}
 
 	if (!bDrawText)
 		return 1;
 
-	if (strlen(pMsg->MobName) + strlen(pMsg->String) <= 43)
+	char szLine1[256]{};
+	char szLine2[256]{};
+	if (!WydUtf8SplitAtColumns(szMsg, 44, szLine1, sizeof(szLine1), szLine2, sizeof(szLine2)))
 	{
-		sprintf(szMsg, "[%s]> %s", pMsg->MobName, &pMsg->String[nIndex]);
-
-		if(pChatList)
-			pChatList->AddItem(new SListBoxItem(szMsg, dwColor, 0.0, 0.0, 280.0f, 16.0f, 0, 0x77777777, 1, 0));
+		if (pChatList)
+			pChatList->AddItem(new SListBoxItem(szLine1, dwColor, 0.0, 0.0, 280.0f, 16.0f, 0, 0x77777777, 1, 0));
 	}
 	else
 	{
-		char szMsg2[128]{};
-		char szMsg3[128]{};
+		if (pChatList)
+			pChatList->AddItem(new SListBoxItem(szLine1, dwColor, 0.0f, 0.0f, 280.0f, 16.0f, 0, 0x77777777, 1, 0));
 
-		if (IsClearString(pMsg->String, 42))
-		{
-			strncpy(szMsg3, pMsg->String, 43);
-			sprintf(szMsg2, "%s", &pMsg->String[43]);
-		}
-		else
-		{
-			strncpy(szMsg3, pMsg->String, 42);
-			sprintf(szMsg2, "%s", &pMsg->String[42]);
-		}
-
-		sprintf(szMsg, "[%s]> %s", pMsg->MobName, &szMsg3[nIndex]);
-
-		if(pChatList)
-			pChatList->AddItem(new SListBoxItem(szMsg, dwColor, 0.0f, 0.0f, 280.0f, 16.0f, 0, 0x77777777, 1, 0));
-
-		if (strlen(pMsg->String) > 43 && pChatList)
-			pChatList->AddItem(new SListBoxItem(szMsg2, dwColor, 0.0f, 0.0f, 280.0f, 16.0f, 0, 0x77777777, 1, 0));
+		if (szLine2[0] && pChatList)
+			pChatList->AddItem(new SListBoxItem(szLine2, dwColor, 0.0f, 0.0f, 280.0f, 16.0f, 0, 0x77777777, 1, 0));
 	}
 
 	m_dwChatTime = g_pTimerManager->GetServerTime();
@@ -18051,7 +18075,7 @@ int TMFieldScene::OnPacketLongMessagePanel(MSG_LongMessagePanel* pMsg)
 	if (pMsg->Parm1 == 10)
 	{
 		for (int i = 0; i < 4; ++i)
-			strcpy(m_szEventTextTemp[i], pMsg->Line[i]);
+			WydZhTranslateMessage(pMsg->Line[i], m_szEventTextTemp[i], sizeof(m_szEventTextTemp[i]));
 		m_dwEventStartTime = 0;
 
 		return 1;
@@ -18065,8 +18089,10 @@ int TMFieldScene::OnPacketLongMessagePanel(MSG_LongMessagePanel* pMsg)
 
 		for (int j = 0; j < 4; ++j)
 		{
-			m_pChatListnotice->AddItem(new SListBoxItem(pMsg->Line[j], 0xFFCCAAFF, 0.0f, 0.0f, 300.0f, 16.0f, 0, 0x77777777, 1, 0));
-			m_pQuizText[j]->SetText(pMsg->Line[j], 0);
+			char szLine[256]{};
+			WydZhTranslateMessage(pMsg->Line[j], szLine, sizeof(szLine));
+			m_pChatListnotice->AddItem(new SListBoxItem(szLine, 0xFFCCAAFF, 0.0f, 0.0f, 300.0f, 16.0f, 0, 0x77777777, 1, 0));
+			m_pQuizText[j]->SetText(szLine, 0);
 		}
 
 		m_dwQuizStart = g_pTimerManager->GetServerTime();

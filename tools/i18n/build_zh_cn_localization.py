@@ -22,6 +22,7 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 from zh_cn_items import translate_item_name
+from zh_cn_runtime_data import QUEST_STRING_TABLE_ZH
 from zh_cn_strdef import LANGUAGE_ZH, STRDEF_ZH
 from zh_cn_ui_texts import (
     CHARDESC_FILES_ZH,
@@ -333,14 +334,19 @@ def build_quest_string_table_bytes(repo_root: Path) -> bytes:
     lines = src.decode("cp1252", errors="replace").splitlines()
     out_lines: list[str] = []
     for line in lines:
-        if "\t" not in line:
+        s = line.strip()
+        if not s:
             continue
-        qid, raw_text = line.split("\t", 1)
-        tr = translate_help_line(raw_text)
+        m = re.match(r"^(\d+)[\t ]+(.*)$", s)
+        if not m:
+            continue
+        qid = int(m.group(1))
+        raw_text = m.group(2)
+        tr = QUEST_STRING_TABLE_ZH.get(qid) or translate_help_line(raw_text)
         if not tr:
-            tr = f"任务提示{qid.strip()}"
-        tr_clean = re.sub(r"\s+", "_", tr)
-        out_lines.append(f"{qid.strip()}\t{tr_clean}")
+            tr = f"任务提示{qid}"
+        tr_clean = re.sub(r"\s+", "_", tr.strip())
+        out_lines.append(f"{qid}\t{tr_clean}")
     return ("\n".join(out_lines) + "\n").encode("utf-8")
 
 

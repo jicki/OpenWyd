@@ -565,14 +565,11 @@ int TMSelectCharScene::OnControlEvent(unsigned int idwControlID, unsigned int id
 			return 1;
 		}
 		char* szName = BASE_TransCurse(pEditID->GetText());
-		for (size_t i = 0; i < strlen(szName) - 1; i++)
+		if (!BASE_CheckValidString(szName))
 		{
-			if (szName[i] == -95 && szName[i + 1] == -95)
-			{
-				m_pMessagePanel->SetMessage(g_pMessageStringTable[17], 2000);
-				m_pMessagePanel->SetVisible(1, 1);
-				return 1;
-			}
+			m_pMessagePanel->SetMessage(g_pMessageStringTable[17], 2000);
+			m_pMessagePanel->SetVisible(1, 1);
+			return 1;
 		}
 
 		int slotId = 0;
@@ -702,14 +699,11 @@ int TMSelectCharScene::OnControlEvent(unsigned int idwControlID, unsigned int id
 		}
 
 		char* buf = m_pEditRename->GetText();
-		for (size_t i = 0; i < strlen(buf) - 1; i++)
+		if (!BASE_CheckValidString(buf))
 		{
-			if (buf[i] == -95 && buf[i + 1] == -95)
-			{
-				m_pMessagePanel->SetMessage(g_pMessageStringTable[17], 2000);
-				m_pMessagePanel->SetVisible(1, 1);
-				return 1;
-			}
+			m_pMessagePanel->SetMessage(g_pMessageStringTable[17], 2000);
+			m_pMessagePanel->SetVisible(1, 1);
+			return 1;
 		}
 
 		MSG_ReqTransper stReqTransper{}; 
@@ -1661,7 +1655,7 @@ int TMSelectCharScene::FrameMove(unsigned int dwServerTime)
 
 	if (m_bCriticalError == 1)
 	{
-		m_pMessagePanel->SetMessage("Critical Data Error In Client", 0);
+		m_pMessagePanel->SetMessage("客户端关键数据错误", 0);
 		m_pMessagePanel->SetVisible(1, 0);
 	}
 

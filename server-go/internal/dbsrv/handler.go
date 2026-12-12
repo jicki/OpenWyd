@@ -6,6 +6,7 @@ import (
 	"errors"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"openwyd/server-go/internal/migrate"
 	"openwyd/server-go/internal/protocol"
@@ -796,10 +797,20 @@ func truncateNULSafe(s string, maxBytes int) string {
 	if idx := strings.IndexByte(s, 0); idx >= 0 {
 		s = s[:idx]
 	}
-	if len(s) > maxBytes {
-		return s[:maxBytes]
+	if len(s) <= maxBytes {
+		return s
 	}
-	return s
+	if utf8.ValidString(s) {
+		end := 0
+		for i := range s {
+			if i > maxBytes {
+				break
+			}
+			end = i
+		}
+		return s[:end]
+	}
+	return s[:maxBytes]
 }
 
 // isOpenWydPublicDemoAccount mirrors IsOpenWydPublicDemoAccount in CFileDB.cpp:41-62.

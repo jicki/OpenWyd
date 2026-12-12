@@ -1,13 +1,13 @@
 
 #include "ProcessClientMessage.h"
 #include "IlegalCMD.h"
+#include "../WydM/Utf8Name.h"
 
 void Exec_MSG_MessageChat(int a_iConn, char *pMsg)
 {
 	MSG_MessageChat *m = (MSG_MessageChat*)pMsg;
 
-	m->String[MESSAGE_LENGTH - 1] = 0;
-	m->String[MESSAGE_LENGTH - 2] = 0;
+	wydm::Utf8SafeTruncateInPlace(m->String, MESSAGE_LENGTH - 1);
 
 	m->ID = a_iConn;
 

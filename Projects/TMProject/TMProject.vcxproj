@@ -303,6 +303,7 @@
     <ClInclude Include="TreeNode.h" />
     <ClInclude Include="UIBinary.h" />
     <ClInclude Include="WydMProtocol.h" />
+    <ClInclude Include="WydMZhLocalizer.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Basedef.cpp" />
@@ -435,6 +436,7 @@
     <ClCompile Include="TMVideoWnd.cpp" />
     <ClCompile Include="TreeNode.cpp" />
     <ClCompile Include="WydMProtocol.cpp" />
+    <ClCompile Include="WydMZhLocalizer.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="TMProject.rc" />

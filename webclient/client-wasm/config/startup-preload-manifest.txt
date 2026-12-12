@@ -51,6 +51,7 @@ v769ClientRelease/UI/*.txt@/UI/
 v769ClientRelease/UI/*.wyt@/UI/
 v769ClientRelease/UI/*.wys@/UI/
 v769ClientRelease/UI/*.csv@/UI/
+v769ClientRelease/UI/zh_cn_runtime.tsv@/UI/zh_cn_runtime.tsv
 v769ClientRelease/UI/*.cur@/UI/
 v769ClientRelease/UI/*.dat@/UI/
 v769ClientRelease/UI/*.guimat@/UI/

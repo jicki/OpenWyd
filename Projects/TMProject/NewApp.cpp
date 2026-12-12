@@ -958,7 +958,7 @@ DWORD NewApp::RunTick(MSG* pMsg)
 				else
 				{
 					g_dwStartPlayTime = 0;
-					g_pCurrentScene->m_pMessagePanel->SetMessage("End Replay", 4000);
+					g_pCurrentScene->m_pMessagePanel->SetMessage("回放结束", 4000);
 					g_pCurrentScene->m_pMessagePanel->SetVisible(1, 1);
 					g_pCurrentScene->m_pMyHuman->m_cHide = 0;
 				}

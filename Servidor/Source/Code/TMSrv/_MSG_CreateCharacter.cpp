@@ -1,13 +1,13 @@
 
 #include "ProcessClientMessage.h"
 #include "../WydM/ClassSystem.h"
+#include "../WydM/Utf8Name.h"
 
 void Exec_MSG_CreateCharacter(int conn, char *pMsg)
 {
 	MSG_CreateCharacter *m = (MSG_CreateCharacter*)pMsg;
 
-	m->MobName[NAME_LENGTH - 1] = 0;
-	m->MobName[NAME_LENGTH - 2] = 0;
+	wydm::Utf8SafeTruncateInPlace(m->MobName, NAME_LENGTH - 1);
 
 	if(pUser[conn].Mode != USER_SELCHAR)
 	{

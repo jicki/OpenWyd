@@ -2747,35 +2747,11 @@ int BASE_GetMobCheckSum(STRUCT_MOB *mob)
 #define ISALPHA(x) (((x) >= 'a' && (x) <= 'z') || ((x) >= 'A' && (x) <= 'Z'))
 #define ISDIGIT(x) ((x) >= '0' && (x) <= '9')
 
+#include "WydM/Utf8Name.h"
+
 bool BASE_CheckValidString(char *name)
 {
-	int l = strlen(name);
-
-	if (l < 4 || l >= NAME_LENGTH)  
-		return FALSE;
-
-	if (strcmp(name, "Reino") == 0 || strcmp(name, "subcreate") == 0 || strcmp(name, "create") == 0 || strcmp(name, "gritar") == 0 || strcmp(name, "king") == 0 || strcmp(name, "kingdom") == 0 ||
-	   strcmp(name, "getout") == 0 || strcmp(name, "gfame") == 0 || strcmp(name, "expulsar") == 0 || strcmp(name, "summonguild") == 0 || strcmp(name, "summon") == 0 || strcmp(name, "time") == 0 ||
-	   strcmp(name, "relo") == 0 || strcmp(name, "stopally") == 0 || strcmp(name, "stopwar") == 0)
-	   return FALSE;
-
-	for(int j = 0; j < l; j++)
-	{	 
-		char x = name[j];
-
-		if(x < 0) 
-		{
-			j++;
-			continue;
-		}
-
-		if(ISALPHA(x) || ISDIGIT(x) || x == '-')  
-			continue;
-
-		return false;
-	}
-
-	return true;
+	return wydm::IsValidCharacterName(name, NAME_LENGTH);
 }
 
 bool BASE_CheckHangul(unsigned short word)

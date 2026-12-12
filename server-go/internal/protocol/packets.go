@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"unicode/utf8"
 )
 
 // Core 7.69 opcodes verified against Servidor/Source/Code/Basedef.h.
@@ -83,8 +84,9 @@ var runeToWin1252High = func() map[rune]byte {
 	return m
 }()
 
-// DecodeWin1252CString decodes a fixed-size C buffer using WINDOWS-1252 and
-// truncating at the first 0x00 byte.
+// DecodeWin1252CString decodes a fixed-size C buffer, preserving valid 3/4-byte
+// UTF-8 strings (e.g. Simplified Chinese character names) while decoding legacy
+// single-byte WINDOWS-1252 strings verbatim, truncating at the first 0x00 byte.
 func DecodeWin1252CString(b []byte) string {
 	end := len(b)
 	for i, c := range b {
@@ -96,9 +98,31 @@ func DecodeWin1252CString(b []byte) string {
 	if end == 0 {
 		return ""
 	}
+	raw := b[:end]
+	hasHigh := false
+	for _, c := range raw {
+		if c >= 0x80 {
+			hasHigh = true
+			break
+		}
+	}
+	if hasHigh && utf8.Valid(raw) {
+		hasWideUtf8 := false
+		for i := 0; i < len(raw); {
+			r, size := utf8.DecodeRune(raw[i:])
+			if size >= 3 && r >= 0x0800 {
+				hasWideUtf8 = true
+				break
+			}
+			i += size
+		}
+		if hasWideUtf8 {
+			return string(raw)
+		}
+	}
 	var sb strings.Builder
 	sb.Grow(end)
-	for _, c := range b[:end] {
+	for _, c := range raw {
 		if c >= 0x80 && c <= 0x9F {
 			sb.WriteRune(win1252HighToRune[c-0x80])
 		} else {
@@ -108,8 +132,9 @@ func DecodeWin1252CString(b []byte) string {
 	return sb.String()
 }
 
-// EncodeWin1252CString encodes s into dst using WINDOWS-1252, truncating at an
-// embedded NUL or len(dst) and zero-padding the remaining bytes of dst.
+// EncodeWin1252CString encodes s into dst using WINDOWS-1252 for single-byte
+// Latin characters and UTF-8 for non-Latin Unicode runes (e.g. CJK) without
+// splitting multi-byte sequences, zero-padding the remaining bytes of dst.
 func EncodeWin1252CString(dst []byte, s string) {
 	clear(dst)
 	n := 0
@@ -119,12 +144,19 @@ func EncodeWin1252CString(dst []byte, s string) {
 		}
 		if r < 0x80 || (r >= 0xA0 && r <= 0xFF) {
 			dst[n] = byte(r)
+			n++
 		} else if b, ok := runeToWin1252High[r]; ok {
 			dst[n] = b
+			n++
 		} else {
-			dst[n] = '?'
+			var buf [utf8.UTFMax]byte
+			k := utf8.EncodeRune(buf[:], r)
+			if n+k > len(dst) {
+				break
+			}
+			copy(dst[n:n+k], buf[:k])
+			n += k
 		}
-		n++
 	}
 }
 

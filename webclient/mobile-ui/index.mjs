@@ -175,7 +175,7 @@ export function mountMobileHud({
     const btn = rootDocument.createElement("button");
     btn.type = "button";
     btn.className = "owm-preset-btn";
-    btn.textContent = `P${i + 1}`;
+    btn.textContent = `方案${i + 1}`;
     btn.setAttribute("data-testid", `mobile-preset-${i}`);
     btn.addEventListener("pointerdown", (e) => {
       e.preventDefault();
@@ -203,7 +203,7 @@ export function mountMobileHud({
   const transBtn = rootDocument.createElement("button");
   transBtn.type = "button";
   transBtn.className = "owm-skill-btn is-transcendence";
-  transBtn.textContent = "ULT";
+  transBtn.textContent = "必杀";
   transBtn.setAttribute("data-testid", "mobile-transcendence");
   transBtn.addEventListener("pointerdown", (e) => {
     e.preventDefault();
@@ -220,9 +220,9 @@ export function mountMobileHud({
   quickBar.className = "owm-zone owm-quick-bar";
   isolateControlEvents(quickBar);
   for (const [label, action, testId] of [
-    ["HP", () => wheel.triggerPotion("hp"), "mobile-hp"],
-    ["MP", () => wheel.triggerPotion("mp"), "mobile-mp"],
-    ["LOCK", () => wheel.triggerTargetLock(), "mobile-lock"],
+    ["红药", () => wheel.triggerPotion("hp"), "mobile-hp"],
+    ["蓝药", () => wheel.triggerPotion("mp"), "mobile-mp"],
+    ["锁定", () => wheel.triggerTargetLock(), "mobile-lock"],
   ]) {
     const btn = rootDocument.createElement("button");
     btn.type = "button";

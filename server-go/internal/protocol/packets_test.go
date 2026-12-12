@@ -425,3 +425,24 @@ func TestDBSaveMobSavingQuitAndGuildInfoPackets(t *testing.T) {
 		t.Fatalf("AccountInfo round-trip mismatch:\n got: %+v\nwant: %+v", accOut, accIn)
 	}
 }
+
+func TestUTF8ChineseCharacterNameRoundTrip(t *testing.T) {
+	for _, name := range []string{"龙战神", "测试战士", "剑圣1", "五字中文名"} {
+		raw, err := EncodeDBCreateCharacter(DBCreateCharacterPacket{
+			Header:   Header{Type: OpDBCreateCharacter, ID: 7, ClientTick: 100},
+			Slot:     0,
+			MobName:  name,
+			MobClass: 4,
+		})
+		if err != nil {
+			t.Fatalf("EncodeDBCreateCharacter(%q): %v", name, err)
+		}
+		out, err := DecodeDBCreateCharacter(raw)
+		if err != nil {
+			t.Fatalf("DecodeDBCreateCharacter(%q): %v", name, err)
+		}
+		if out.MobName != name {
+			t.Fatalf("Chinese MobName round-trip got %q, want %q", out.MobName, name)
+		}
+	}
+}

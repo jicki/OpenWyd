@@ -28,6 +28,7 @@
 #include "TMObjectContainer.h"
 #include "TMLight.h"
 #include "TMFieldScene.h"
+#include "WydMZhLocalizer.h"
 #include "TMSkillExplosion2.h"
 #include "SGrid.h"
 #include "TMEffectStart.h"
@@ -575,7 +576,7 @@ TMHuman::TMHuman(TMScene* pParentScene)
 
     if (g_pCurrentScene != nullptr)
     {
-        m_pNameLabel = new SText(-1, "NoName", 0xFFFFFFAA, 0.0f, 650.0f, 128.0f, 16.0f, 0, 0x55AA0000, 1, 0);
+        m_pNameLabel = new SText(-1, "", 0xFFFFFFAA, 0.0f, 650.0f, 128.0f, 18.0f, 0, 0x55AA0000, 1, 0);
         m_pAutoTradeDesc = new SText(-1, "", 0xFFFFFFFF, 0.0, 650.0f, 143.0f, 50.0f, 0, 0xFFFFFFFF, 1, 0);
         m_pAutoTradePanel = new SPanel(512, -10.0f, 635.0f, 141.0f, 43.0f, 0x77777777u, RENDERCTRLTYPE::RENDER_IMAGE_STRETCH);
         m_pAutoTradePanel->m_bSelectEnable = 0;
@@ -594,7 +595,7 @@ TMHuman::TMHuman(TMScene* pParentScene)
 
         m_pAutoTradeDesc->SetVisible(0);
 
-        m_pNickNameLabel = new SText(-1, "", 0xFFFFFFAA, 0.0f, 650.0f, 128.0f, 16.0f, 0, 0x55AA0000, 1, 0);
+        m_pNickNameLabel = new SText(-1, "", 0xFFFFFFAA, 0.0f, 650.0f, 128.0f, 18.0f, 0, 0x55AA0000, 1, 0);
         m_pNickNameLabel->m_GCBorder.nTextureSetIndex = -2;
 
         m_pNickNameLabel->SetVisible(0);
@@ -609,7 +610,7 @@ TMHuman::TMHuman(TMScene* pParentScene)
 
         g_pCurrentScene->m_pControlContainer->AddItem(m_pTitleProgressBar);
 
-        m_pTitleNameLabel = new SText(-1, "NoName", 0xFFFFFFAA, 0.0f, 0.0f, 200.0f, 16.0f, 0, 0x55AA0000, 1, 1);
+        m_pTitleNameLabel = new SText(-1, "", 0xFFFFFFAA, 0.0f, 0.0f, 200.0f, 18.0f, 0, 0x55AA0000, 1, 1);
         m_pTitleNameLabel->SetVisible(0);
         m_pTitleProgressBar->AddChild(m_pTitleNameLabel);
 
@@ -2388,7 +2389,7 @@ int TMHuman::FrameMove(unsigned int dwServerTime)
     unsigned int dwElapsedStartTime = dwServerTime - m_dwStartMoveTime;
     if (!dwUnitTime)
     {
-        pScene->m_pMessagePanel->SetMessage("Crashed Character Unit Time", 0);
+        pScene->m_pMessagePanel->SetMessage("角色时间数据异常", 0);
         pScene->m_pMessagePanel->SetVisible(1, 1);
         return 1;
     }
@@ -5077,7 +5078,11 @@ int TMHuman::OnPacketSetHpMp(MSG_SetHpMp* pStd)
         if (m_pMountHPBar && pFScene->m_pMHPBar && pFScene->m_pMHPBarT)
             pFScene->m_pMHPBar->SetCurrentProgress(m_pMountHPBar->GetCurrentProgress());
         if (pFScene->m_pMainCharName)
-            pFScene->m_pMainCharName->SetText(m_szName, 0);
+        {
+            char szDispMainName[64]{};
+            WydZhTranslateEntityName(m_szName, szDispMainName, sizeof(szDispMainName));
+            pFScene->m_pMainCharName->SetText(szDispMainName, 0);
+        }
         if (pFScene->m_pCurrentHPText)
         {
             char szHP[32]{};
@@ -5254,50 +5259,41 @@ int TMHuman::OnPacketMessageChat(MSG_STANDARD* pStd)
     else
         m_dwChatDelayTime = 3000;
 
-    char szMsg[128]{};
+    char szDispSpeaker[64]{};
+    WydZhTranslateEntityName(m_szName, szDispSpeaker, sizeof(szDispSpeaker));
 
-    if (strlen(pMsgChat->String) + strlen(m_szName) <= 50)
+    char szDispChat[256]{};
+    WydZhTranslateMessage(&pMsgChat->String[nIndex], szDispChat, sizeof(szDispChat));
+
+    char szFullMsg[320]{};
+    snprintf(szFullMsg, sizeof(szFullMsg), "[%s]> %s", szDispSpeaker, szDispChat);
+
+    char szLine1[256]{};
+    char szLine2[256]{};
+    if (!WydUtf8SplitAtColumns(szFullMsg, 44, szLine1, sizeof(szLine1), szLine2, sizeof(szLine2)))
     {
-        sprintf(szMsg, "[%s]> %s", m_szName, &pMsgChat->String[nIndex]);
-
-        auto ipNewItem = new SListBoxItem(szMsg, 0xFFFFFFFF, 0.0, 0.0, 280.0f, 16.0f, 0, 0x77777777u, 1u, 0);
+        auto ipNewItem = new SListBoxItem(szLine1, 0xFFFFFFFF, 0.0, 0.0, 280.0f, 16.0f, 0, 0x77777777u, 1u, 0);
 
         if (ipNewItem && pChatList)
             pChatList->AddItem(ipNewItem);
     }
     else
     {
-        char szMsg3[128]{};
-        char szMsg2[128]{};
-        if (IsClearString(pMsgChat->String, 39))
-        {
-            strncpy(szMsg3, pMsgChat->String, 40);
-            sprintf(szMsg2, "%s", &pMsgChat->String[40]);
-        }
-        else
-        {
-            strncpy(szMsg3, pMsgChat->String, 39);
-            sprintf(szMsg2, "%s", &pMsgChat->String[39]);
-        }
-
-        sprintf(szMsg, "[%s]> %s", m_szName, &szMsg3[nIndex]);
-
-        auto ipNewItem = new SListBoxItem(szMsg, 0xFFFFFFFF, 0.0, 0.0, 280.0f, 16.0f, 0, 0x77777777, 1u, 0);
+        auto ipNewItem = new SListBoxItem(szLine1, 0xFFFFFFFF, 0.0, 0.0, 280.0f, 16.0f, 0, 0x77777777, 1u, 0);
 
         if (ipNewItem && pChatList)
             pChatList->AddItem(ipNewItem);
 
-        auto ipNewItem2 = new SListBoxItem(szMsg2, 0xFFFFFFFF, 0.0, 0.0, 280.0f, 16.0f, 0, 0x77777777, 1u, 0);
+        auto ipNewItem2 = new SListBoxItem(szLine2, 0xFFFFFFFF, 0.0, 0.0, 280.0f, 16.0f, 0, 0x77777777, 1u, 0);
 
-        if (strlen(pMsgChat->String) > 40 && ipNewItem2 && pChatList)
+        if (szLine2[0] && ipNewItem2 && pChatList)
             pChatList->AddItem(ipNewItem2);
     }
 
-    sprintf(szMsg, "[%s]> %s", m_szName, &pMsgChat->String[nIndex]);
     pScene->m_dwChatTime = g_pTimerManager->GetServerTime();
 
     if (pMsgChat->String[0] != '=' && pMsgChat->String[0] != '-' && pMsgChat->String[0] != '@')
-        SetChatMessage(&pMsgChat->String[nIndex]);
+        SetChatMessage(szDispChat);
 
     return 1;
 }
@@ -5326,7 +5322,13 @@ int TMHuman::OnPacketMessageWhisper(MSG_MessageWhisper* pMsg)
     unsigned int dwColor = 0xFFFFFF00;
     int bDrawText = 1;
 
-    char szMsg[128]{};
+    char szDispFrom[64]{};
+    char szDispSelf[64]{};
+    char szDispBody[256]{};
+    WydZhTranslateEntityName(pMsg->MobName, szDispFrom, sizeof(szDispFrom));
+    WydZhTranslateEntityName(m_szName, szDispSelf, sizeof(szDispSelf));
+
+    char szMsg[320]{};
 
     if (pMsg->String[0] == '-' && pMsg->Color == 3)
     {
@@ -5342,12 +5344,14 @@ int TMHuman::OnPacketMessageWhisper(MSG_MessageWhisper* pMsg)
             nIndex = 2;
         }
 
-        sprintf_s(szMsg, "[%s]> %s", pMsg->MobName, &pMsg->String[nIndex]);
+        WydZhTranslateMessage(&pMsg->String[nIndex], szDispBody, sizeof(szDispBody));
+        snprintf(szMsg, sizeof(szMsg), "[%s]> %s", szDispFrom, szDispBody);
     }
     else if (pMsg->Color == 7)
     {
         dwColor = 0xFFBBBBBB;
-        sprintf_s(szMsg, "[%s]> %s", pMsg->MobName, pMsg->String);
+        WydZhTranslateMessage(pMsg->String, szDispBody, sizeof(szDispBody));
+        snprintf(szMsg, sizeof(szMsg), "[%s]> %s", szDispFrom, szDispBody);
     }
     else if (pMsg->String[0] == '=')
     {
@@ -5356,7 +5360,8 @@ int TMHuman::OnPacketMessageWhisper(MSG_MessageWhisper* pMsg)
             dwColor = 0xFFFF99FF;
             nIndex = 1;
         }
-        sprintf_s(szMsg, "[%s]> %s", pMsg->MobName, &pMsg->String[nIndex]);
+        WydZhTranslateMessage(&pMsg->String[nIndex], szDispBody, sizeof(szDispBody));
+        snprintf(szMsg, sizeof(szMsg), "[%s]> %s", szDispFrom, szDispBody);
     }
     else if (pMsg->String[0] == '@')
     {
@@ -5370,14 +5375,16 @@ int TMHuman::OnPacketMessageWhisper(MSG_MessageWhisper* pMsg)
             dwColor = 0xFF00AAFF;
             nIndex = 1;
         }
-        sprintf_s(szMsg, "[%s]> %s", pMsg->MobName, &pMsg->String[nIndex]);
+        WydZhTranslateMessage(&pMsg->String[nIndex], szDispBody, sizeof(szDispBody));
+        snprintf(szMsg, sizeof(szMsg), "[%s]> %s", szDispFrom, szDispBody);
     }
     else if (pMsg->String[0] != '!')
     {
         if (g_pCurrentScene->GetSceneType() == ESCENE_TYPE::ESCENE_FIELD && !pScene->m_pChatWhisper->m_bSelected)
             bDrawText = 0;
 
-        sprintf_s(szMsg, "[%s] : %s> %s", pMsg->MobName, m_szName, pMsg->String);
+        WydZhTranslateMessage(pMsg->String, szDispBody, sizeof(szDispBody));
+        snprintf(szMsg, sizeof(szMsg), "[%s] : %s> %s", szDispFrom, szDispSelf, szDispBody);
 
         _SYSTEMTIME sysTime;
         GetLocalTime(&sysTime);
@@ -5385,55 +5392,47 @@ int TMHuman::OnPacketMessageWhisper(MSG_MessageWhisper* pMsg)
         if (pScene->m_pHelpList[3] != nullptr)
             pScene->m_pHelpList[3]->AddItem(new SListBoxItem(" ", 0xFFFFFFFF, 0.0f, 0.0f, 280.0f, 16.0f, 0, 0x77777777u, 1u, 0));
 
-        sprintf_s(szMsg, g_pMessageStringTable[226], pMsg->MobName);
+        char szMemoHdr[128]{};
+        snprintf(szMemoHdr, sizeof(szMemoHdr), g_pMessageStringTable[226], szDispFrom);
 
-        char szTime[128]{};
-        sprintf_s(szTime, "%s [%02d:%02d:%02d]", szMsg, sysTime.wHour, sysTime.wMinute, sysTime.wSecond);
+        char szTime[160]{};
+        snprintf(szTime, sizeof(szTime), "%s [%02d:%02d:%02d]", szMemoHdr, sysTime.wHour, sysTime.wMinute, sysTime.wSecond);
 
         if (pScene->m_pHelpList[3] != nullptr)
             pScene->m_pHelpList[3]->AddItem(new SListBoxItem(szTime, 0xFFFFFFFF, 0.0f, 0.0f, 280.0f, 16.0f, 0, 0x77777777u, 1u, 0));
 
-        sprintf_s(szMsg, "%s", &pMsg->String[1]);
+        char szMemoBody[256]{};
+        WydZhTranslateMessage(&pMsg->String[1], szMemoBody, sizeof(szMemoBody));
 
         if (pScene->m_pHelpList[3] != nullptr)
-            pScene->m_pHelpList[3]->AddItem(new SListBoxItem(szMsg, 0xFFFFFFCC, 0.0f, 0.0f, 280.0f, 16.0f, 0, 0x77777777u, 1u, 0));
+            pScene->m_pHelpList[3]->AddItem(new SListBoxItem(szMemoBody, 0xFFFFFFCC, 0.0f, 0.0f, 280.0f, 16.0f, 0, 0x77777777u, 1u, 0));
 
         if (pScene->m_pHelpMemo)
             pScene->m_pHelpMemo->SetVisible(1);
+    }
+    else
+    {
+        WydZhTranslateMessage(&pMsg->String[1], szDispBody, sizeof(szDispBody));
+        snprintf(szMsg, sizeof(szMsg), "[%s]> %s", szDispFrom, szDispBody);
     }
 
     if (!bDrawText)
         return 1;
 
-    if (strlen(pMsg->MobName) + strlen(szMsg) <= 55)
+    char szLine1[256]{};
+    char szLine2[256]{};
+    if (!WydUtf8SplitAtColumns(szMsg, 44, szLine1, sizeof(szLine1), szLine2, sizeof(szLine2)))
     {
         if (pChatList)
-            pChatList->AddItem(new SListBoxItem(szMsg, dwColor, 0.0f, 0.0f, 280.0f, 16.0f, 0, 0x77777777u, 1u, 0));
+            pChatList->AddItem(new SListBoxItem(szLine1, dwColor, 0.0f, 0.0f, 280.0f, 16.0f, 0, 0x77777777u, 1u, 0));
     }
     else
     {
-        char szMsg2[128]{};
-        char szMsg3[128]{};
-
-        if (IsClearString(szMsg, 54))
-        {
-            strncpy(szMsg3, szMsg, 55);
-            sprintf(szMsg2, "%s", &szMsg[55]);
-        }
-        else
-        {
-            strncpy(szMsg3, szMsg, 54);
-            sprintf(szMsg2, "%s", &szMsg[54]);
-        }
-
         if (pChatList)
-            pChatList->AddItem(new SListBoxItem(szMsg3, dwColor, 0.0f, 0.0f, 280.0f, 16.0f, 0, 0x77777777u, 1u, 0));
+            pChatList->AddItem(new SListBoxItem(szLine1, dwColor, 0.0f, 0.0f, 280.0f, 16.0f, 0, 0x77777777u, 1u, 0));
 
-        if (strlen(szMsg) > 55)
-        {
-            if (pChatList)
-                pChatList->AddItem(new SListBoxItem(szMsg2, dwColor, 0.0f, 0.0f, 280.0f, 16.0f, 0, 0x77777777u, 1u, 0));
-        }
+        if (szLine2[0] && pChatList)
+            pChatList->AddItem(new SListBoxItem(szLine2, dwColor, 0.0f, 0.0f, 280.0f, 16.0f, 0, 0x77777777u, 1u, 0));
     }
     return 1;
 }
@@ -6073,16 +6072,24 @@ void TMHuman::UpdateScore(int nGuildLevel)
 
         if(pDest == nullptr)
         {
+            char szDispName[64]{};
+            WydZhTranslateEntityName(m_szName, szDispName, sizeof(szDispName));
+
+            char szDispNick[64]{};
+            WydZhTranslateSubtitle(m_szNickName, szDispNick, sizeof(szDispNick));
+
             if (m_pNameLabel)
-                m_pNameLabel->SetText(m_szName, 1);
+                m_pNameLabel->SetText(szDispName, 1);
 
             if (m_pTitleNameLabel)
-                m_pTitleNameLabel->SetText(m_szName, 2);
+                m_pTitleNameLabel->SetText(szDispName, 2);
 
             if (m_pNickNameLabel)
             {
-                m_pNickNameLabel->SetText(m_szNickName, 1);
+                m_pNickNameLabel->SetText(szDispNick, 1);
                 m_pNickNameLabel->SetTextColor(0xFFCCCCCC);
+                int nNickCols = WydUtf8VisualColumns(szDispNick);
+                m_pNickNameLabel->SetSize((float)nNickCols * 6.0f + 18.0f, 18.0f);
             }
 
             if (pScene->GetSceneType() == ESCENE_TYPE::ESCENE_FIELD)
@@ -6133,7 +6140,8 @@ void TMHuman::UpdateScore(int nGuildLevel)
                     m_pNameLabel->m_cBorder = 0;
             }
 
-            m_pNameLabel->SetSize(strlen(m_szName) * 6.0f + 18.0f, 16.0f);
+            if (m_pNameLabel)
+                m_pNameLabel->SetSize((float)WydUtf8VisualColumns(m_pNameLabel->GetText()) * 6.0f + 18.0f, 18.0f);
 
             if (m_pNameLabel && m_pNameLabel->m_cBorder)
                 m_cSummons = 0;
@@ -6143,13 +6151,18 @@ void TMHuman::UpdateScore(int nGuildLevel)
             char szMyMob[64] = { 0 };
             memcpy(szMyMob, m_szName, pDest - m_szName);
 
+            char szDispMyMob[64]{};
+            WydZhTranslateEntityName(szMyMob, szDispMyMob, sizeof(szDispMyMob));
+
             m_cSummons = 1;
-            m_pNameLabel->SetText(szMyMob, 0);
+            if (m_pNameLabel)
+                m_pNameLabel->SetText(szDispMyMob, 0);
 
             if (m_pTitleNameLabel)
-                m_pTitleNameLabel->SetText(szMyMob, 0);
+                m_pTitleNameLabel->SetText(szDispMyMob, 0);
 
-            m_pNameLabel->SetSize(strlen(szMyMob) * 6.0f + 18.0f, 16.0f);
+            if (m_pNameLabel)
+                m_pNameLabel->SetSize((float)WydUtf8VisualColumns(szDispMyMob) * 6.0f + 18.0f, 18.0f);
         }
 
         if (m_pSkinMesh)
@@ -7950,9 +7963,9 @@ void TMHuman::LabelPosition()
                         m_pMountHPBar->m_GCProgress.nHeight = m_pMountHPBar->m_nHeight - 4.0f;
                     }
 
-                    int nLen2 = strlen(m_pNameLabel->GetText());
+                    int nLen2 = WydUtf8VisualColumns(m_pNameLabel->GetText());
                     int nLen3 = strlen(m_TradeDesc);
-                    int nLen4 = strlen(m_pNickNameLabel->GetText());
+                    int nLen4 = WydUtf8VisualColumns(m_pNickNameLabel->GetText());
 
                     m_pChatMsg->SetRealPos((float)vPosInX - (float)(m_pChatMsg->m_nWidth / 2.0f), (float)vPosInY - 60.0f);
                     m_pAutoTradeDesc->SetRealPos((float)vPosInX - ((150.0f * fWidthRatio) / 2.0f), (float)vPosInY - (float)(3.0f * RenderDevice::m_fHeightRatio));
@@ -8395,9 +8408,9 @@ void TMHuman::LabelPosition2()
                         m_pMountHPBar->m_GCProgress.nHeight = m_pMountHPBar->m_nHeight - 4.0f;
                     }
 
-                    int nLen2 = strlen(m_pNameLabel->GetText());
+                    int nLen2 = WydUtf8VisualColumns(m_pNameLabel->GetText());
                     int nLen3 = strlen(m_TradeDesc);
-                    int nLen4 = strlen(m_pNickNameLabel->GetText());
+                    int nLen4 = WydUtf8VisualColumns(m_pNickNameLabel->GetText());
 
                     m_pChatMsg->SetRealPos((float)vPosInX - (float)(m_pChatMsg->m_nWidth / 2.0f), (float)vPosInY - 60.0f);
                     m_pAutoTradeDesc->SetRealPos((float)vPosInX - ((150.0f * fWidthRatio) / 2.0f), (float)vPosInY - (float)(3.0f * RenderDevice::m_fHeightRatio));
@@ -13675,10 +13688,7 @@ void TMHuman::SetChatMessage(const char* szString)
         m_dwStartChatMsgTime = g_pTimerManager->GetServerTime();
 
         char temp[256]{ 0 };
-        sprintf_s(temp, "%s", m_pNameLabel->GetText());
-
-        GetChatLen(temp, &nHeight);
-        sprintf_s(temp, "%s", szString);
+        WydZhTranslateMessage(szString, temp, sizeof(temp));
 
         m_pChatMsg->SetText(temp, 0);
 
@@ -13692,7 +13702,7 @@ int TMHuman::GetChatLen(const char* szString, int* pHeight)
     if (m_dwDelayDel)
         return 0;
 
-    int len = strlen(szString);
+    int len = WydUtf8VisualColumns(szString);
     int nLen = 0;
     if (len >= 41)
         nLen = 256;
@@ -15326,7 +15336,7 @@ void TMHuman::CreateControl()
 
     m_pAutoTradeDesc->SetVisible(0);
 
-    m_pNickNameLabel = new SText(-1, "", 0xFFFFFFAA, 0.0f, 650.0f, 128.0f, 16.0f, 0, 0x55AA0000u, 1u, 0);
+    m_pNickNameLabel = new SText(-1, "", 0xFFFFFFAA, 0.0f, 650.0f, 128.0f, 18.0f, 0, 0x55AA0000u, 1u, 0);
     m_pNickNameLabel->m_GCBorder.nTextureSetIndex = -2;
     m_pNickNameLabel->SetVisible(0);
     m_pAutoTradePanel->SetVisible(0);

@@ -1448,20 +1448,57 @@ int BASE_GetItemColorEffect(STRUCT_ITEM* item)
 
 char BASE_CheckValidString(char* name)
 {
-    int size = strlen(name);
+    if (!name)
+        return 0;
+    size_t size = strlen(name);
     if (size < 4 || size >= 16)
         return 0;
 
-    for (int j = 0; j < size; ++j)
+    const unsigned char* u = reinterpret_cast<const unsigned char*>(name);
+    size_t j = 0;
+    while (j < size)
     {
-        char x = name[j];
-        if (x < 0)
+        unsigned char b0 = u[j];
+        if (b0 <= 0x7Fu)
         {
-            if (!name[++j])
-                return 0;
-        }
-        else if ((x < 'a' || x > 'z') && (x < 'A' || x > 'Z') && (x < '0' || x > '9') && x != '-')
+            if ((b0 >= 'a' && b0 <= 'z') || (b0 >= 'A' && b0 <= 'Z') ||
+                (b0 >= '0' && b0 <= '9') || b0 == '-')
+            {
+                ++j;
+                continue;
+            }
             return 0;
+        }
+        if (b0 >= 0xC2u && b0 <= 0xDFu)
+        {
+            if (j + 2 > size || (u[j + 1] & 0xC0u) != 0x80u)
+                return 0;
+            j += 2;
+            continue;
+        }
+        if (b0 >= 0xE0u && b0 <= 0xEFu)
+        {
+            if (j + 3 > size || (u[j + 1] & 0xC0u) != 0x80u || (u[j + 2] & 0xC0u) != 0x80u)
+                return 0;
+            if ((b0 == 0xE0u && u[j + 1] < 0xA0u) || (b0 == 0xEDu && u[j + 1] >= 0xA0u))
+                return 0;
+            // Reject fullwidth space U+3000 (E3 80 80)
+            if (b0 == 0xE3u && u[j + 1] == 0x80u && u[j + 2] == 0x80u)
+                return 0;
+            j += 3;
+            continue;
+        }
+        if (b0 >= 0xF0u && b0 <= 0xF4u)
+        {
+            if (j + 4 > size || (u[j + 1] & 0xC0u) != 0x80u ||
+                (u[j + 2] & 0xC0u) != 0x80u || (u[j + 3] & 0xC0u) != 0x80u)
+                return 0;
+            if ((b0 == 0xF0u && u[j + 1] < 0x90u) || (b0 == 0xF4u && u[j + 1] > 0x8Fu))
+                return 0;
+            j += 4;
+            continue;
+        }
+        return 0;
     }
 
     return 1;

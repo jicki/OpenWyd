@@ -208,13 +208,13 @@
     }
     #wyd-text-input {
       position: fixed;
-      left: -10000px;
-      top: 0;
+      left: 24px;
+      bottom: 72px;
       width: 1px;
-      height: 1px;
+      height: 18px;
       padding: 0;
       border: 0;
-      opacity: 0;
+      opacity: 0.01;
       pointer-events: none;
     }
     .loading-overlay {
@@ -1501,6 +1501,7 @@
 
     const heldKeys = new Set();
     let textInputComposing = false;
+    let lastCompositionEndAt = 0;
     let suppressCommittedText = '';
     const utf8TextEncoder = typeof TextEncoder === 'function' ? new TextEncoder() : null;
     const sendClientChars = (text) => {
@@ -1577,12 +1578,20 @@
     };
     window.addEventListener('keydown', (event) => {
       if (!routeKeyboardToClient() || !window.Module || typeof Module._wyd_key_event !== 'function') return;
+      const browserTextMode = document.activeElement === textInputEl;
+      if (browserTextMode) {
+        if (event.isComposing || event.keyCode === 229 || event.key === 'Process' || textInputComposing) {
+          return;
+        }
+        if (event.key === 'Enter' && (performance.now() - lastCompositionEndAt) < 50) {
+          return;
+        }
+      }
       const keyCode = keyCodeForEvent(event);
       if (!keyCode) return;
       resumeClientAudio();
       heldKeys.add(keyCode);
       Module._wyd_key_event(event.altKey ? WM_SYSKEYDOWN : WM_KEYDOWN, keyCode >>> 0, event.repeat ? 1 : 0);
-      const browserTextMode = document.activeElement === textInputEl;
       if (browserTextMode) {
         const directControlChars = {
           Backspace: 0x08, Tab: 0x09, Enter: 0x0D, Escape: 0x1B
@@ -1603,6 +1612,10 @@
     });
     window.addEventListener('keyup', (event) => {
       if (!routeKeyboardToClient() || !window.Module || typeof Module._wyd_key_event !== 'function') return;
+      if (document.activeElement === textInputEl &&
+          (event.isComposing || event.keyCode === 229 || event.key === 'Process' || textInputComposing)) {
+        return;
+      }
       const keyCode = keyCodeForEvent(event);
       if (!keyCode) return;
       event.preventDefault();
@@ -1625,8 +1638,9 @@
     };
     textInputEl.addEventListener('compositionend', (event) => {
       textInputComposing = false;
+      lastCompositionEndAt = performance.now();
       if (document.body.classList.contains('wydm-panel-open') || isInsideOverlayUi(event.target)) return;
-      const committed = event.data || '';
+      const committed = event.data || textInputEl.value || '';
       dispatchImeCommit(committed);
       suppressCommittedText = committed;
       textInputEl.value = '';
@@ -1642,8 +1656,10 @@
       if (document.body.classList.contains('wydm-panel-open') || isInsideOverlayUi(event.target)) return;
       if (!clientTextInputActive()) return;
       const inputType = event.inputType || '';
-      if (inputType === 'insertCompositionText' || textInputComposing) {
-        event.preventDefault();
+      if (inputType === 'insertCompositionText' ||
+          inputType === 'deleteCompositionText' ||
+          event.isComposing ||
+          textInputComposing) {
         return;
       }
       if (inputType.startsWith('insert')) {
@@ -1668,7 +1684,23 @@
       suppressCommittedText = pasted;
       textInputEl.value = '';
     });
-    textInputEl.addEventListener('input', () => {
+    textInputEl.addEventListener('input', (event) => {
+      if (event.isComposing || textInputComposing) {
+        return;
+      }
+      if (document.body.classList.contains('wydm-panel-open') || isInsideOverlayUi(event.target)) {
+        textInputEl.value = '';
+        return;
+      }
+      const uncommitted = textInputEl.value || '';
+      if (uncommitted && clientTextInputActive()) {
+        if (uncommitted === suppressCommittedText) {
+          suppressCommittedText = '';
+        } else {
+          suppressCommittedText = '';
+          sendClientChars(uncommitted);
+        }
+      }
       textInputEl.value = '';
     });
     window.addEventListener('blur', () => {

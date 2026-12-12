@@ -19,6 +19,7 @@
 #include "TMEffectFirework.h"
 #include "TMSnow.h"
 #include "TMRain.h"
+#include "WydMZhLocalizer.h"
 
 namespace
 {
@@ -1447,18 +1448,28 @@ int TMScene::OnPacketEvent(unsigned int dwCode, char* pSBuffer)
 		pMsgPanel->String[127] = 0;
 		pMsgPanel->String[126] = 0;
 
-		if (m_eSceneType == ESCENE_TYPE::ESCENE_SELCHAR && pMsgPanel->String[0] == '^')
+		// Translate server notice/dialogue messages while preserving control packets (!#, !!, !!!, !!#)
+		const bool isControlPanel =
+			(pMsgPanel->String[0] == '!' && (pMsgPanel->String[1] == '#' || pMsgPanel->String[1] == '!')) ||
+			(pMsgPanel->String[1] == '!' && pMsgPanel->String[2] == '!' && (pMsgPanel->String[3] == '!' || pMsgPanel->String[3] == '#'));
+		char szTranslatedPanel[256]{};
+		if (!isControlPanel)
+			WydZhTranslateMessage(pMsgPanel->String, szTranslatedPanel, sizeof(szTranslatedPanel));
+		else
+			snprintf(szTranslatedPanel, sizeof(szTranslatedPanel), "%s", pMsgPanel->String);
+
+		if (m_eSceneType == ESCENE_TYPE::ESCENE_SELCHAR && szTranslatedPanel[0] == '^')
 		{
-			char szMsg[128]{ 0 };
-			sprintf_s(szMsg, "%s", &pMsgPanel->String[1]);
+			char szMsg[256]{ 0 };
+			snprintf(szMsg, sizeof(szMsg), "%s", &szTranslatedPanel[1]);
 
 			m_pMessageBox2->SetMessage(szMsg, 0, nullptr);
 			m_pMessageBox2->SetVisible(1);
 		}
-		else if (pMsgPanel->String[0] == '^')
+		else if (szTranslatedPanel[0] == '^')
 		{
-			char szMsg[128]{ 0 };
-			sprintf_s(szMsg, "%s", &pMsgPanel->String[1]);
+			char szMsg[256]{ 0 };
+			snprintf(szMsg, sizeof(szMsg), "%s", &szTranslatedPanel[1]);
 
 			m_pMessagePanel->SetMessage(szMsg, 7000);
 			m_pMessagePanel->SetVisible(1, 1);
@@ -1499,7 +1510,7 @@ int TMScene::OnPacketEvent(unsigned int dwCode, char* pSBuffer)
 
 			if (pFocusedObject->IsInTown() == 1 || (int)pFocusedObject->m_vecPosition.x >> 7 != 31 || (int)pFocusedObject->m_vecPosition.y >> 7 != 31)
 			{
-				m_pMessagePanel->SetMessage(pMsgPanel->String, 4000);
+				m_pMessagePanel->SetMessage(szTranslatedPanel, 4000);
 				m_pMessagePanel->SetVisible(1, 1);
 			}
 		}
@@ -1521,7 +1532,7 @@ int TMScene::OnPacketEvent(unsigned int dwCode, char* pSBuffer)
 					pMsgPanel->String[iSt] = '_';
 			}
 		}
-		else if (pMsgPanel->String[0] == '!' || pMsgPanel->String[1] == '!')
+		else if (pMsgPanel->String[0] == '!' && pMsgPanel->String[1] == '!')
 		{
 			if (g_pCurrentScene->m_eSceneType == ESCENE_TYPE::ESCENE_FIELD)
 			{
@@ -1539,11 +1550,12 @@ int TMScene::OnPacketEvent(unsigned int dwCode, char* pSBuffer)
 				return 1;
 			}
 		}
-		else if (pMsgPanel->String[0] == '!')
+		else if (szTranslatedPanel[0] == '!')
 		{
 			SYSTEMTIME sysTime;
 			GetLocalTime(&sysTime);
 
+			const char* noticeBody = &szTranslatedPanel[1];
 			if (g_pCurrentScene->m_eSceneType == ESCENE_TYPE::ESCENE_FIELD)
 			{
 				auto pFScene = static_cast<TMFieldScene*>(g_pCurrentScene);
@@ -1552,13 +1564,13 @@ int TMScene::OnPacketEvent(unsigned int dwCode, char* pSBuffer)
 				pFScene->m_pHelpList[3]->AddItem(pItem3);
 
 				char szTime[128]{ 0 };
-				char _Buffer[128]{ 0 };
+				char _Buffer[256]{ 0 };
 
-				sprintf_s(szTime, "SMS [%02d:%02d:%02d]", sysTime.wHour, sysTime.wMinute, sysTime.wSecond);
+				snprintf(szTime, sizeof(szTime), "系统消息 [%02d:%02d:%02d]", sysTime.wHour, sysTime.wMinute, sysTime.wSecond);
 				auto pItem = new SListBoxItem(szTime, 0xFFBBFFFF, 0.0f, 0.0f, 300.0f, 16.0f, 0, 0x77777777u, 1u, 0);
 				pFScene->m_pHelpList[3]->AddItem(pItem);
 
-				sprintf_s(_Buffer, "%s", &pMsgPanel->String[1]);
+				snprintf(_Buffer, sizeof(_Buffer), "%s", noticeBody);
 
 				auto pItem2 = new SListBoxItem(_Buffer, 0xFFBBFFCC, 0.0f, 0.0f, 300.0f, 16.0f, 0, 0x77777777u, 1u, 0);
 				pFScene->m_pHelpList[3]->AddItem(pItem2);
@@ -1575,15 +1587,15 @@ int TMScene::OnPacketEvent(unsigned int dwCode, char* pSBuffer)
 						g_pObjectManager->m_stMemo[l].dwColor = -1;
 						sprintf_s(g_pObjectManager->m_stMemo[l].szString, "");
 						g_pObjectManager->m_stMemo[l + 1].dwColor = 0xFFBBFFFF;
-						sprintf_s(g_pObjectManager->m_stMemo[l + 1].szString, "SMS [%02d:%02d:%02d]", sysTime.wHour, sysTime.wMinute, sysTime.wSecond);
+						snprintf(g_pObjectManager->m_stMemo[l + 1].szString, sizeof(g_pObjectManager->m_stMemo[l + 1].szString), "系统消息 [%02d:%02d:%02d]", sysTime.wHour, sysTime.wMinute, sysTime.wSecond);
 
 						g_pObjectManager->m_stMemo[l + 2].dwColor = 0xFFBBFFCC;
-						sprintf_s(g_pObjectManager->m_stMemo[l + 2].szString, "%s", &pMsgPanel->String[1]);
+						snprintf(g_pObjectManager->m_stMemo[l + 2].szString, sizeof(g_pObjectManager->m_stMemo[l + 2].szString), "%s", noticeBody);
 					}
 				}
 			}
 
-			m_pMessagePanel->SetMessage(&pMsgPanel->String[1], 4000u);
+			m_pMessagePanel->SetMessage(const_cast<char*>(noticeBody), 4000u);
 			m_pMessagePanel->SetVisible(1, 1);
 		}
 		else if (pMsgPanel->String[0] == '2' && pMsgPanel->String[1] == '0' && pMsgPanel->String[2] == '0')
@@ -1600,35 +1612,25 @@ int TMScene::OnPacketEvent(unsigned int dwCode, char* pSBuffer)
 		}
 		else
 		{
-			m_pMessagePanel->SetMessage(pMsgPanel->String, 4000u);
+			m_pMessagePanel->SetMessage(szTranslatedPanel, 4000u);
 			m_pMessagePanel->SetVisible(1, 1);
 		}
 
 		SListBox* pChatList = static_cast<SListBox*>(m_pControlContainer->FindControl(65667));
 
-		int len = strlen(pMsgPanel->String);
-		int size = 50;
-		if (len > size)
+		const char* chatSrc = (szTranslatedPanel[0] == '!' || szTranslatedPanel[0] == '^')
+			? &szTranslatedPanel[1]
+			: szTranslatedPanel;
+
+		char szChatLine1[256]{};
+		char szChatLine2[256]{};
+		if (WydUtf8SplitAtColumns(chatSrc, 44, szChatLine1, sizeof(szChatLine1), szChatLine2, sizeof(szChatLine2)))
 		{
-			char szMsg2[128]{};
-			char szMsg3[128]{};
-
-			if (IsClearString(pMsgPanel->String, size - 1))
-			{
-				strncpy(szMsg3, pMsgPanel->String, size);
-				sprintf(szMsg2, "%s", &pMsgPanel->String[size]);
-			}
-			else
-			{
-				strncpy(szMsg3, pMsgPanel->String, size - 1);
-				sprintf(szMsg2, "%s", &pMsgPanel->String[size - 1]);
-			}
-
-			SListBoxItem* ipNewItem = new SListBoxItem(szMsg3, 0xFFCCAAFF, 0.0f, 0.0f, 280.0f, 16.0f, 0, 0x77777777, 1u, 0);
+			SListBoxItem* ipNewItem = new SListBoxItem(szChatLine1, 0xFFCCAAFF, 0.0f, 0.0f, 280.0f, 16.0f, 0, 0x77777777, 1u, 0);
 			if (ipNewItem && pChatList)
 				pChatList->AddItem(ipNewItem);
 
-			SListBoxItem* ipNewItem2 = new SListBoxItem(szMsg2, 0xFFCCAAFF, 0.0f, 0.0f, 280.0f, 16.0, 0, 0x77777777, 1u, 0);
+			SListBoxItem* ipNewItem2 = new SListBoxItem(szChatLine2, 0xFFCCAAFF, 0.0f, 0.0f, 280.0f, 16.0, 0, 0x77777777, 1u, 0);
 			if (ipNewItem2 && pChatList)
 				pChatList->AddItem(ipNewItem2);
 		}
@@ -1639,47 +1641,47 @@ int TMScene::OnPacketEvent(unsigned int dwCode, char* pSBuffer)
 				TMFieldScene* pFScene = static_cast<TMFieldScene*>(g_pCurrentScene);
 				if (!strcmp(pMsgPanel->String, "Whisper : Off"))
 				{
-					sprintf(pMsgPanel->String, "%s%s", g_pMessageStringTable[448], g_pMessageStringTable[447]);
+					snprintf(szChatLine1, sizeof(szChatLine1), "%s%s", g_pMessageStringTable[448], g_pMessageStringTable[447]);
 					pFScene->SetWhisper(0);
 				}
 				if (!strcmp(pMsgPanel->String, "Whisper : On"))
 				{
-					sprintf(pMsgPanel->String, "%s%s", g_pMessageStringTable[448], g_pMessageStringTable[446]);
+					snprintf(szChatLine1, sizeof(szChatLine1), "%s%s", g_pMessageStringTable[448], g_pMessageStringTable[446]);
 					pFScene->SetWhisper(1);
 				}
 				if (!strcmp(pMsgPanel->String, "Citizen Chatting : Off"))
 				{
-					sprintf(pMsgPanel->String, "%s%s", g_pMessageStringTable[449], g_pMessageStringTable[447]);
+					snprintf(szChatLine1, sizeof(szChatLine1), "%s%s", g_pMessageStringTable[449], g_pMessageStringTable[447]);
 					pFScene->SetPartyChat(0);
 				}
 				if (!strcmp(pMsgPanel->String, "Citizen Chatting : On"))
 				{
-					sprintf(pMsgPanel->String, "%s%s", g_pMessageStringTable[449], g_pMessageStringTable[446]);
+					snprintf(szChatLine1, sizeof(szChatLine1), "%s%s", g_pMessageStringTable[449], g_pMessageStringTable[446]);
 					pFScene->SetPartyChat(1);
 				}
 				if (!strcmp(pMsgPanel->String, "Guild Chatting : Off"))
 				{
-					sprintf(pMsgPanel->String, "%s%s", g_pMessageStringTable[450], g_pMessageStringTable[447]);
+					snprintf(szChatLine1, sizeof(szChatLine1), "%s%s", g_pMessageStringTable[450], g_pMessageStringTable[447]);
 					pFScene->SetGuildChat(0);
 				}
 				if (!strcmp(pMsgPanel->String, "Guild Chatting : On"))
 				{
-					sprintf(pMsgPanel->String, "%s%s", g_pMessageStringTable[450], g_pMessageStringTable[446]);
+					snprintf(szChatLine1, sizeof(szChatLine1), "%s%s", g_pMessageStringTable[450], g_pMessageStringTable[446]);
 					pFScene->SetGuildChat(1);
 				}
 				if (!strcmp(pMsgPanel->String, "Kingdom Chatting : On"))
 				{
-					sprintf(pMsgPanel->String, "%s%s", g_pMessageStringTable[451], g_pMessageStringTable[446]);
+					snprintf(szChatLine1, sizeof(szChatLine1), "%s%s", g_pMessageStringTable[451], g_pMessageStringTable[446]);
 					pFScene->SetKingDomChat(1);
 				}
 				if (!strcmp(pMsgPanel->String, "Kingdom Chatting : Off"))
 				{
-					sprintf(pMsgPanel->String, "%s%s", g_pMessageStringTable[451], g_pMessageStringTable[447]);
+					snprintf(szChatLine1, sizeof(szChatLine1), "%s%s", g_pMessageStringTable[451], g_pMessageStringTable[447]);
 					pFScene->SetKingDomChat(0);
 				}
 			}
 
-			SListBoxItem* ipNewItem = new SListBoxItem(pMsgPanel->String, 0xFFCCAAFF, 0.0f, 0.0f, 280.0f, 16.0f, 0, 0x77777777, 1u, 0);
+			SListBoxItem* ipNewItem = new SListBoxItem(szChatLine1, 0xFFCCAAFF, 0.0f, 0.0f, 280.0f, 16.0f, 0, 0x77777777, 1u, 0);
 			if (ipNewItem && pChatList)
 				pChatList->AddItem(ipNewItem);
 		}
@@ -1703,13 +1705,15 @@ int TMScene::OnPacketEvent(unsigned int dwCode, char* pSBuffer)
 
 			SListBox* pChatList = pFScene->m_pChatList;
 
-			int nLen = strlen(pShoutMessage->MobName);
+			char szShout[256]{};
+			WydZhTranslateMessage(pShoutMessage->MobName, szShout, sizeof(szShout));
+			int nLen = WydUtf8VisualColumns(szShout);
 
-			SListBoxItem* ipNewItem = new SListBoxItem(pShoutMessage->MobName,
+			SListBoxItem* ipNewItem = new SListBoxItem(szShout,
 				dwColor,
 				0.0f,
 				0.0f,
-				(float)nLen * 6.6999998f,
+				(float)nLen * 6.6999998f + 12.0f,
 				16.0f,
 				0,
 				0xFFFFFF00,
@@ -3067,13 +3071,20 @@ unsigned int TMScene::LoadMsgText4(char* pStr, int dwStrSize, const char* szFile
 			}
 			else if (nLvLimit <= 350 || ntrans >= 6)
 			{
-				char* szRet = strstr(szTemp, "\n");
+				size_t lineLen = strlen(szTemp);
+				while (lineLen > 0 && (szTemp[lineLen - 1] == '\n' || szTemp[lineLen - 1] == '\r'))
+					szTemp[--lineLen] = 0;
 
-				if (szRet)
-					*szRet = 0;
-
-				if (szTemp[10] == 32)
-					sprintf_s(pStr, dwStrSize, "%s", &szTemp[10]);
+				if (szTemp[10] == 32 || szTemp[10] == '\t')
+				{
+					const char* textStart = &szTemp[10];
+					if (szTemp[10] == '\t')
+					{
+						const char* nextTab = strchr(&szTemp[11], '\t');
+						textStart = nextTab ? (nextTab + 1) : &szTemp[11];
+					}
+					snprintf(pStr, dwStrSize, "%s", textStart);
+				}
 			}
 			else
 			{
@@ -3109,9 +3120,8 @@ int TMScene::LoadMsgLevel(char* LevelQuest, const char* szFileName, char cType)
 		int nLvLimit{};
 		DWORD dwCol{};
 
-		sscanf_s(szCol, "%d %x", &nLvLimit, &dwCol);
-
-		LevelQuest[nLvLimit - 1] = cType;
+		if (sscanf_s(szCol, "%d %x", &nLvLimit, &dwCol) >= 1 && nLvLimit >= 1 && nLvLimit <= 400)
+			LevelQuest[nLvLimit - 1] = cType;
 	}
 	fclose(fp);
 	return 1;
