@@ -4,6 +4,8 @@
 #include <vector>
 
 struct STRUCT_MOB;
+struct STRUCT_ITEMLIST;
+struct STRUCT_SCORE;
 
 namespace wydm {
 
@@ -23,12 +25,26 @@ struct WarriorDamageInput {
 };
 
 constexpr int kMaxWarriorMeleeDamage = 1000000;
+// Slots 96..102 are occupied by 7.69 Sephira skills; Warrior base skills occupy
+// 24-aligned unused slots 120..143 (120 % 24 == 0, strictly below MAX_SKILLINDEX=248).
+constexpr int kWarriorBaseSkillStart = 120;
+constexpr int kWarriorBaseSkillCount = 24;
+constexpr int kWarriorFaceItemIndex = 45;
 
 bool IsValidClass(int cls) noexcept;
 const char* ClassCodeName(int cls) noexcept;
 uint32_t ClassEquipMask(int cls) noexcept;
 bool CanClassEquip(int cls, uint32_t efClassMask) noexcept;
 int ResolveEquipCheckClass(int mobClass, int classMaster, int mortalFace) noexcept;
+int ClassBaseSkillStart(int cls) noexcept;
+bool IsClassBaseSkill(int cls, int skillId) noexcept;
+bool IsAnyClassBaseSkill(int skillId) noexcept;
+bool CanEquipItemEntry(const STRUCT_ITEMLIST& itemDef,
+                       const STRUCT_SCORE& score,
+                       int pos,
+                       int mobClass,
+                       int classMaster,
+                       int mortalFace) noexcept;
 std::vector<int> ResolveLevelItemTargetClasses(int rawCls);
 int HpIncrementPerLevel(int cls) noexcept;
 int MpIncrementPerLevel(int cls) noexcept;

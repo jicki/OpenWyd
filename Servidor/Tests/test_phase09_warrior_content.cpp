@@ -1,0 +1,355 @@
+#include "test_runner.h"
+
+#include "Basedef.h"
+#include "ItemEffect.h"
+#include "WydM/ClassSystem.h"
+#include "WydM/SkillPresets.h"
+
+#include <array>
+#include <cstdint>
+#include <cstring>
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <vector>
+
+namespace {
+
+std::string RepoPath(const char* relPath) {
+#ifdef OPENWYD_REPO_ROOT
+    return std::string(OPENWYD_REPO_ROOT) + "/" + relPath;
+#else
+    return std::string(relPath);
+#endif
+}
+
+bool ReadXor5aFile(const std::string& path, size_t expectedSize, std::vector<uint8_t>& out) {
+    std::ifstream ifs(path, std::ios::binary);
+    if (!ifs.is_open()) {
+        return false;
+    }
+    ifs.seekg(0, std::ios::end);
+    const std::streamoff sz = ifs.tellg();
+    if (sz < 0 || static_cast<size_t>(sz) != expectedSize) {
+        return false;
+    }
+    ifs.seekg(0, std::ios::beg);
+    out.resize(expectedSize);
+    if (!ifs.read(reinterpret_cast<char*>(out.data()), sz)) {
+        return false;
+    }
+    // XOR payload bytes (all bytes except 4-byte trailing checksum)
+    for (size_t i = 0; i + 4 < expectedSize; ++i) {
+        out[i] ^= 0x5Au;
+    }
+    return true;
+}
+
+struct ClientItemListRecord {
+    char Name[64];
+    int16_t nIndexMesh;
+    int16_t nIndexTexture;
+    int16_t nIndexVisualEffect;
+    int16_t nReqLvl;
+    int16_t nReqStr;
+    int16_t nReqInt;
+    int16_t nReqDex;
+    int16_t nReqCon;
+    struct {
+        int16_t sEffect;
+        int16_t sValue;
+    } stEffect[12];
+    int32_t nPrice;
+    int16_t nUnique;
+    int16_t UNK_1;
+    int32_t nPos;
+    int16_t nExtra;
+    int16_t nGrade;
+    int32_t UNK_2;
+    int16_t mType;
+    int16_t mData;
+    int16_t UNK_3;
+    int16_t UNK_4;
+    uint16_t UnkNewValues[4];
+};
+static_assert(sizeof(ClientItemListRecord) == 164, "Client STRUCT_ITEMLIST must remain 164 bytes");
+
+struct ClientSpellRecord {
+    int32_t SkillPoint;
+    int32_t TargetType;
+    int32_t ManaSpent;
+    int32_t Delay;
+    int32_t Range;
+    int32_t InstanceType;
+    int32_t InstanceValue;
+    int32_t TickType;
+    int32_t TickValue;
+    int32_t AffectType;
+    int32_t AffectValue;
+    int32_t AffectTime;
+    char Act1[8];
+    char Act2[8];
+    int32_t InstanceAttribute;
+    int32_t TickAttribute;
+    int32_t Aggressive;
+    int32_t MaxTarget;
+    int32_t bParty;
+    int32_t AffectResist;
+    int32_t Passive;
+    int32_t ForceDamage;
+    int32_t SkillIndex;
+    int32_t Reserved;
+};
+static_assert(sizeof(ClientSpellRecord) == 104, "Client STRUCT_SPELL must remain 104 bytes");
+
+int FindStaticEffect(const STRUCT_ITEMLIST& def, short effectCode) {
+    for (int i = 0; i < MAX_STATICEFFECT; ++i) {
+        if (def.stEffect[i].sEffect == effectCode) {
+            return def.stEffect[i].sValue;
+        }
+    }
+    return 0;
+}
+
+int FindClientStaticEffect(const ClientItemListRecord& def, short effectCode) {
+    for (int i = 0; i < 12; ++i) {
+        if (def.stEffect[i].sEffect == effectCode) {
+            return def.stEffect[i].sValue;
+        }
+    }
+    return 0;
+}
+
+} // namespace
+
+TEST_CASE(phase09_struct_sizes_match_binary_spec) {
+    EXPECT_EQ(sizeof(STRUCT_ITEMLIST), static_cast<size_t>(140));
+    EXPECT_EQ(sizeof(STRUCT_SPELL), static_cast<size_t>(84));
+    EXPECT_EQ(MAX_ITEMLIST, 6500);
+    EXPECT_EQ(MAX_SKILLINDEX, 248);
+}
+
+TEST_CASE(phase09_warrior_skill_slot_mapping_preserves_sephira) {
+    EXPECT_EQ(wydm::ClassBaseSkillStart(0), 0);
+    EXPECT_EQ(wydm::ClassBaseSkillStart(1), 24);
+    EXPECT_EQ(wydm::ClassBaseSkillStart(2), 48);
+    EXPECT_EQ(wydm::ClassBaseSkillStart(3), 72);
+    EXPECT_EQ(wydm::ClassBaseSkillStart(4), wydm::kWarriorBaseSkillStart);
+    EXPECT_EQ(wydm::kWarriorBaseSkillStart, 120);
+    EXPECT_EQ(wydm::kWarriorBaseSkillStart % 24, 0);
+    EXPECT_EQ(wydm::ClassBaseSkillStart(-1), -1);
+    EXPECT_EQ(wydm::ClassBaseSkillStart(5), -1);
+
+    // Sephira skills 96..102 must NOT be classified as class base skills.
+    for (int seph = 96; seph <= 102; ++seph) {
+        EXPECT_FALSE(wydm::IsAnyClassBaseSkill(seph));
+    }
+    // Warrior base skills 120..143 ARE class base skills.
+    for (int sid = 120; sid < 144; ++sid) {
+        EXPECT_TRUE(wydm::IsAnyClassBaseSkill(sid));
+        EXPECT_TRUE(wydm::IsClassBaseSkill(4, sid));
+        EXPECT_FALSE(wydm::IsClassBaseSkill(0, sid));
+    }
+
+    auto wrAllBase = wydm::LearnedSkillSet::FromMobBitmasks(0x00FFFFFFu, 0u, 4);
+    for (int sid = 120; sid < 144; ++sid) {
+        EXPECT_TRUE(wrAllBase.Contains(static_cast<int16_t>(sid)));
+    }
+    for (int seph = 96; seph <= 102; ++seph) {
+        EXPECT_FALSE(wrAllBase.Contains(static_cast<int16_t>(seph)));
+    }
+}
+
+TEST_CASE(phase09_warrior_itemlist_binary_parity_and_equip_rules) {
+    std::vector<uint8_t> srvRaw;
+    std::vector<uint8_t> cliRaw;
+    EXPECT_TRUE(ReadXor5aFile(RepoPath("Servidor/Data/Common/ItemList.bin"),
+                              static_cast<size_t>(MAX_ITEMLIST) * sizeof(STRUCT_ITEMLIST) + 4,
+                              srvRaw));
+    EXPECT_TRUE(ReadXor5aFile(RepoPath("v769ClientRelease/ItemList.bin"),
+                              static_cast<size_t>(MAX_ITEMLIST) * sizeof(ClientItemListRecord) + 4,
+                              cliRaw));
+    if (srvRaw.empty() || cliRaw.empty()) {
+        return;
+    }
+
+    const auto readSrv = [&](int id) {
+        STRUCT_ITEMLIST item{};
+        std::memcpy(&item, srvRaw.data() + static_cast<size_t>(id) * sizeof(STRUCT_ITEMLIST), sizeof(item));
+        return item;
+    };
+    const auto readCli = [&](int id) {
+        ClientItemListRecord item{};
+        std::memcpy(&item, cliRaw.data() + static_cast<size_t>(id) * sizeof(ClientItemListRecord), sizeof(item));
+        return item;
+    };
+
+    // Warrior face 45 + starter/mid/endgame weapon & armor IDs
+    const std::array<int, 16> warriorItemIds = {
+        45,
+        6100, 6101, 6102, 6103, 6104,
+        6110, 6111, 6112, 6113, 6114,
+        6120, 6121, 6122, 6123, 6124,
+    };
+
+    for (int id : warriorItemIds) {
+        const STRUCT_ITEMLIST sItem = readSrv(id);
+        const ClientItemListRecord cItem = readCli(id);
+
+        EXPECT_NE(std::strlen(sItem.Name), static_cast<size_t>(0));
+        EXPECT_EQ(std::string(sItem.Name), std::string(cItem.Name));
+        EXPECT_EQ(sItem.nPos, static_cast<short>(cItem.nPos));
+        EXPECT_EQ(sItem.ReqLvl, cItem.nReqLvl);
+        EXPECT_EQ(sItem.nUnique, cItem.nUnique);
+        EXPECT_EQ(FindStaticEffect(sItem, EF_CLASS), 0x10);
+        EXPECT_EQ(FindClientStaticEffect(cItem, EF_CLASS), 0x10);
+    }
+
+    // Equip checks against real loaded server ItemList records
+    STRUCT_SCORE highMortal{};
+    highMortal.Level = 200;
+    highMortal.Str = 600;
+    highMortal.Int = 100;
+    highMortal.Dex = 300;
+    highMortal.Con = 300;
+
+    STRUCT_SCORE lowMortal{};
+    lowMortal.Level = 10;
+    lowMortal.Str = 20;
+    lowMortal.Int = 5;
+    lowMortal.Dex = 10;
+    lowMortal.Con = 10;
+
+    const STRUCT_ITEMLIST starterSword = readSrv(6100);
+    const STRUCT_ITEMLIST midArmor = readSrv(6112);
+    const STRUCT_ITEMLIST endgameSword = readSrv(6120);
+    const STRUCT_ITEMLIST universalDagger = readSrv(861);
+    const STRUCT_ITEMLIST tkLeatherHelm = readSrv(1101);
+
+    // Mortal Warrior can equip starter (pos=6) and mid-tier (pos=2) EF_CLASS=0x10 items when stats met
+    EXPECT_TRUE(wydm::CanEquipItemEntry(starterSword, lowMortal, 6, 4, MORTAL, 45));
+    EXPECT_FALSE(wydm::CanEquipItemEntry(midArmor, lowMortal, 2, 4, MORTAL, 45));
+    EXPECT_TRUE(wydm::CanEquipItemEntry(midArmor, highMortal, 2, 4, MORTAL, 45));
+
+    // Wrong slot rejected
+    EXPECT_FALSE(wydm::CanEquipItemEntry(starterSword, highMortal, 2, 4, MORTAL, 45));
+
+    // TK, FM, BM, HT cannot equip Warrior EF_CLASS=0x10 equipment
+    for (int otherCls = 0; otherCls < 4; ++otherCls) {
+        EXPECT_FALSE(wydm::CanEquipItemEntry(starterSword, highMortal, 6, otherCls, MORTAL, otherCls * 10 + 1));
+        EXPECT_FALSE(wydm::CanEquipItemEntry(midArmor, highMortal, 2, otherCls, MORTAL, otherCls * 10 + 1));
+    }
+
+    // Endgame Arch Warrior sword (EF_MOBTYPE=ARCH=1): Mortal cannot equip, Arch & Celestial Warrior CAN equip
+    EXPECT_FALSE(wydm::CanEquipItemEntry(endgameSword, highMortal, 6, 4, MORTAL, 45));
+    EXPECT_TRUE(wydm::CanEquipItemEntry(endgameSword, highMortal, 6, 4, ARCH, 1));
+    EXPECT_TRUE(wydm::CanEquipItemEntry(endgameSword, highMortal, 6, 4, CELESTIAL, 45));
+
+    // Warrior CAN equip universal EF_CLASS=255 dagger, CANNOT equip TK-only EF_CLASS=1 leather helm
+    EXPECT_TRUE(wydm::CanEquipItemEntry(universalDagger, lowMortal, 6, 4, MORTAL, 45));
+    EXPECT_FALSE(wydm::CanEquipItemEntry(tkLeatherHelm, highMortal, 1, 4, MORTAL, 45));
+}
+
+TEST_CASE(phase09_warrior_24_skills_csv_and_bin_parity) {
+    std::vector<uint8_t> cliSkillRaw;
+    EXPECT_TRUE(ReadXor5aFile(RepoPath("v769ClientRelease/SkillData.bin"),
+                              static_cast<size_t>(MAX_SKILLINDEX) * sizeof(ClientSpellRecord) + 4,
+                              cliSkillRaw));
+    if (cliSkillRaw.empty()) {
+        return;
+    }
+
+    // Parse Servidor/Data/Common/skilldata.csv
+    std::ifstream csv(RepoPath("Servidor/Data/Common/skilldata.csv"));
+    EXPECT_TRUE(csv.is_open());
+    if (!csv.is_open()) {
+        return;
+    }
+
+    struct CsvSkill {
+        bool present = false;
+        int skillPoint = 0;
+        int targetType = 0;
+        int manaSpent = 0;
+        int delay = 0;
+        int range = 0;
+        int instanceType = 0;
+        int instanceValue = 0;
+        int tickType = 0;
+        int tickValue = 0;
+        int affectType = 0;
+        int affectValue = 0;
+        int passive = 0;
+        std::string name;
+    };
+    std::array<CsvSkill, MAX_SKILLINDEX> csvSkills{};
+
+    std::string line;
+    while (std::getline(csv, line)) {
+        if (line.empty()) {
+            continue;
+        }
+        std::vector<std::string> cols;
+        std::stringstream ss(line);
+        std::string tok;
+        while (std::getline(ss, tok, ',')) {
+            cols.push_back(tok);
+        }
+        if (cols.size() < 24) {
+            continue;
+        }
+        int idx = std::stoi(cols[0]);
+        if (idx < 0 || idx >= MAX_SKILLINDEX) {
+            continue;
+        }
+        CsvSkill entry{};
+        entry.present = true;
+        entry.skillPoint = std::stoi(cols[1]);
+        entry.targetType = std::stoi(cols[2]);
+        entry.manaSpent = std::stoi(cols[3]);
+        entry.delay = std::stoi(cols[4]);
+        entry.range = std::stoi(cols[5]);
+        entry.instanceType = std::stoi(cols[6]);
+        entry.instanceValue = std::stoi(cols[7]);
+        entry.tickType = std::stoi(cols[8]);
+        entry.tickValue = std::stoi(cols[9]);
+        entry.affectType = std::stoi(cols[10]);
+        entry.affectValue = std::stoi(cols[11]);
+        entry.passive = std::stoi(cols[21]);
+        entry.name = cols[23];
+        csvSkills[static_cast<size_t>(idx)] = entry;
+    }
+
+    // 1. Sephira 96..102 must remain intact and NOT overwritten by Warrior skills.
+    EXPECT_TRUE(csvSkills[96].present);
+    EXPECT_EQ(csvSkills[96].name.find("WR_"), std::string::npos);
+    EXPECT_TRUE(csvSkills[102].present);
+    EXPECT_EQ(csvSkills[102].name.find("WR_"), std::string::npos);
+
+    // 2. All 24 Warrior skills (120..143) must exist in CSV and client SkillData.bin with valid metadata.
+    for (int sid = wydm::kWarriorBaseSkillStart; sid < wydm::kWarriorBaseSkillStart + wydm::kWarriorBaseSkillCount; ++sid) {
+        const CsvSkill& c = csvSkills[static_cast<size_t>(sid)];
+        EXPECT_TRUE(c.present);
+        EXPECT_GT(c.skillPoint, 0);
+        EXPECT_GE(c.manaSpent, 0);
+        EXPECT_GE(c.delay, 0);
+        EXPECT_GE(c.range, 0);
+        EXPECT_EQ(c.name.rfind("WR_", 0), static_cast<size_t>(0));
+
+        // Must either deal damage, apply tick/affect buff, or be passive
+        const bool hasGameplayEffect = (c.instanceValue > 0) || (c.tickType > 0) || (c.affectType > 0) || (c.passive == 1);
+        EXPECT_TRUE(hasGameplayEffect);
+
+        ClientSpellRecord binRec{};
+        std::memcpy(&binRec, cliSkillRaw.data() + static_cast<size_t>(sid) * sizeof(ClientSpellRecord), sizeof(binRec));
+        EXPECT_EQ(binRec.SkillPoint, c.skillPoint);
+        EXPECT_EQ(binRec.TargetType, c.targetType);
+        EXPECT_EQ(binRec.ManaSpent, c.manaSpent);
+        EXPECT_EQ(binRec.Delay, c.delay);
+        EXPECT_EQ(binRec.Range, c.range);
+        EXPECT_EQ(binRec.InstanceType, c.instanceType);
+        EXPECT_EQ(binRec.InstanceValue, c.instanceValue);
+        EXPECT_EQ(binRec.Passive, c.passive);
+        EXPECT_EQ(binRec.SkillIndex, sid + 1);
+    }
+}

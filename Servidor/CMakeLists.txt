@@ -119,6 +119,7 @@ if(OPENWYD_BUILD_TESTS)
         target_compile_definitions(openwyd_gameplay_tests PRIVATE
             OPENWYD_HEADLESS=1
             _CRT_SECURE_NO_WARNINGS=1
+            OPENWYD_REPO_ROOT="${CMAKE_SOURCE_DIR}"
         )
         target_include_directories(openwyd_gameplay_tests PRIVATE
             "${CMAKE_CURRENT_SOURCE_DIR}/Tests"

@@ -27,7 +27,10 @@ LearnedSkillSet LearnedSkillSet::FromMobBitmasks(uint32_t learnedLow, uint32_t l
     if (!IsValidClass(cls)) {
         return set;
     }
-    const int baseSkill = cls * 24;
+    const int baseSkill = ClassBaseSkillStart(cls);
+    if (baseSkill < 0) {
+        return set;
+    }
     for (int bit = 0; bit < 24; ++bit) {
         if ((learnedLow & (1u << bit)) != 0u) {
             set.Add(static_cast<int16_t>(baseSkill + bit));

@@ -35,6 +35,7 @@ public:
 
 	void CamAction(const char* szAction);
 	void LookSampleHuman(int nIndex, int bLook, int bSelect);
+	int SelectCreateClass(int nClassIndex);
 	void SetvirtualKey();
 	void AddvirtualKeyNum(int num);
 
@@ -42,6 +43,8 @@ private:
 	void ReloadCharList(RELOAD_CHARLIST_TYPE type);
 
 public:
+	static constexpr int kCreateClassCount = 5;
+
 	char keybuf[10];
 	char keypass[10];
 	char keypasschage[10];
@@ -52,7 +55,7 @@ public:
 	TMRain* m_pRain;
 	TMSnow* m_pSnow;
 	TMHuman* m_pHuman[4];
-	TMHuman* m_pSampleHuman[4];
+	TMHuman* m_pSampleHuman[kCreateClassCount];
 	SButton* m_pBtnLogin;
 	SButton* m_pBtnCancel;
 	SButton* m_pBtnDelete;

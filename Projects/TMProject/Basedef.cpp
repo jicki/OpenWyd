@@ -1210,6 +1210,12 @@ int IsValidSkill(int nSkillIndex)
 
         return 1;
     }
+    else if (nSkillIndex >= 120 && nSkillIndex < 144)
+    {
+        if (!((1 << (nSkillIndex % 24)) & g_pObjectManager->m_stMobData.LearnedSkill[0]))
+            return 0;
+        return 1;
+    }
     else if (nSkillIndex == 205 && g_pObjectManager->m_stMobData.LearnedSkill[1] & 0x20)
         return 1;
     else if (nSkillIndex == 233 && g_pObjectManager->m_stMobData.LearnedSkill[1] & 0x200)
@@ -1234,6 +1240,17 @@ int IsValidClassSkill(int nSkillIndex)
             return 0;
 
         int kind = nSkillIndex % 24 / 8 + 1;
+        if (kind <= 0 || kind > 3)
+            return 0;
+    }
+    else if (nSkillIndex >= 120 && nSkillIndex < 144)
+    {
+        if ((unsigned __int8)g_pObjectManager->m_stMobData.Class != 4)
+            return 0;
+        if (!((1 << (nSkillIndex % 24)) & g_pObjectManager->m_stMobData.LearnedSkill[0]))
+            return 0;
+
+        int kind = (nSkillIndex % 24) / 8 + 1;
         if (kind <= 0 || kind > 3)
             return 0;
     }

@@ -992,11 +992,15 @@ int BASE_GetBonusSkillPoint(STRUCT_MOB *mob, STRUCT_MOBExtra *Extra)
 
 	int spelluse = 0;
 	int skillbit = 1;
+	int baseSkill = wydm::ClassBaseSkillStart(cls);
+
+	if(baseSkill < 0 || baseSkill + MAX_SKILL > MAX_SKILLINDEX)
+		return FALSE;
 
 	for(int j = 0; j < MAX_SKILL; j++)
 	{
 		if((mob->LearnedSkill & skillbit) != 0)
-			spelluse += g_pSpell[((cls * MAX_SKILL) + j)].SkillPoint;
+			spelluse += g_pSpell[(baseSkill + j)].SkillPoint;
 
 		skillbit *= 2;
 	}

@@ -3,6 +3,7 @@
 #include "BossCamp.h"
 #include "TitleSystem.h"
 #include "IlegalCMD.h"
+#include "WydM/ClassSystem.h"
 
 void Exec_MSG_Attack(int a_iConn, char* pMsg)
 {
@@ -178,7 +179,7 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 	int Delay = 100;
 	int Special = 0;
 
-	if (skillnum >= 0 && skillnum < 96)
+	if (wydm::IsAnyClassBaseSkill(skillnum))
 	{
 		int getSkillMaster = ((skillnum % 24) / 8) + 1;
 

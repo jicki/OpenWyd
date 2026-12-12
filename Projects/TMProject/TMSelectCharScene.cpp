@@ -50,6 +50,9 @@ TMSelectCharScene::TMSelectCharScene() :
 	for (int i = 0; i < 4; ++i)
 		m_pHuman[i] = nullptr;
 
+	for (int i = 0; i < kCreateClassCount; ++i)
+		m_pSampleHuman[i] = nullptr;
+
 	m_eSceneType = ESCENE_TYPE::ESCENE_SELCHAR;
 	m_bSelect = 1;
 	m_pAccountLockTime = 0;
@@ -63,7 +66,7 @@ TMSelectCharScene::~TMSelectCharScene()
 
 int TMSelectCharScene::InitializeScene()
 {
-	char* szClass[4]{};
+	char* szClass[kCreateClassCount]{};
 
 	char szDataPath[128]{};
 	char szMapPath[128]{};
@@ -252,10 +255,12 @@ int TMSelectCharScene::InitializeScene()
 
 		if (fp)
 		{
+			static char kWarriorCreateLabel[] = "Warrior";
 			szClass[0] = g_pMessageStringTable[121];
 			szClass[1] = g_pMessageStringTable[122];
 			szClass[2] = g_pMessageStringTable[123];
 			szClass[3] = g_pMessageStringTable[124];
+			szClass[4] = kWarriorCreateLabel;
 
 			HUMAN_LOOKINFO stHumanLook{};
 			SANC_INFO stSancInfo{};
@@ -268,9 +273,29 @@ int TMSelectCharScene::InitializeScene()
 			int Right{};
 			int Mantua{};
 
-			for (int i = 0; i < 4; ++i)
+			for (int i = 0; i < kCreateClassCount; ++i)
 			{
 				int ret = fscanf(fp, "%d,%d,%d,%d,%d,%d,%d\r\n", &nFace, &Helm, &Body, &Mantua, &Right, &Left, &nSanc);
+				if (ret != 7)
+				{
+					if (i == 4)
+					{
+						// 5th class Warrior preview loadout using verified ItemList.bin entries
+						// (face 45 mapped to TK rig in TMHuman::SetRace, Titan armor/warblade 6120..6122).
+						nFace = 45;
+						Helm = 6121;
+						Body = 6122;
+						Mantua = 0;
+						Right = 0;
+						Left = 6120;
+						nSanc = 9;
+						ret = 7;
+					}
+					else
+					{
+						break;
+					}
+				}
 				
 				memset(&stHumanLook, 0, sizeof(stHumanLook));
 				memset(&stSancInfo, 0, sizeof(stSancInfo));
@@ -313,9 +338,6 @@ int TMSelectCharScene::InitializeScene()
 					stSancInfo.Legend1 = stSancInfo.Legend2;
 				}
 
-				if (ret == -1)
-					break;
-
 				m_pSampleHuman[i] = new TMHuman(this);
 
 				sprintf_s(m_pSampleHuman[i]->m_szName, "%s", szClass[i]);
@@ -342,7 +364,8 @@ int TMSelectCharScene::InitializeScene()
 				TMVector3 v61{ 2077.2f, 0.0f, 2082.0f };
 				TMVector3 v69{};
 
-				D3DXVec3Lerp((D3DXVECTOR3*)&v69, (D3DXVECTOR3*)&v60, (D3DXVECTOR3*)&v61, (float)i * 0.333f);
+				const float tLerp = static_cast<float>(i) / static_cast<float>(kCreateClassCount - 1);
+				D3DXVec3Lerp((D3DXVECTOR3*)&v69, (D3DXVECTOR3*)&v60, (D3DXVECTOR3*)&v61, tLerp);
 				
 				m_pSampleHuman[i]->InitPosition(v69.x, v69.y, v69.z);
 
@@ -557,7 +580,7 @@ int TMSelectCharScene::OnControlEvent(unsigned int idwControlID, unsigned int id
 			slotId++;
 
 		int nClass = -1;
-		for (int i = 0; i < 4; i++)
+		for (int i = 0; i < kCreateClassCount; i++)
 		{
 			if (g_pObjectManager->m_pTargetObject == m_pSampleHuman[i])
 				nClass = i;
@@ -625,12 +648,12 @@ int TMSelectCharScene::OnControlEvent(unsigned int idwControlID, unsigned int id
 	if (idwControlID == 1552)
 	{
 		int nIndex = 0;
-		for (nIndex = 0; nIndex < 4; nIndex++)
+		for (nIndex = 0; nIndex < kCreateClassCount; nIndex++)
 		{
 			if (m_pSampleHuman[nIndex] && m_pSampleHuman[nIndex]->m_bSelected)
 				break;
 		}
-		if (nIndex == 4)
+		if (nIndex == kCreateClassCount)
 		{
 			VisibleSelectCreate(1);
 		}
@@ -833,6 +856,22 @@ int TMSelectCharScene::OnKeyDownEvent(unsigned int iKeyCode)
 
 		g_pSocketManager->SendOneMessage((char*)&stWhisper, sizeof stWhisper);
 	}
+	else if (!m_bSelect && (!m_pCreateWin || !m_pCreateWin->IsVisible()))
+	{
+		auto pEditChar = m_pControlContainer ? m_pControlContainer->FindControl(4626u) : nullptr;
+		if (!pEditChar || !pEditChar->IsFocused())
+		{
+			if (iKeyCode >= '1' && iKeyCode <= '5')
+			{
+				SelectCreateClass(static_cast<int>(iKeyCode - '1'));
+			}
+			else if (iKeyCode >= static_cast<unsigned int>(VK_NUMPAD0 + 1) &&
+					 iKeyCode <= static_cast<unsigned int>(VK_NUMPAD0 + kCreateClassCount))
+			{
+				SelectCreateClass(static_cast<int>(iKeyCode - (VK_NUMPAD0 + 1)));
+			}
+		}
+	}
 
 	return 1;
 }
@@ -996,6 +1035,9 @@ int TMSelectCharScene::OnMouseEvent(unsigned int dwFlags, unsigned int wParam, i
 		else
 			nClassa = 2;
 
+		if (g_pObjectManager->m_stSelCharData.Equip[i][0].sIndex == 45)
+			nClassa = 4;
+
 		if (nClassa < 0 || nClassa > 4)
 			nClassa = 0;
 
@@ -1132,6 +1174,12 @@ int TMSelectCharScene::OnMouseEvent(unsigned int dwFlags, unsigned int wParam, i
 			m_pSp3Caption->SetText(g_pMessageStringTable[256], 0);
 			m_pSp4Caption->SetText(g_pMessageStringTable[257], 0);
 			break;
+		case 4:
+			m_pSp1Caption->SetText(g_pMessageStringTable[242], 0);
+			m_pSp2Caption->SetText((char*)"Berserker", 0);
+			m_pSp3Caption->SetText((char*)"Vanguard", 0);
+			m_pSp4Caption->SetText((char*)"Warlord", 0);
+			break;
 		}
 
 		LookSampleHuman(i, 1, 1);
@@ -1196,144 +1244,156 @@ int TMSelectCharScene::OnMouseEvent(unsigned int dwFlags, unsigned int wParam, i
 		return 1;
 	}
 
-	for (int nIndex = 0; nIndex < 4; ++nIndex)
-	{
-		if (m_pSampleHuman[nIndex])
-			m_pSampleHuman[nIndex]->m_bSelected = 0;
-	}
-
-	char* szStr[4]{};
-	char* szInt[4]{};
-	char* szDex[4]{};
-	char* szCon[4]{};
-
-	for (int nIndex = 0; nIndex < 4; ++nIndex)
+	for (int nIndex = 0; nIndex < kCreateClassCount; ++nIndex)
 	{
 		if (pOver && m_pSampleHuman[nIndex] && m_pSampleHuman[nIndex] == pOver && pOver->m_bMouseOver == 1)
 		{
-			m_pSampleHuman[nIndex]->m_bSelected = 1;
-
-			g_pObjectManager->m_pTargetObject = static_cast<TMObject*>(m_pSampleHuman[nIndex]);
-
-			// Oh my god, this must be like this temporarily
-			szStr[0] = (char*)"8";
-			szStr[1] = (char*)"5";
-			szStr[2] = (char*)"6";
-			szStr[3] = (char*)"8";
-			szInt[0] = (char*)"4";
-			szInt[1] = (char*)"8";
-			szInt[2] = (char*)"6";
-			szInt[3] = (char*)"9";
-			szDex[0] = (char*)"7";
-			szDex[1] = (char*)"5";
-			szDex[2] = (char*)"9";
-			szDex[3] = (char*)"13";
-			szCon[0] = (char*)"6";
-			szCon[1] = (char*)"5";
-			szCon[2] = (char*)"5";
-			szCon[3] = (char*)"6";
-
-			float fHeight[4]{ 1.8f, 1.6f, 0.80000001f, 0.60000002f };
-
-			auto pStrText = static_cast<SText*>(m_pControlContainer->FindControl(1562u));
-			auto pIntText = static_cast<SText*>(m_pControlContainer->FindControl(1563u));
-			auto pDexText = static_cast<SText*>(m_pControlContainer->FindControl(1564u));
-			auto pConText = static_cast<SText*>(m_pControlContainer->FindControl(1565u));
-
-			pStrText->SetText(szStr[nIndex], 0);
-			pIntText->SetText(szInt[nIndex], 0);
-			pDexText->SetText(szDex[nIndex], 0);
-			pConText->SetText(szCon[nIndex], 0);
-
-			m_fFocusHeight = fHeight[nIndex];
-
-			LookSampleHuman(nIndex, 1, 0);
-
-			float fStrWidth[4]{ 80.0f, 50.0f, 60.0f, 80.0f };
-			float fIntWidth[4]{ 40.0f, 80.0f, 60.0f, 90.0f };
-			float fDexWidth[4]{ 70.0f, 50.0f, 90.0f, 130.0f };
-			float fConWidth[4]{ 60.0f, 50.0f, 50.0f, 60.0f };
-
-			SPanel* pStat[4]{};
-
-			pStat[0] = static_cast<SPanel*>(m_pControlContainer->FindControl(TMP_CREATE_CHAR_STAT_BAR1));
-			pStat[1] = static_cast<SPanel*>(m_pControlContainer->FindControl(TMP_CREATE_CHAR_STAT_BAR2));
-			pStat[2] = static_cast<SPanel*>(m_pControlContainer->FindControl(TMP_CREATE_CHAR_STAT_BAR3));
-			pStat[3] = static_cast<SPanel*>(m_pControlContainer->FindControl(TMP_CREATE_CHAR_STAT_BAR4));
-
-			auto pListBox = static_cast<SListBox*>(m_pControlContainer->FindControl(TMP_CREATE_CHAR_DESC));
-
-			if (nIndex >= 0 && nIndex < 4)
-			{
-				pStat[0]->m_nWidth = fStrWidth[nIndex];
-				pStat[1]->m_nWidth = fIntWidth[nIndex];
-				pStat[2]->m_nWidth = fDexWidth[nIndex];
-				pStat[3]->m_nWidth = fConWidth[nIndex];
-
-				static_cast<SPanel*>(m_pControlContainer->FindControl(1542u))->SetVisible(1);
-			}
-
-			switch (nIndex)
-			{
-			case 0:
-				static_cast<SText*>(m_pControlContainer->FindControl(TMT_CREATE_CLASS))->SetText(g_pMessageStringTable[121], 0);
-				pListBox->Empty();
-				TMScene::LoadMsgText(pListBox, (char*)"UI\\chardesctrans.txt");
-				break;
-			case 1:
-				static_cast<SText*>(m_pControlContainer->FindControl(TMT_CREATE_CLASS))->SetText(g_pMessageStringTable[122], 0);
-				pListBox->Empty();
-				TMScene::LoadMsgText(pListBox, (char*)"UI\\chardescfoema.txt");
-				break;
-			case 2:
-				static_cast<SText*>(m_pControlContainer->FindControl(TMT_CREATE_CLASS))->SetText(g_pMessageStringTable[123], 0);
-				pListBox->Empty();
-				TMScene::LoadMsgText(pListBox, (char*)"UI\\chardescbeast.txt");
-				break;
-			case 3:
-				static_cast<SText*>(m_pControlContainer->FindControl(TMT_CREATE_CLASS))->SetText(g_pMessageStringTable[124], 0);
-				pListBox->Empty();
-				TMScene::LoadMsgText(pListBox, (char*)"UI\\chardeschunter.txt");
-				break;
-			}
-
-			if (g_pSoundManager)
-			{
-				auto pSoundData = g_pSoundManager->GetSoundData(57);
-
-				if (pSoundData)
-					pSoundData->Play(0, 0);
-			}
-
-			switch (nIndex)
-			{
-			case 0:
-				m_pSampleHuman[nIndex]->SetAnimation(ECHAR_MOTION::ECMOTION_ATTACK02, 0);
-				break;
-			case 1:
-				m_pSampleHuman[nIndex]->SetAnimation(ECHAR_MOTION::ECMOTION_ATTACK06, 0);
-				break;
-			case 2:
-				m_pSampleHuman[nIndex]->SetAnimation(ECHAR_MOTION::ECMOTION_ATTACK05, 0);
-				break;
-			case 3:
-				m_pSampleHuman[nIndex]->SetAnimation(ECHAR_MOTION::ECMOTION_ATTACK05, 0);
-				break;
-			}
-
-			if (nIndex == 3 && g_pSoundManager)
-			{
-				auto pSoundData = g_pSoundManager->GetSoundData(134);
-
-				if (pSoundData)
-					pSoundData->Play(0, 0);
-			}
-
-			return 1;
+			return SelectCreateClass(nIndex);
 		}
 	}
 
 	m_pMouseOverHuman = nullptr;
+
+	return 1;
+}
+
+int TMSelectCharScene::SelectCreateClass(int nIndex)
+{
+	if (nIndex < 0 || nIndex >= kCreateClassCount || !m_pSampleHuman[nIndex])
+		return 0;
+
+	for (int i = 0; i < kCreateClassCount; ++i)
+	{
+		if (m_pSampleHuman[i])
+			m_pSampleHuman[i]->m_bSelected = 0;
+	}
+
+	m_pSampleHuman[nIndex]->m_bSelected = 1;
+	g_pObjectManager->m_pTargetObject = static_cast<TMObject*>(m_pSampleHuman[nIndex]);
+
+	static char* const szStr[kCreateClassCount] = { (char*)"8", (char*)"5", (char*)"6", (char*)"8", (char*)"10" };
+	static char* const szInt[kCreateClassCount] = { (char*)"4", (char*)"8", (char*)"6", (char*)"9", (char*)"3" };
+	static char* const szDex[kCreateClassCount] = { (char*)"7", (char*)"5", (char*)"9", (char*)"13", (char*)"6" };
+	static char* const szCon[kCreateClassCount] = { (char*)"6", (char*)"5", (char*)"5", (char*)"6", (char*)"8" };
+	static const float fHeight[kCreateClassCount] = { 1.8f, 1.6f, 0.80000001f, 0.60000002f, 1.8f };
+
+	auto pStrText = static_cast<SText*>(m_pControlContainer->FindControl(1562u));
+	auto pIntText = static_cast<SText*>(m_pControlContainer->FindControl(1563u));
+	auto pDexText = static_cast<SText*>(m_pControlContainer->FindControl(1564u));
+	auto pConText = static_cast<SText*>(m_pControlContainer->FindControl(1565u));
+
+	if (pStrText) pStrText->SetText(szStr[nIndex], 0);
+	if (pIntText) pIntText->SetText(szInt[nIndex], 0);
+	if (pDexText) pDexText->SetText(szDex[nIndex], 0);
+	if (pConText) pConText->SetText(szCon[nIndex], 0);
+
+	m_fFocusHeight = fHeight[nIndex];
+
+	LookSampleHuman(nIndex, 1, 0);
+
+	static const float fStrWidth[kCreateClassCount] = { 80.0f, 50.0f, 60.0f, 80.0f, 100.0f };
+	static const float fIntWidth[kCreateClassCount] = { 40.0f, 80.0f, 60.0f, 90.0f, 30.0f };
+	static const float fDexWidth[kCreateClassCount] = { 70.0f, 50.0f, 90.0f, 130.0f, 60.0f };
+	static const float fConWidth[kCreateClassCount] = { 60.0f, 50.0f, 50.0f, 60.0f, 80.0f };
+
+	SPanel* pStat[4]{};
+	pStat[0] = static_cast<SPanel*>(m_pControlContainer->FindControl(TMP_CREATE_CHAR_STAT_BAR1));
+	pStat[1] = static_cast<SPanel*>(m_pControlContainer->FindControl(TMP_CREATE_CHAR_STAT_BAR2));
+	pStat[2] = static_cast<SPanel*>(m_pControlContainer->FindControl(TMP_CREATE_CHAR_STAT_BAR3));
+	pStat[3] = static_cast<SPanel*>(m_pControlContainer->FindControl(TMP_CREATE_CHAR_STAT_BAR4));
+
+	auto pListBox = static_cast<SListBox*>(m_pControlContainer->FindControl(TMP_CREATE_CHAR_DESC));
+
+	if (pStat[0]) pStat[0]->m_nWidth = fStrWidth[nIndex];
+	if (pStat[1]) pStat[1]->m_nWidth = fIntWidth[nIndex];
+	if (pStat[2]) pStat[2]->m_nWidth = fDexWidth[nIndex];
+	if (pStat[3]) pStat[3]->m_nWidth = fConWidth[nIndex];
+
+	if (auto pCrePanel = static_cast<SPanel*>(m_pControlContainer->FindControl(1542u)))
+		pCrePanel->SetVisible(1);
+
+	auto pClassTitle = static_cast<SText*>(m_pControlContainer->FindControl(TMT_CREATE_CLASS));
+	switch (nIndex)
+	{
+	case 0:
+		if (pClassTitle) pClassTitle->SetText(g_pMessageStringTable[121], 0);
+		if (pListBox) { pListBox->Empty(); TMScene::LoadMsgText(pListBox, (char*)"UI\\chardesctrans.txt"); }
+		break;
+	case 1:
+		if (pClassTitle) pClassTitle->SetText(g_pMessageStringTable[122], 0);
+		if (pListBox) { pListBox->Empty(); TMScene::LoadMsgText(pListBox, (char*)"UI\\chardescfoema.txt"); }
+		break;
+	case 2:
+		if (pClassTitle) pClassTitle->SetText(g_pMessageStringTable[123], 0);
+		if (pListBox) { pListBox->Empty(); TMScene::LoadMsgText(pListBox, (char*)"UI\\chardescbeast.txt"); }
+		break;
+	case 3:
+		if (pClassTitle) pClassTitle->SetText(g_pMessageStringTable[124], 0);
+		if (pListBox) { pListBox->Empty(); TMScene::LoadMsgText(pListBox, (char*)"UI\\chardeschunter.txt"); }
+		break;
+	case 4:
+		if (pClassTitle) pClassTitle->SetText((char*)"Warrior", 0);
+		if (pListBox)
+		{
+			pListBox->Empty();
+			if (!TMScene::LoadMsgText(pListBox, (char*)"UI\\chardescwarrior.txt"))
+			{
+				static const char* kWarriorDesc[] = {
+					"Warrior (WYD M 5th Class)",
+					"Frontline melee juggernaut wielding heavy greatswords.",
+					"Masteries: Berserker, Vanguard, and Warlord."
+				};
+				for (const char* line : kWarriorDesc)
+				{
+					pListBox->AddItem(new SListBoxItem(
+						const_cast<char*>(line),
+						0xFFFFFFFFu,
+						0.0f,
+						0.0f,
+						pListBox->m_nWidth,
+						16.0f,
+						0,
+						0x77777777u,
+						1u,
+						0));
+				}
+			}
+		}
+		break;
+	}
+
+	if (g_pSoundManager)
+	{
+		auto pSoundData = g_pSoundManager->GetSoundData(57);
+		if (pSoundData)
+			pSoundData->Play(0, 0);
+	}
+
+	switch (nIndex)
+	{
+	case 0:
+		m_pSampleHuman[nIndex]->SetAnimation(ECHAR_MOTION::ECMOTION_ATTACK02, 0);
+		break;
+	case 1:
+		m_pSampleHuman[nIndex]->SetAnimation(ECHAR_MOTION::ECMOTION_ATTACK06, 0);
+		break;
+	case 2:
+		m_pSampleHuman[nIndex]->SetAnimation(ECHAR_MOTION::ECMOTION_ATTACK05, 0);
+		break;
+	case 3:
+		m_pSampleHuman[nIndex]->SetAnimation(ECHAR_MOTION::ECMOTION_ATTACK05, 0);
+		break;
+	case 4:
+		m_pSampleHuman[nIndex]->SetAnimation(ECHAR_MOTION::ECMOTION_ATTACK02, 0);
+		break;
+	}
+
+	if (nIndex == 3 && g_pSoundManager)
+	{
+		auto pSoundData = g_pSoundManager->GetSoundData(134);
+		if (pSoundData)
+			pSoundData->Play(0, 0);
+	}
 
 	return 1;
 }
@@ -1445,10 +1505,14 @@ int TMSelectCharScene::OnPacketEvent(unsigned int dwCode, char* buf)
 		memcpy(g_pObjectManager->m_cShortSkill, g_pObjectManager->m_stMobData.ShortSkill, 4);
 		memcpy(&g_pObjectManager->m_cShortSkill[4], pCharLogin->ShortSkill, sizeof(pCharLogin->ShortSkill));
 
+		const int baseSkill = (g_pObjectManager->m_stMobData.Class == 4)
+			? 120
+			: (24 * g_pObjectManager->m_stMobData.Class);
 		for (int k = 0; k < 20; ++k)
 		{
 			if ((unsigned char)g_pObjectManager->m_cShortSkill[k] < 24)
-				g_pObjectManager->m_cShortSkill[k] += 24 * g_pObjectManager->m_stMobData.Class;
+				g_pObjectManager->m_cShortSkill[k] = static_cast<char>(
+					static_cast<unsigned char>(g_pObjectManager->m_cShortSkill[k]) + baseSkill);
 		}
 
 		g_nWeather = pCharLogin->Weather;
@@ -1744,6 +1808,8 @@ void TMSelectCharScene::LookSampleHuman(int nIndex, int bLook, int bSelect)
 	float fEndHeight = 0.0f;
 	if (bSelect)
 	{
+		if (nIndex < 0 || nIndex >= 4 || !m_pHuman[nIndex])
+			return;
 		vecStartPos = { 2044.0F, 2.0f, 2044.0f };
 		fEndHeight = 1.3f;
 
@@ -1751,6 +1817,8 @@ void TMSelectCharScene::LookSampleHuman(int nIndex, int bLook, int bSelect)
 	}
 	else
 	{
+		if (nIndex < 0 || nIndex >= kCreateClassCount || !m_pSampleHuman[nIndex])
+			return;
 		vecStartPos = { 2072.0f, 5.5f, 2072.0f };
 		fEndHeight = 5.19f;
 		vecLastPos = TMVector3{ m_pSampleHuman[nIndex]->m_vecPosition.x, m_pSampleHuman[nIndex]->m_fHeight, m_pSampleHuman[nIndex]->m_vecPosition.y };

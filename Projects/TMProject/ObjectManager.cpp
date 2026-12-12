@@ -415,26 +415,35 @@ class TMWasmCreateCharScene final : public TMSelectCharScene
 public:
 	int InitializeScene() override
 	{
-			if (!TMSelectCharScene::InitializeScene())
-				return 0;
+		if (!TMSelectCharScene::InitializeScene())
+			return 0;
 
-			if (m_pAccountLockDlg)
-				m_pAccountLockDlg->SetVisible(0);
-			if (m_pAccountLock)
-				m_pAccountLock->SetVisible(0);
-			if (m_pInputPWPanel)
-				m_pInputPWPanel->SetVisible(0);
-			VisibleSelectCreate(0);
-			return 1;
-		}
+		if (m_pAccountLockDlg)
+			m_pAccountLockDlg->SetVisible(0);
+		if (m_pAccountLock)
+			m_pAccountLock->SetVisible(0);
+		if (m_pInputPWPanel)
+			m_pInputPWPanel->SetVisible(0);
+		VisibleSelectCreate(0);
+		return 1;
+	}
 
-		int OnMouseEvent(unsigned int dwFlags, unsigned int wParam, int nX, int nY) override
-		{
-			const char accountLock = g_AccountLock;
-			g_AccountLock = 1;
-			const int result = TMSelectCharScene::OnMouseEvent(dwFlags, wParam, nX, nY);
-			g_AccountLock = accountLock;
-			return result;
+	int OnMouseEvent(unsigned int dwFlags, unsigned int wParam, int nX, int nY) override
+	{
+		const char accountLock = g_AccountLock;
+		g_AccountLock = 1;
+		const int result = TMSelectCharScene::OnMouseEvent(dwFlags, wParam, nX, nY);
+		g_AccountLock = accountLock;
+		return result;
+	}
+
+	int SelectClass(int classIndex)
+	{
+		const char accountLock = g_AccountLock;
+		g_AccountLock = 1;
+		const int result = TMSelectCharScene::SelectCreateClass(classIndex);
+		g_AccountLock = accountLock;
+		return result;
 	}
 };
 
@@ -636,6 +645,19 @@ void WasmEnsureDirectSelectCharData(ObjectManager* objectManager)
 	WasmStateLog("[obj:selectchar] using official selchar.txt visual fixture");
 }
 } // namespace
+
+extern "C" int wyd_createchar_class_count()
+{
+	return TMSelectCharScene::kCreateClassCount;
+}
+
+extern "C" int wyd_createchar_select_class(int classIndex)
+{
+	if (!g_pCurrentScene || g_pCurrentScene->GetSceneType() != ESCENE_TYPE::ESCENE_SELCHAR)
+		return 0;
+	auto* selScene = static_cast<TMSelectCharScene*>(g_pCurrentScene);
+	return selScene->SelectCreateClass(classIndex);
+}
 
 extern "C" int wyd_wasm_deferred_state_requested()
 {

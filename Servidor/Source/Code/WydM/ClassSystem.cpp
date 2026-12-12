@@ -1,6 +1,7 @@
 #include "WydM/ClassSystem.h"
 
 #include "Basedef.h"
+#include "ItemEffect.h"
 #include "WydM/WydMConfig.h"
 
 #include <algorithm>
@@ -55,6 +56,98 @@ int ResolveEquipCheckClass(int mobClass, int classMaster, int mortalFace) noexce
         return mortalFace / 10;
     }
     return mobClass;
+}
+
+int ClassBaseSkillStart(int cls) noexcept {
+    if (!IsValidClass(cls)) {
+        return -1;
+    }
+    if (cls == static_cast<int>(CharacterClass::WR)) {
+        return kWarriorBaseSkillStart;
+    }
+    return cls * MAX_SKILL;
+}
+
+bool IsClassBaseSkill(int cls, int skillId) noexcept {
+    const int start = ClassBaseSkillStart(cls);
+    if (start < 0) {
+        return false;
+    }
+    return skillId >= start && skillId < start + MAX_SKILL;
+}
+
+bool IsAnyClassBaseSkill(int skillId) noexcept {
+    return (skillId >= 0 && skillId < 96) ||
+           (skillId >= kWarriorBaseSkillStart &&
+            skillId < kWarriorBaseSkillStart + kWarriorBaseSkillCount);
+}
+
+bool CanEquipItemEntry(const STRUCT_ITEMLIST& itemDef,
+                       const STRUCT_SCORE& score,
+                       int pos,
+                       int mobClass,
+                       int classMaster,
+                       int mortalFace) noexcept {
+    if (pos == 15) {
+        return false;
+    }
+    if (pos != -1) {
+        if (pos < 0 || pos >= 16) {
+            return false;
+        }
+        if (((itemDef.nPos >> pos) & 1) == 0) {
+            return false;
+        }
+    }
+
+    auto findEffect = [&itemDef](short effectCode) noexcept -> int {
+        int sum = 0;
+        for (int i = 0; i < MAX_STATICEFFECT; ++i) {
+            if (itemDef.stEffect[i].sEffect == effectCode) {
+                sum += itemDef.stEffect[i].sValue;
+            }
+        }
+        return sum;
+    };
+
+    const int resolvedClass = ResolveEquipCheckClass(mobClass, classMaster, mortalFace);
+    if (!IsValidClass(resolvedClass)) {
+        return false;
+    }
+
+    const uint32_t efClassMask = static_cast<uint32_t>(std::max(0, findEffect(EF_CLASS)));
+    const bool classAllowed = (efClassMask & ClassEquipMask(resolvedClass)) != 0u;
+    if (!classAllowed && classMaster == MORTAL) {
+        return false;
+    }
+    if (!classAllowed && classMaster != MORTAL && pos != 6 && pos != 7) {
+        return false;
+    }
+
+    const int mobType = findEffect(EF_MOBTYPE);
+    if (mobType == ARCH && classMaster == MORTAL) {
+        return false;
+    }
+    if (mobType == MORTAL && classMaster != MORTAL) {
+        return false;
+    }
+    if (mobType == CELESTIAL && (classMaster == MORTAL || classMaster == ARCH)) {
+        return false;
+    }
+
+    const int reqLvl = (classMaster == MORTAL) ? itemDef.ReqLvl : 0;
+    const int reqStr = (classMaster == MORTAL) ? itemDef.ReqStr : 0;
+    const int reqInt = (classMaster == MORTAL) ? itemDef.ReqInt : 0;
+    const int reqDex = (classMaster == MORTAL) ? itemDef.ReqDex : 0;
+    const int reqCon = (classMaster == MORTAL) ? itemDef.ReqCon : 0;
+
+    if (reqLvl > score.Level) return false;
+    if (reqStr > score.Str) return false;
+    if (reqInt > score.Int) return false;
+    if (reqDex > score.Dex) return false;
+    if (reqCon > score.Con) return false;
+
+    return true;
 }
 
 std::vector<int> ResolveLevelItemTargetClasses(int rawCls) {
