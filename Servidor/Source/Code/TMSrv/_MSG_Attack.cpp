@@ -2596,6 +2596,135 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 #include "../WydM/SessionRegistry.h"
 #include "../WydM/TranscendenceSkills.h"
 
+#include <algorithm>
+#include <array>
+
+namespace {
+
+bool IsValidTranscendenceHostileTarget(int attacker, int target)
+{
+	if (attacker <= 0 || attacker >= MAX_USER)
+		return false;
+	if (target <= 0 || target >= MAX_MOB || target == attacker)
+		return false;
+	if (pMob[target].Mode == MOB_EMPTY || pMob[target].MOB.CurrentScore.Hp <= 0)
+		return false;
+
+	// Bounds check coordinates before grid / attribute queries.
+	if (pMob[attacker].TargetX < 0 || pMob[attacker].TargetX >= MAX_GRIDX ||
+		pMob[attacker].TargetY < 0 || pMob[attacker].TargetY >= MAX_GRIDY ||
+		pMob[target].TargetX < 0 || pMob[target].TargetX >= MAX_GRIDX ||
+		pMob[target].TargetY < 0 || pMob[target].TargetY >= MAX_GRIDY)
+		return false;
+
+	// Reject non-combat merchants / town NPCs.
+	if (pMob[target].MOB.Merchant == 1 || pMob[target].MOB.Merchant == 4 ||
+		pMob[target].MOB.Merchant == 43 || pMob[target].MOB.Merchant == 100)
+		return false;
+	if (target >= MAX_USER && pMob[target].MOB.Merchant != 0)
+		return false;
+
+	// Range / view check.
+	if (BASE_GetDistance(pMob[attacker].TargetX, pMob[attacker].TargetY,
+	                     pMob[target].TargetX, pMob[target].TargetY) > VIEWGRIDX)
+		return false;
+
+	// Never hit own party members or summons sharing the same party leader.
+	const int attackerLeader = pMob[attacker].Leader != 0 ? pMob[attacker].Leader : attacker;
+	const int targetLeader = pMob[target].Leader != 0 ? pMob[target].Leader : target;
+	if (attackerLeader == targetLeader)
+		return false;
+
+	// PvP / player-aligned target guards: block safe zones, non-PvP zones, and same-guild friendly fire.
+	if (target < MAX_USER || pMob[target].MOB.Clan == 4)
+	{
+		const unsigned char attackerAttr = GetAttribute(pMob[attacker].TargetX, pMob[attacker].TargetY);
+		const unsigned char targetAttr = GetAttribute(pMob[target].TargetX, pMob[target].TargetY);
+		if ((attackerAttr & 0x01) != 0 || (attackerAttr & 0x40) == 0 ||
+			(targetAttr & 0x01) != 0 || (targetAttr & 0x40) == 0)
+			return false;
+
+		const int attackerGuild = pMob[attacker].GuildDisable ? 0 : pMob[attacker].MOB.Guild;
+		const int targetGuild = pMob[target].GuildDisable ? 0 : pMob[target].MOB.Guild;
+		if (attackerGuild > 0 && attackerGuild == targetGuild)
+			return false;
+	}
+
+	return true;
+}
+
+void ApplyTranscendenceAffect(int mobId, int affectType, int affectValue, int affectLevel, int durationTicks, bool notifyClient = true)
+{
+	if (mobId <= 0 || mobId >= MAX_MOB)
+		return;
+	if (pMob[mobId].Mode == MOB_EMPTY || pMob[mobId].MOB.CurrentScore.Hp <= 0)
+		return;
+	if (affectType <= 0 || durationTicks <= 0)
+		return;
+
+	// Respect immunity (RSV_BLOCK) for aggressive debuffs such as ArmorBreak (affectType 12).
+	if (affectType == 12 && (pMob[mobId].MOB.Rsv & RSV_BLOCK) != 0)
+		return;
+
+	const int slot = GetEmptyAffect(mobId, affectType);
+	if (slot < 0 || slot >= MAX_AFFECT)
+		return;
+
+	const unsigned char clampedValue = static_cast<unsigned char>(std::clamp(affectValue, 0, 255));
+	const unsigned short clampedLevel = static_cast<unsigned short>(std::clamp(affectLevel, 0, 65535));
+	const unsigned int clampedTime = static_cast<unsigned int>(durationTicks);
+
+	if (pMob[mobId].Affect[slot].Type == static_cast<unsigned char>(affectType))
+	{
+		// Refresh without downgrading a stronger or longer-duration existing affect of the same type.
+		pMob[mobId].Affect[slot].Value = std::max(pMob[mobId].Affect[slot].Value, clampedValue);
+		pMob[mobId].Affect[slot].Level = std::max(pMob[mobId].Affect[slot].Level, clampedLevel);
+		pMob[mobId].Affect[slot].Time = std::max(pMob[mobId].Affect[slot].Time, clampedTime);
+	}
+	else
+	{
+		pMob[mobId].Affect[slot].Type = static_cast<unsigned char>(affectType);
+		pMob[mobId].Affect[slot].Value = clampedValue;
+		pMob[mobId].Affect[slot].Level = clampedLevel;
+		pMob[mobId].Affect[slot].Time = clampedTime;
+	}
+
+	pMob[mobId].GetCurrentScore(mobId);
+	if (notifyClient && mobId < MAX_USER)
+		SendScore(mobId);
+}
+
+void ApplyTranscendenceHit(int attacker, int hitTarget, int hitDamage, const wydm::TranscendenceCombatEffect& effect)
+{
+	if (hitDamage <= 0 || hitTarget <= 0 || hitTarget >= MAX_MOB)
+		return;
+	if (pMob[hitTarget].Mode == MOB_EMPTY || pMob[hitTarget].MOB.CurrentScore.Hp <= 0)
+		return;
+
+	if (pMob[hitTarget].MOB.CurrentScore.Hp <= hitDamage)
+	{
+		pMob[hitTarget].MOB.CurrentScore.Hp = 0;
+		MobKilled(hitTarget, attacker, pMob[hitTarget].TargetX, pMob[hitTarget].TargetY);
+	}
+	else
+	{
+		pMob[hitTarget].MOB.CurrentScore.Hp -= hitDamage;
+		if (effect.applyToTargets && effect.affectType > 0)
+		{
+			ApplyTranscendenceAffect(
+				hitTarget,
+				effect.affectType,
+				effect.affectValue,
+				effect.affectLevel,
+				effect.durationTicks);
+		}
+		if (hitTarget < MAX_USER)
+			SetReqHp(hitTarget);
+	}
+}
+
+} // namespace
+
 void Exec_MSG_TranscendenceCast(int conn, char* pMsg)
 {
 	if (conn <= 0 || conn >= MAX_USER || pUser[conn].Mode != USER_PLAY)
@@ -2612,7 +2741,7 @@ void Exec_MSG_TranscendenceCast(int conn, char* pMsg)
 		return;
 
 	const int target = m->TargetId;
-	if (target <= 0 || target >= MAX_MOB || target == conn || pMob[target].Mode == MOB_EMPTY || pMob[target].MOB.CurrentScore.Hp <= 0)
+	if (!IsValidTranscendenceHostileTarget(conn, target))
 		return;
 
 	const uint64_t nowMs = wydm::MonotonicNowMs();
@@ -2631,38 +2760,131 @@ void Exec_MSG_TranscendenceCast(int conn, char* pMsg)
 	if (!cast.ok)
 		return;
 
-	pMob[conn].MOB.CurrentScore.Mp = static_cast<short>(
-		pMob[conn].MOB.CurrentScore.Mp - cast.mpConsumed);
-	cdTable.SetCooldown(m->SkillId, cast.nextReadyMs);
-
-	int damage = 0;
+	int baseDamage = 0;
 	if (pMob[conn].MOB.Class == WR)
 	{
 		wydm::WarriorDamageInput wrInput{};
 		wrInput.strength = pMob[conn].MOB.CurrentScore.Str;
 		wrInput.weaponDamage = pMob[conn].MOB.CurrentScore.Damage;
 		wrInput.mastery = pMob[conn].MOB.CurrentScore.Special[1];
-		wrInput.skillMultiplierPercent = cast.damageMultiplierPercent;
-		damage = wydm::ComputeWarriorMeleeDamage(wrInput);
+		wrInput.skillMultiplierPercent = 100;
+		baseDamage = wydm::ComputeWarriorMeleeDamage(wrInput);
 	}
 	else
 	{
-		int baseDmg = pMob[conn].MOB.CurrentScore.Damage > 0 ? pMob[conn].MOB.CurrentScore.Damage : 10;
-		damage = (baseDmg * cast.damageMultiplierPercent) / 100;
+		baseDamage = pMob[conn].MOB.CurrentScore.Damage > 0 ? pMob[conn].MOB.CurrentScore.Damage : 10;
 	}
-	if (damage < 1)
-		damage = 1;
 
-	if (pMob[target].MOB.CurrentScore.Hp <= damage)
+	const wydm::TranscendenceCombatEffect effect =
+		wydm::EvaluateTranscendenceCombatEffect(m->SkillId, baseDamage, 1);
+	if (!effect.valid)
+		return;
+
+	const int remainingMp = std::max(0, static_cast<int>(pMob[conn].MOB.CurrentScore.Mp) - cast.mpConsumed);
+	pMob[conn].MOB.CurrentScore.Mp = static_cast<short>(remainingMp);
+	cdTable.SetCooldown(m->SkillId, cast.nextReadyMs);
+
+	const int centerX = pMob[target].TargetX;
+	const int centerY = pMob[target].TargetY;
+	const int primaryDamage = std::max(1, effect.primaryDamage);
+
+	// 1. Primary target hit (+ ArmorBreak debuff if applicable).
+	ApplyTranscendenceHit(conn, target, primaryDamage, effect);
+
+	// 2. AoE / Cleave secondary target splash within radius and maxTargets.
+	if (effect.maxTargets > 1 && effect.radius > 0 && effect.secondaryDamage > 0)
 	{
-		pMob[target].MOB.CurrentScore.Hp = 0;
-		MobKilled(target, conn, pMob[target].TargetX, pMob[target].TargetY);
+		const int minX = std::max(0, centerX - effect.radius);
+		const int maxX = std::min(MAX_GRIDX - 1, centerX + effect.radius);
+		const int minY = std::max(0, centerY - effect.radius);
+		const int maxY = std::min(MAX_GRIDY - 1, centerY + effect.radius);
+
+		std::array<int, 16> hitIds{};
+		int hitCount = 0;
+		hitIds[hitCount++] = target;
+		const int maxHits = std::min<int>(effect.maxTargets, static_cast<int>(hitIds.size()));
+
+		for (int y = minY; y <= maxY && hitCount < maxHits; ++y)
+		{
+			for (int x = minX; x <= maxX && hitCount < maxHits; ++x)
+			{
+				if (BASE_GetDistance(centerX, centerY, x, y) > effect.radius)
+					continue;
+
+				const int cand = pMobGrid[y][x];
+				if (cand <= 0 || cand >= MAX_MOB || cand == conn)
+					continue;
+
+				bool alreadyHit = false;
+				for (int h = 0; h < hitCount; ++h)
+				{
+					if (hitIds[h] == cand)
+					{
+						alreadyHit = true;
+						break;
+					}
+				}
+				if (alreadyHit)
+					continue;
+
+				if (!IsValidTranscendenceHostileTarget(conn, cand))
+					continue;
+
+				hitIds[hitCount++] = cand;
+				ApplyTranscendenceHit(conn, cand, effect.secondaryDamage, effect);
+			}
+		}
 	}
-	else
+
+	// 3. Self & Party Buffs (BM TeamShield, HT HasteBuff).
+	if (effect.applyToSelf && effect.affectType > 0)
 	{
-		pMob[target].MOB.CurrentScore.Hp -= damage;
-		if (target < MAX_USER)
-			SetReqHp(target);
+		ApplyTranscendenceAffect(
+			conn,
+			effect.affectType,
+			effect.affectValue,
+			effect.affectLevel,
+			effect.durationTicks,
+			false); // SendScore(conn) is issued once below after MP/buff updates.
+	}
+
+	if (effect.applyToParty && effect.affectType > 0 && effect.partyRadius > 0)
+	{
+		const int leader = pMob[conn].Leader != 0 ? pMob[conn].Leader : conn;
+		if (leader > 0 && leader < MAX_USER)
+		{
+			if (leader != conn && pUser[leader].Mode == USER_PLAY &&
+				pMob[leader].MOB.CurrentScore.Hp > 0 &&
+				BASE_GetDistance(pMob[conn].TargetX, pMob[conn].TargetY,
+				                 pMob[leader].TargetX, pMob[leader].TargetY) <= effect.partyRadius)
+			{
+				ApplyTranscendenceAffect(
+					leader,
+					effect.affectType,
+					effect.affectValue,
+					effect.affectLevel,
+					effect.durationTicks);
+			}
+
+			for (int i = 0; i < MAX_PARTY; ++i)
+			{
+				const int member = pMob[leader].PartyList[i];
+				if (member <= 0 || member >= MAX_USER || member == conn || member == leader)
+					continue;
+				if (pUser[member].Mode != USER_PLAY || pMob[member].MOB.CurrentScore.Hp <= 0)
+					continue;
+				if (BASE_GetDistance(pMob[conn].TargetX, pMob[conn].TargetY,
+				                     pMob[member].TargetX, pMob[member].TargetY) > effect.partyRadius)
+					continue;
+
+				ApplyTranscendenceAffect(
+					member,
+					effect.affectType,
+					effect.affectValue,
+					effect.affectLevel,
+					effect.durationTicks);
+			}
+		}
 	}
 
 	SetReqMp(conn);

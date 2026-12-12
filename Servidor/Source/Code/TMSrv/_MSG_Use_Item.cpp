@@ -12,6 +12,8 @@
 #include "../ConfigIni.h"
 #include "GuildHall.h"
 #include "TitleSystem.h"
+#include "../WydM/ClassSystem.h"
+#include "../WydM/TranscendenceSkills.h"
 
 using namespace ConfigIni;
 
@@ -77,6 +79,63 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 
 	int Vol = BASE_GetItemAbility(item, EF_VOLATILE);
 	int amount = BASE_GetItemAmount(item);
+
+	// WYD M Transcendence skill books (items 6130..6134 -> skills 300..304).
+	const int16_t transSkillId = wydm::TranscendenceSkillForBookItem(item->sIndex);
+	if (transSkillId >= 300)
+	{
+		if (m->SourType != ITEM_PLACE_CARRY || !wydm::IsValidClass(pMob[a_iConn].MOB.Class))
+		{
+			SendClientMsg(a_iConn, g_pMessageStringTable[_NN_Cant_Learn_Other_Class_Skill]);
+			SendItem(a_iConn, m->SourType, m->SourPos, item);
+			return;
+		}
+
+		uint32_t secLearned = static_cast<uint32_t>(pMob[a_iConn].Extra.SecLearnedSkill);
+		const wydm::UnlockError unlockErr = wydm::UnlockTranscendenceSkill(
+			secLearned,
+			static_cast<wydm::CharacterClass>(pMob[a_iConn].MOB.Class),
+			pMob[a_iConn].Extra.ClassMaster,
+			transSkillId);
+
+		if (unlockErr != wydm::UnlockError::Ok)
+		{
+			switch (unlockErr)
+			{
+			case wydm::UnlockError::ClassMismatch:
+				SendClientMsg(a_iConn, g_pMessageStringTable[_NN_Cant_Learn_Other_Class_Skill]);
+				break;
+			case wydm::UnlockError::ClassMasterTooLow:
+				SendClientMsg(a_iConn, g_pMessageStringTable[_NN_GOD2CHARONLY_]);
+				break;
+			case wydm::UnlockError::AlreadyLearned:
+				SendClientMsg(a_iConn, g_pMessageStringTable[_NN_Already_Learned_It]);
+				break;
+			default:
+				SendClientMsg(a_iConn, "Invalid transcendence skill book.");
+				break;
+			}
+			SendItem(a_iConn, m->SourType, m->SourPos, item);
+			return;
+		}
+
+		pMob[a_iConn].Extra.SecLearnedSkill = static_cast<std::int32_t>(secLearned);
+
+		if (amount > 1)
+			BASE_SetItemAmount(item, amount - 1);
+		else
+			memset(item, 0, sizeof(STRUCT_ITEM));
+
+		SendItem(a_iConn, m->SourType, m->SourPos, item);
+		SendEtc(a_iConn);
+		SaveUser(a_iConn, 0);
+
+		const wydm::TranscendenceSkillDef* transDef = wydm::FindTranscendenceSkill(transSkillId);
+		snprintf(temp, sizeof(temp), "Transcendence skill unlocked: %s.",
+			transDef != nullptr ? transDef->name : "Unknown");
+		SendClientMsg(a_iConn, temp);
+		return;
+	}
 
 #ifdef _MSC_VER
 #pragma region >> Pot HP / MP
