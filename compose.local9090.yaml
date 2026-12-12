@@ -1,0 +1,37 @@
+# Isolated standalone Docker Compose overlay for OpenWyd WYD M on 0.0.0.0:9090.
+# Uses a dedicated project name, dedicated bridge network, dedicated volumes,
+# and only publishes 0.0.0.0:9090 -> 80 so it never conflicts with other stacks.
+#
+# Usage:
+#   docker compose -f compose.yaml -f compose.postgres.yaml -f compose.local9090.yaml up -d
+#   bash deploy/scripts/compose_ops.sh --project openwyd-wydm-9090 health
+
+name: openwyd-wydm-9090
+
+networks:
+  wydm_isolated_net:
+    name: openwyd_wydm_9090_net
+    driver: bridge
+
+services:
+  postgres:
+    networks: !override
+      - wydm_isolated_net
+
+  dbsrv:
+    networks: !override
+      - wydm_isolated_net
+
+  tmsrv:
+    networks: !override
+      - wydm_isolated_net
+
+  wsproxy:
+    networks: !override
+      - wydm_isolated_net
+
+  web:
+    networks: !override
+      - wydm_isolated_net
+    ports: !override
+      - "0.0.0.0:9090:80"
