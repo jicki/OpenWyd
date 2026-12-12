@@ -55,11 +55,11 @@
   - Warrior 24 个基础技能定义（`SkillData` 槽位 `96..119`，对应 `cls=4 * 24`）
   - 客户端 `TMSelectCharScene` / `TMWasmCreateCharScene` 第 5 职业建角选择（发送 `MSG_CreateCharacter.MobClass = 4`）。
 
-- [ ] **Step 1: 编写失败测试 `tools/data/test_build_wydm_tables.py` 与 `Servidor/Tests/test_phase09_warrior_content.cpp`**
+- [x] **Step 1: 编写失败测试 `tools/data/test_build_wydm_tables.py` 与 `Servidor/Tests/test_phase09_warrior_content.cpp`**
 
 验证生成的服务端/客户端 `ItemList` 字节宽度（140B / 164B）与 `EF_CLASS = 0x10` 位图、`SkillData` `96..119` 零 ID 冲突及 Warrior `BASE_CanEquip` 穿戴测试。
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run:
 ```bash
@@ -68,9 +68,9 @@ cmake --build build/linux-asan --target openwyd_gameplay_tests && ctest --test-d
 ```
 Expected: FAIL。
 
-- [ ] **Step 3: 实现 `build_wydm_tables.py` 生成 Warrior 装备与技能表，并更新客户端建角场景支持 `MobClass = 4`**
+- [x] **Step 3: 实现 `build_wydm_tables.py` 生成 Warrior 装备与技能表，并更新客户端建角场景支持 `MobClass = 4`**
 
-- [ ] **Step 4: 运行 Python、C++ ASan 与 Emscripten 客户端编译验证**
+- [x] **Step 4: 运行 Python、C++ ASan 与 Emscripten 客户端编译验证**
 
 Run:
 ```bash
@@ -80,7 +80,7 @@ docker compose -f compose.yaml -f compose.postgres.yaml -f compose.override.yaml
 ```
 Expected: 全部 PASS。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add tools/data/ Servidor/Data/ Servidor/Tests/test_phase09_warrior_content.cpp Projects/TMProject/
@@ -100,9 +100,9 @@ git commit -m "feat(content): add Warrior skill/item tables and 5th class creati
   - `wydm::UnlockTranscendenceSkill(uint32_t& secLearnedSkill, CharacterClass cls, int classMaster, int16_t skillId) -> UnlockError`
   - 5 职业超越技能差异化效果描述（`TranscendenceEffectKind`: 单体爆发 / AoE 范围 / 团队护盾 / 移速攻速增益 / 破甲）。
 
-- [ ] **Step 1: 在 `test_skills_and_presets.cpp` 新增失败测试覆盖学习前置校验（职业/阶位/防重复学习）与 AoE/Buff 效果计算**
+- [x] **Step 1: 在 `test_skills_and_presets.cpp` 新增失败测试覆盖学习前置校验（职业/阶位/防重复学习）与 AoE/Buff 效果计算**
 
-- [ ] **Step 2: 运行 CTest 确认失败**
+- [x] **Step 2: 运行 CTest 确认失败**
 
 Run:
 ```bash
@@ -110,9 +110,9 @@ cmake --build build/linux-asan --target openwyd_gameplay_tests && ctest --test-d
 ```
 Expected: FAIL。
 
-- [ ] **Step 3: 实现解锁函数与 5 职业实战效果，并接入 `_MSG_Use_Item.cpp`（超越技能书使用）与 `_MSG_Attack.cpp`（AoE/Buff 施放）**
+- [x] **Step 3: 实现解锁函数与 5 职业实战效果，并接入 `_MSG_Use_Item.cpp`（超越技能书使用）与 `_MSG_Attack.cpp`（AoE/Buff 施放）**
 
-- [ ] **Step 4: 运行全量 C++ ASan 构建与测试确认通过**
+- [x] **Step 4: 运行全量 C++ ASan 构建与测试确认通过**
 
 Run:
 ```bash
@@ -120,7 +120,7 @@ cmake --build build/linux-asan --parallel && ctest --test-dir build/linux-asan -
 ```
 Expected: PASS。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add Servidor/Source/Code/WydM/TranscendenceSkills.* Servidor/Source/Code/TMSrv/_MSG_Use_Item.cpp Servidor/Source/Code/TMSrv/_MSG_Attack.cpp Servidor/Tests/test_skills_and_presets.cpp
@@ -140,9 +140,9 @@ git commit -m "feat(gameplay): add Transcendence skill book unlock and per-class
 - Produces:
   - `wydm::EnhanceConfig::LoadFromJsonFile(const std::string& path) -> std::optional<EnhanceConfig>`（校验概率 `∈ [0, 1]`、保底 `>= 1`、金币/材料费用 `>= 0`、允许催化剂 ID 列表；缺失或格式非法安全回退默认值）。
 
-- [ ] **Step 1: 在 `test_enhance_and_transfer.cpp` 新增配置加载、非法配置回退与自定义费率单测**
+- [x] **Step 1: 在 `test_enhance_and_transfer.cpp` 新增配置加载、非法配置回退与自定义费率单测**
 
-- [ ] **Step 2: 运行 CTest 确认失败**
+- [x] **Step 2: 运行 CTest 确认失败**
 
 Run:
 ```bash
@@ -150,9 +150,9 @@ cmake --build build/linux-asan --target openwyd_gameplay_tests && ctest --test-d
 ```
 Expected: FAIL。
 
-- [ ] **Step 3: 实现 `EnhanceConfig` 与 `wydm_enhance.json` 并接入强化/转移处理器**
+- [x] **Step 3: 实现 `EnhanceConfig` 与 `wydm_enhance.json` 并接入强化/转移处理器**
 
-- [ ] **Step 4: 运行全量 CTest 确认通过**
+- [x] **Step 4: 运行全量 CTest 确认通过**
 
 Run:
 ```bash
@@ -160,7 +160,7 @@ cmake --build build/linux-asan --parallel && ctest --test-dir build/linux-asan -
 ```
 Expected: PASS。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add Servidor/Data/TMSrv/Config/wydm_enhance.json Servidor/Source/Code/WydM/ Servidor/Source/Code/TMSrv/_MSG_Use_Item.cpp Servidor/Source/Code/TMSrv/_MSG_CombineItem.cpp Servidor/Tests/test_enhance_and_transfer.cpp
@@ -183,9 +183,9 @@ git commit -m "feat(economy): externalize WYD M enhance and attribute transfer r
   - `RoyalArenaMatch::RemoveDisconnected(int playerId)`（断线移除防卡局）
   - `_MSG_Use_Item.cpp` 入场券真实驱动 `DefaultNightmareSession(tier).Start/TryEnter`。
 
-- [ ] **Step 1: 在 `test_dungeons_and_wars.cpp` 与 `sidecar_http_test.go` 编写失败测试（Kefra PG 存取、Royal Arena 断线结算与 `0x4107`、Nightmare 完整波次周期）**
+- [x] **Step 1: 在 `test_dungeons_and_wars.cpp` 与 `sidecar_http_test.go` 编写失败测试（Kefra PG 存取、Royal Arena 断线结算与 `0x4107`、Nightmare 完整波次周期）**
 
-- [ ] **Step 2: 运行 C++ 与 Go 测试确认失败**
+- [x] **Step 2: 运行 C++ 与 Go 测试确认失败**
 
 Run:
 ```bash
@@ -194,9 +194,9 @@ cd server-go && go test -race ./internal/dbsrv/... -v
 ```
 Expected: FAIL。
 
-- [ ] **Step 3: 实现 0004 SQL 迁移、Go 侧车端点与 `TMSrv` 实机钩子**
+- [x] **Step 3: 实现 0004 SQL 迁移、Go 侧车端点与 `TMSrv` 实机钩子**
 
-- [ ] **Step 4: 运行全量 C++ ASan 与 Go `-race` 测试确认通过**
+- [x] **Step 4: 运行全量 C++ ASan 与 Go `-race` 测试确认通过**
 
 Run:
 ```bash
@@ -205,7 +205,7 @@ cd server-go && go test -race -count=1 ./...
 ```
 Expected: PASS。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add server-go/ Servidor/Source/Code/WydM/ Servidor/Source/Code/TMSrv/ Servidor/Tests/test_dungeons_and_wars.cpp
@@ -226,9 +226,9 @@ git commit -m "feat(pve-pvp): wire Nightmare entry, Kefra PG persistence, and Ro
   - `wydm::SeasonConfig`：从 `wydm_seasons.json` / `:7515/v1/seasons/active` 读取当前活跃 `seasonId`、每日/每周任务积分上限、每档免费/付费奖励（`gold`, `itemIndex`, `itemCount`）
   - 满包原子校验：道具奖励放包失败时自动回滚已领位图并返回 `ClaimError::ErrInventoryFull`。
 
-- [ ] **Step 1: 在 `test_season_pass.cpp` 编写失败测试（每日任务上限、道具奖励发包、满包回滚位图、动态赛季切换）**
+- [x] **Step 1: 在 `test_season_pass.cpp` 编写失败测试（每日任务上限、道具奖励发包、满包回滚位图、动态赛季切换）**
 
-- [ ] **Step 2: 运行 CTest 确认失败**
+- [x] **Step 2: 运行 CTest 确认失败**
 
 Run:
 ```bash
@@ -236,9 +236,9 @@ cmake --build build/linux-asan --target openwyd_gameplay_tests && ctest --test-d
 ```
 Expected: FAIL。
 
-- [ ] **Step 3: 实现 `SeasonConfig`、任务上限与满包回滚发奖，并接入 `TMSrv`**
+- [x] **Step 3: 实现 `SeasonConfig`、任务上限与满包回滚发奖，并接入 `TMSrv`**
 
-- [ ] **Step 4: 运行全量 CTest 确认通过**
+- [x] **Step 4: 运行全量 CTest 确认通过**
 
 Run:
 ```bash
@@ -246,7 +246,7 @@ cmake --build build/linux-asan --parallel && ctest --test-dir build/linux-asan -
 ```
 Expected: PASS。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add Servidor/Data/TMSrv/Config/wydm_seasons.json Servidor/Source/Code/WydM/ Servidor/Source/Code/TMSrv/ Servidor/Tests/test_season_pass.cpp
@@ -265,11 +265,11 @@ git commit -m "feat(season): add data-driven season config, mission caps, and in
 - Produces:
   - `wydm::AutoHuntController`：校验安全区/死亡/眩晕禁用、攻击节拍下限（`minIntervalMs >= 600`）、HP/MP 百分比阈值自动喝药与寻敌半径上限（`maxRadius <= 12`）。
 
-- [ ] **Step 1: 编写失败测试 `Servidor/Tests/test_phase09_autohunt_and_mount.cpp`**
+- [x] **Step 1: 编写失败测试 `Servidor/Tests/test_phase09_autohunt_and_mount.cpp`**
 
 覆盖：死亡/安全区拒绝挂机、频率低于 600ms 拒绝加速、HP 低于阈值触发一次喝药并进入药水冷却、坐骑饱食度/生命值边界保护。
 
-- [ ] **Step 2: 运行 CTest 确认失败**
+- [x] **Step 2: 运行 CTest 确认失败**
 
 Run:
 ```bash
@@ -277,9 +277,9 @@ cmake --build build/linux-asan --target openwyd_gameplay_tests && ctest --test-d
 ```
 Expected: FAIL。
 
-- [ ] **Step 3: 实现 `AutoHunt.{h,cpp}` 并接入 `0x4108` 与 `ProcessSecMinTimer.cpp` 定时步进**
+- [x] **Step 3: 实现 `AutoHunt.{h,cpp}` 并接入 `0x4108` 与 `ProcessSecMinTimer.cpp` 定时步进**
 
-- [ ] **Step 4: 运行全量 C++ ASan 构建、CTest 与 Docker Compose 联调确认通过**
+- [x] **Step 4: 运行全量 C++ ASan 构建、CTest 与 Docker Compose 联调确认通过**
 
 Run:
 ```bash
@@ -289,9 +289,15 @@ docker compose -f compose.yaml -f compose.postgres.yaml -f compose.override.yaml
 ```
 Expected: 全部 PASS，所有容器 `healthy`。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add Servidor/Source/Code/WydM/AutoHunt.* Servidor/Source/Code/Basedef.h Servidor/Source/Code/TMSrv/ Servidor/Tests/test_phase09_autohunt_and_mount.cpp
 git commit -m "feat(gameplay): add server-authoritative Auto-Hunt controller and mount combat regression"
 ```
+
+---
+
+## Completion Record (2026-12-12)
+- Branch: `feat/wydm-launch-08-12`, commits `680d914..68e5529`
+- All 6 tasks implemented, independently reviewed, and verified (C++ ASan+UBSan `openwyd_gameplay_tests` 63/63 PASS, Go `-race` 10/10 packages PASS, Python `tools/data` 6/6 PASS, Emscripten WASM strict link `undefined_total=0` with `_wyd_createchar_*` / `_wyd_send_royal_arena_queue` / `_wyd_send_autohunt_config`, Docker Compose `-p openwyd` with migration `0004` live and healthy).
