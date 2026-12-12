@@ -353,6 +353,24 @@ func TestDBSaveMobSavingQuitAndGuildInfoPackets(t *testing.T) {
 		t.Fatalf("SavingQuit round-trip mismatch: %+v", quitOut)
 	}
 
+	// DBSavingQuit (32 B, DB -> Game)
+	dbQuitIn := DBSavingQuitPacket{
+		Header:      Header{Type: OpDBSavingQuit, ID: 17, ClientTick: 0},
+		AccountName: "BANNEDUSER",
+		Mode:        1,
+	}
+	dbQuitRaw := EncodeDBSavingQuit(dbQuitIn)
+	if len(dbQuitRaw) != DBSavingQuitPacketSize {
+		t.Fatalf("DBSavingQuit len = %d, want %d", len(dbQuitRaw), DBSavingQuitPacketSize)
+	}
+	dbQuitOut, err := DecodeDBSavingQuit(dbQuitRaw)
+	if err != nil {
+		t.Fatalf("DecodeDBSavingQuit failed: %v", err)
+	}
+	if dbQuitOut.Header.Type != OpDBSavingQuit || dbQuitOut.Header.ID != 17 || dbQuitOut.AccountName != "BANNEDUSER" || dbQuitOut.Mode != 1 {
+		t.Fatalf("DBSavingQuit round-trip mismatch: %+v", dbQuitOut)
+	}
+
 	// GuildInfo (76 B)
 	guildIn := GuildInfoPacket{
 		Header: Header{Size: GuildInfoPacketSize, Type: OpGuildInfo, ID: 0, ClientTick: 55},

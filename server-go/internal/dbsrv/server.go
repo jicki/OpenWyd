@@ -7,6 +7,7 @@ import (
 	"io"
 	"log"
 	"net"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -194,6 +195,44 @@ func (s *Server) ActiveSessionCount() int {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	return len(s.sessions)
+}
+
+// KickOnlineAccount immediately sends OpDBSavingQuit (7.69 MSG_DBSavingQuit)
+// to the TMSrv connection holding the active session for accountName.
+// mode=0 reports duplicate login; mode=1 reports disabled/banned account (_NN_Disabled_Account).
+// Returns true if an active session existed and the eviction packet was delivered to its TMSrv socket.
+func (s *Server) KickOnlineAccount(accountName string, mode int32) bool {
+	if s == nil {
+		return false
+	}
+	upper := strings.ToUpper(strings.TrimSpace(accountName))
+	if upper == "" {
+		return false
+	}
+
+	s.mu.RLock()
+	key, ok := s.byAccount[upper]
+	if !ok {
+		s.mu.RUnlock()
+		return false
+	}
+	gc := s.conns[key.connID]
+	s.mu.RUnlock()
+
+	if gc == nil {
+		return false
+	}
+
+	raw := protocol.EncodeDBSavingQuit(protocol.DBSavingQuitPacket{
+		Header:      protocol.Header{Type: protocol.OpDBSavingQuit, ID: key.clientID},
+		AccountName: upper,
+		Mode:        mode,
+	})
+	if err := gc.sendRaw(raw); err != nil {
+		s.logger.Printf("[dbsrv] kick online account %q conn=%d client=%d: %v", upper, key.connID, key.clientID, err)
+		return false
+	}
+	return true
 }
 
 // RecordPacketMetric records a packet count and duration sample for Prometheus.

@@ -215,7 +215,11 @@ func RegisterAdminRoutes(mux *http.ServeMux, srv *Server, st Store, opts ...Admi
 				writeStoreError(w, err)
 				return
 			}
-			writeJSON(w, http.StatusOK, map[string]any{
+			kickedOnline := false
+			if blocked && srv != nil {
+				kickedOnline = srv.KickOnlineAccount(rec.Username, 1)
+			}
+			resp := map[string]any{
 				"status":     "ok",
 				"account_id": rec.ID,
 				"username":   rec.Username,
@@ -223,7 +227,11 @@ func RegisterAdminRoutes(mux *http.ServeMux, srv *Server, st Store, opts ...Admi
 				"is_blocked": rec.IsBlocked,
 				"reason":     reason,
 				"actor":      actor,
-			})
+			}
+			if blocked {
+				resp["kicked_online"] = kickedOnline
+			}
+			writeJSON(w, http.StatusOK, resp)
 		})
 	}
 

@@ -360,6 +360,24 @@ func EncodeDBSavingQuit(p DBSavingQuitPacket) []byte {
 	return buf
 }
 
+func DecodeDBSavingQuit(raw []byte) (DBSavingQuitPacket, error) {
+	if len(raw) != DBSavingQuitPacketSize {
+		return DBSavingQuitPacket{}, fmt.Errorf("%w: DBSavingQuit got %d, want %d", ErrPacketSize, len(raw), DBSavingQuitPacketSize)
+	}
+	hdr, err := DecodeHeader(raw)
+	if err != nil {
+		return DBSavingQuitPacket{}, err
+	}
+	if hdr.Type != OpDBSavingQuit {
+		return DBSavingQuitPacket{}, fmt.Errorf("%w: got 0x%04x, want 0x%04x", ErrPacketOpcode, hdr.Type, OpDBSavingQuit)
+	}
+	return DBSavingQuitPacket{
+		Header:      hdr,
+		AccountName: DecodeWin1252CString(raw[12:28]),
+		Mode:        int32(binary.LittleEndian.Uint32(raw[28:32])),
+	}, nil
+}
+
 // DBClientMessagePacket mirrors the 108-byte C++ MSG_DBClientMessage (0x0413).
 type DBClientMessagePacket struct {
 	Header Header

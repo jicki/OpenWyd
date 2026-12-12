@@ -9,6 +9,8 @@ Maintains strict binary width parity across OpenWyd 7.69 + WYD M:
 Zero-overwrite guarantee:
 - Warrior items (`EF_CLASS = 0x10 = 16`) live in verified unused IDs (`45` for Warrior face,
   `6100..6104` starter, `6110..6114` mid-tier, `6120..6124` endgame).
+- Transcendence skill books (`6130..6134`) live in verified unused IDs above Warrior gear
+  with per-class `EF_CLASS` bitmasks (`0x01..0x10`) and `EF_VOLATILE = 32`.
 - Warrior 24 base skills live in verified unused SkillData slots `120..143` (`120 % 24 == 0`),
   preserving 100% of 7.69 Sephira skills in slots `96..102` and Celestial skills in `200..247`.
 """
@@ -35,6 +37,10 @@ CLIENT_ITEM_BIN_SIZE = MAX_ITEMLIST * CLIENT_ITEM_RECORD_SIZE + 4
 CLIENT_SKILL_BIN_SIZE = MAX_SKILLINDEX * CLIENT_SKILL_RECORD_SIZE + 4
 
 EF_CLASS_ID = 18
+EF_CLASS_TK = 0x01       # 1
+EF_CLASS_FM = 0x02       # 2
+EF_CLASS_BM = 0x04       # 4
+EF_CLASS_HT = 0x08       # 8
 EF_CLASS_WARRIOR = 0x10  # 16
 
 WARRIOR_BASE_SKILL_START = 120
@@ -75,6 +81,7 @@ EFFECT_NAME_TO_ID: dict[str, int] = {
     "EF_RANGE": 27,
     "EF_RUNSPEED": 29,
     "EF_GRID": 33,
+    "EF_VOLATILE": 38,
     "EF_PARRY": 40,
     "EF_HITRATE": 41,
     "EF_CRITICAL": 42,
@@ -614,7 +621,120 @@ def _build_warrior_skill_items() -> tuple[WarriorItemSpec, ...]:
 WARRIOR_SKILL_ITEMS: tuple[WarriorItemSpec, ...] = _build_warrior_skill_items()
 WARRIOR_ITEMS: tuple[WarriorItemSpec, ...] = WARRIOR_EQUIP_ITEMS + WARRIOR_SKILL_ITEMS
 
+# Transcendence Skill Books (IDs 6130..6134 -> skills 300..304 in WydM/TranscendenceSkills.h).
+# Styled after 7.69 class skill books (5500..5547: mesh 997/998/1010/1022/1034, EF_GRID=0, EF_VOLATILE=32).
+TRANSCENDENCE_BOOK_ITEMS: tuple[WarriorItemSpec, ...] = (
+    WarriorItemSpec(
+        item_id=6130,
+        name="Book_TK_Transcendence",
+        mesh=998,
+        texture=0,
+        req_lvl=0,
+        req_str=0,
+        req_int=0,
+        req_dex=0,
+        req_con=0,
+        unique=0,
+        price=50000,
+        n_pos=0,
+        extra=0,
+        grade=0,
+        effects=(
+            ("EF_GRID", 0),
+            ("EF_CLASS", EF_CLASS_TK),
+            ("EF_VOLATILE", 32),
+        ),
+    ),
+    WarriorItemSpec(
+        item_id=6131,
+        name="Book_FM_Transcendence",
+        mesh=1010,
+        texture=0,
+        req_lvl=0,
+        req_str=0,
+        req_int=0,
+        req_dex=0,
+        req_con=0,
+        unique=0,
+        price=50000,
+        n_pos=0,
+        extra=0,
+        grade=0,
+        effects=(
+            ("EF_GRID", 0),
+            ("EF_CLASS", EF_CLASS_FM),
+            ("EF_VOLATILE", 32),
+        ),
+    ),
+    WarriorItemSpec(
+        item_id=6132,
+        name="Book_BM_Transcendence",
+        mesh=1022,
+        texture=0,
+        req_lvl=0,
+        req_str=0,
+        req_int=0,
+        req_dex=0,
+        req_con=0,
+        unique=0,
+        price=50000,
+        n_pos=0,
+        extra=0,
+        grade=0,
+        effects=(
+            ("EF_GRID", 0),
+            ("EF_CLASS", EF_CLASS_BM),
+            ("EF_VOLATILE", 32),
+        ),
+    ),
+    WarriorItemSpec(
+        item_id=6133,
+        name="Book_HT_Transcendence",
+        mesh=1034,
+        texture=0,
+        req_lvl=0,
+        req_str=0,
+        req_int=0,
+        req_dex=0,
+        req_con=0,
+        unique=0,
+        price=50000,
+        n_pos=0,
+        extra=0,
+        grade=0,
+        effects=(
+            ("EF_GRID", 0),
+            ("EF_CLASS", EF_CLASS_HT),
+            ("EF_VOLATILE", 32),
+        ),
+    ),
+    WarriorItemSpec(
+        item_id=6134,
+        name="Book_WR_Transcendence",
+        mesh=997,
+        texture=0,
+        req_lvl=0,
+        req_str=0,
+        req_int=0,
+        req_dex=0,
+        req_con=0,
+        unique=0,
+        price=50000,
+        n_pos=0,
+        extra=0,
+        grade=0,
+        effects=(
+            ("EF_GRID", 0),
+            ("EF_CLASS", EF_CLASS_WARRIOR),
+            ("EF_VOLATILE", 32),
+        ),
+    ),
+)
+
+WYDM_ITEMS: tuple[WarriorItemSpec, ...] = WARRIOR_ITEMS + TRANSCENDENCE_BOOK_ITEMS
+
 WARRIOR_ITEMS_BY_ID: dict[int, WarriorItemSpec] = {it.item_id: it for it in WARRIOR_ITEMS}
+WYDM_ITEMS_BY_ID: dict[int, WarriorItemSpec] = {it.item_id: it for it in WYDM_ITEMS}
 WARRIOR_SKILLS_BY_ID: dict[int, WarriorSkillSpec] = {sk.skill_id: sk for sk in WARRIOR_SKILLS}
 
 
@@ -902,7 +1022,7 @@ def _parse_item_csv_entries(path: Path) -> tuple[list[tuple[int | None, str]], d
 
 def _validate_item_csv_no_conflict(path: Path) -> None:
     _, by_id = _parse_item_csv_entries(path)
-    for item_id, spec in WARRIOR_ITEMS_BY_ID.items():
+    for item_id, spec in WYDM_ITEMS_BY_ID.items():
         if item_id in by_id:
             parts = by_id[item_id].split(",")
             existing_name = parts[1].strip() if len(parts) > 1 else ""
@@ -919,7 +1039,7 @@ def _validate_item_bin_no_conflict(path: Path, record_size: int, expected_size: 
         raise ValueError(f"Unexpected binary size for {path}: {len(raw)} != {expected_size}")
     dec = xor5a(raw[:-4])
     unpack = unpack_client_item_record if is_client else unpack_server_item_record
-    for item_id, spec in WARRIOR_ITEMS_BY_ID.items():
+    for item_id, spec in WYDM_ITEMS_BY_ID.items():
         rec = dec[item_id * record_size : (item_id + 1) * record_size]
         if any(b != 0 for b in rec):
             existing = unpack(rec)
@@ -998,17 +1118,17 @@ def _upsert_item_csv(path: Path) -> None:
     out_lines: list[str] = []
     inserted: set[int] = set()
 
-    # Keep comments/header at top, replace existing Warrior IDs in place, insert missing sorted
-    pending_ids = sorted(WARRIOR_ITEMS_BY_ID.keys())
+    # Keep comments/header at top, replace existing WYD M IDs in place, insert missing sorted
+    pending_ids = sorted(WYDM_ITEMS_BY_ID.keys())
     for idx, line in ordered:
         if idx is not None:
             while pending_ids and pending_ids[0] < idx:
                 pid = pending_ids.pop(0)
                 if pid not in existing:
-                    out_lines.append(format_item_csv_row(WARRIOR_ITEMS_BY_ID[pid]))
+                    out_lines.append(format_item_csv_row(WYDM_ITEMS_BY_ID[pid]))
                     inserted.add(pid)
-            if idx in WARRIOR_ITEMS_BY_ID:
-                out_lines.append(format_item_csv_row(WARRIOR_ITEMS_BY_ID[idx]))
+            if idx in WYDM_ITEMS_BY_ID:
+                out_lines.append(format_item_csv_row(WYDM_ITEMS_BY_ID[idx]))
                 inserted.add(idx)
                 if pending_ids and pending_ids[0] == idx:
                     pending_ids.pop(0)
@@ -1017,7 +1137,7 @@ def _upsert_item_csv(path: Path) -> None:
 
     for pid in pending_ids:
         if pid not in inserted:
-            out_lines.append(format_item_csv_row(WARRIOR_ITEMS_BY_ID[pid]))
+            out_lines.append(format_item_csv_row(WYDM_ITEMS_BY_ID[pid]))
 
     path.write_text("\n".join(out_lines) + "\n", encoding="latin1")
 
@@ -1029,7 +1149,7 @@ def _upsert_item_bin(path: Path, record_size: int, expected_size: int, is_client
     dec = bytearray(xor5a(raw[:-4]))
     trailer = raw[-4:]
     packer = pack_client_item_record if is_client else pack_server_item_record
-    for item_id, spec in WARRIOR_ITEMS_BY_ID.items():
+    for item_id, spec in WYDM_ITEMS_BY_ID.items():
         rec = packer(spec)
         dec[item_id * record_size : (item_id + 1) * record_size] = rec
     path.write_bytes(xor5a(bytes(dec)) + trailer)
@@ -1097,12 +1217,14 @@ def apply_tables(repo_root: Path) -> dict[str, int]:
 
     return {
         "warrior_items": len(WARRIOR_ITEMS),
+        "transcendence_books": len(TRANSCENDENCE_BOOK_ITEMS),
+        "total_items": len(WYDM_ITEMS),
         "warrior_skills": len(WARRIOR_SKILLS),
     }
 
 
 def check_tables(repo_root: Path) -> tuple[bool, list[str]]:
-    """Verify all CSV & BIN tables contain exact synchronized Warrior items and skills."""
+    """Verify all CSV & BIN tables contain exact synchronized WYD M items and skills."""
     errors: list[str] = []
 
     # 1. Check ItemList CSVs
@@ -1112,10 +1234,10 @@ def check_tables(repo_root: Path) -> tuple[bool, list[str]]:
             errors.append(f"Missing {rel}")
             continue
         _, by_id = _parse_item_csv_entries(p)
-        for item_id, spec in WARRIOR_ITEMS_BY_ID.items():
+        for item_id, spec in WYDM_ITEMS_BY_ID.items():
             expected_row = format_item_csv_row(spec)
             if item_id not in by_id:
-                errors.append(f"{rel}: missing Warrior item ID {item_id} ({spec.name})")
+                errors.append(f"{rel}: missing WYD M item ID {item_id} ({spec.name})")
             elif by_id[item_id].strip() != expected_row:
                 errors.append(f"{rel}: mismatch at ID {item_id}")
 
@@ -1136,7 +1258,7 @@ def check_tables(repo_root: Path) -> tuple[bool, list[str]]:
             continue
         dec = xor5a(raw[:-4])
         packer = pack_client_item_record if is_client else pack_server_item_record
-        for item_id, spec in WARRIOR_ITEMS_BY_ID.items():
+        for item_id, spec in WYDM_ITEMS_BY_ID.items():
             actual = dec[item_id * rec_sz : (item_id + 1) * rec_sz]
             if actual != packer(spec):
                 errors.append(f"{rel}: binary record mismatch at ID {item_id} ({spec.name})")
@@ -1213,6 +1335,7 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         print(
             f"[build_wydm_tables] applied warrior_items={summary['warrior_items']} "
+            f"transcendence_books={summary['transcendence_books']} "
             f"warrior_skills={summary['warrior_skills']}"
         )
 
@@ -1222,7 +1345,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[build_wydm_tables] CHECK FAIL: {err}", file=sys.stderr)
         return 1
     print(
-        f"[build_wydm_tables] CHECK OK: items={len(WARRIOR_ITEMS)} (140B srv / 164B cli, EF_CLASS=0x10), "
+        f"[build_wydm_tables] CHECK OK: items={len(WYDM_ITEMS)} "
+        f"(warrior={len(WARRIOR_ITEMS)} EF_CLASS=0x10, transcendence_books={len(TRANSCENDENCE_BOOK_ITEMS)} 6130..6134; 140B srv / 164B cli), "
         f"skills={len(WARRIOR_SKILLS)} (104B cli, slots {WARRIOR_BASE_SKILL_START}..{WARRIOR_BASE_SKILL_END}, "
         f"Sephira 96..102 intact)"
     )

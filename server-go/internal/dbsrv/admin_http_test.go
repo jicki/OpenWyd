@@ -333,17 +333,18 @@ func TestAdminHTTPBanUnbanBlocksTCPLoginAndWritesAuditLog(t *testing.T) {
 		t.Fatalf("POST ban status=%d want 200 body=%s", rec.Code, rec.Body.String())
 	}
 	var banResp struct {
-		Status    string `json:"status"`
-		Username  string `json:"username"`
-		Banned    bool   `json:"banned"`
-		IsBlocked bool   `json:"is_blocked"`
-		Reason    string `json:"reason"`
-		Actor     string `json:"actor"`
+		Status       string `json:"status"`
+		Username     string `json:"username"`
+		Banned       bool   `json:"banned"`
+		IsBlocked    bool   `json:"is_blocked"`
+		KickedOnline bool   `json:"kicked_online"`
+		Reason       string `json:"reason"`
+		Actor        string `json:"actor"`
 	}
 	if err := json.Unmarshal(rec.Body.Bytes(), &banResp); err != nil {
 		t.Fatalf("unmarshal ban response: %v", err)
 	}
-	if !banResp.Banned || !banResp.IsBlocked || banResp.Reason != "speedhack" || banResp.Actor != "gm_alice" {
+	if !banResp.Banned || !banResp.IsBlocked || banResp.KickedOnline || banResp.Reason != "speedhack" || banResp.Actor != "gm_alice" {
 		t.Fatalf("unexpected ban response: %+v", banResp)
 	}
 
@@ -434,6 +435,121 @@ func TestAdminHTTPBanUnbanBlocksTCPLoginAndWritesAuditLog(t *testing.T) {
 	if auditResp.Logs[1].Action != "account_ban" || auditResp.Logs[1].Actor != "gm_alice" || auditResp.Logs[1].Reason != "speedhack" {
 		t.Fatalf("unexpected ban admin audit log: %+v", auditResp.Logs[1])
 	}
+}
+
+func TestAdminHTTPBanOnlineAccountSendsDBSavingQuit(t *testing.T) {
+	st := newMemStore()
+	st.seedAccount("ONLINEBAN1", "pass1234")
+	st.seedAccount("OFFLINEBAN1", "pass5678")
+
+	addr, srv := startTestDBServer(t, st, dbsrv.Config{})
+	handler := newAdminTestHandler(srv, st, testAdminToken)
+
+	// 1. Connect simulated TMSrv over real TCP CPSock and log in ONLINEBAN1 as client slot 17.
+	conn, err := net.DialTimeout("tcp", addr, 2*time.Second)
+	if err != nil {
+		t.Fatalf("net.Dial: %v", err)
+	}
+	defer conn.Close()
+	if err := protocol.WriteInitCode(conn); err != nil {
+		t.Fatalf("WriteInitCode: %v", err)
+	}
+	sr := protocol.NewInitializedStreamReader()
+	_ = readPacketOfType(t, conn, sr, protocol.OpDBSetIndex)
+
+	const activeClientID uint16 = 17
+	loginRaw, err := protocol.EncodeAccountLogin(protocol.AccountLoginPacket{
+		Header:          protocol.Header{Type: protocol.OpDBAccountLogin, ID: activeClientID},
+		AccountName:     "ONLINEBAN1",
+		AccountPassword: "pass1234",
+	})
+	if err != nil {
+		t.Fatalf("EncodeAccountLogin: %v", err)
+	}
+	sendCPSockPacket(t, conn, loginRaw, 0x30)
+	_ = readPacketOfType(t, conn, sr, protocol.OpDBCNFAccountLogin)
+
+	// 2. Ban the actively logged-in account (case-insensitive username in path).
+	req := httptest.NewRequest(http.MethodPost, "/v1/admin/accounts/onlineban1/ban", strings.NewReader(`{"reason":"botting","actor":"gm_evict"}`))
+	req.Header.Set("Authorization", "Bearer "+testAdminToken)
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("POST ban online account status=%d want 200 body=%s", rec.Code, rec.Body.String())
+	}
+
+	var banResp struct {
+		Status       string `json:"status"`
+		Username     string `json:"username"`
+		Banned       bool   `json:"banned"`
+		IsBlocked    bool   `json:"is_blocked"`
+		KickedOnline *bool  `json:"kicked_online"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &banResp); err != nil {
+		t.Fatalf("unmarshal online ban response: %v", err)
+	}
+	if !banResp.Banned || !banResp.IsBlocked || banResp.KickedOnline == nil || !*banResp.KickedOnline {
+		t.Fatalf("expected banned=true, is_blocked=true, kicked_online=true; got %s", rec.Body.String())
+	}
+
+	// 3. Active TMSrv socket must immediately receive OpDBSavingQuit with clientID=17, AccountName="ONLINEBAN1", Mode=1 (_NN_Disabled_Account).
+	quitRaw := readPacketOfType(t, conn, sr, protocol.OpDBSavingQuit)
+	quitPkt, err := protocol.DecodeDBSavingQuit(quitRaw)
+	if err != nil {
+		t.Fatalf("DecodeDBSavingQuit: %v", err)
+	}
+	if quitPkt.Header.ID != activeClientID || quitPkt.AccountName != "ONLINEBAN1" || quitPkt.Mode != 1 {
+		t.Fatalf("unexpected OpDBSavingQuit payload: %+v (want ID=%d AccountName=ONLINEBAN1 Mode=1)", quitPkt, activeClientID)
+	}
+
+	// 4. Simulate TMSrv completing eviction via OpDBNoNeedSave, then verify subsequent login is blocked.
+	sendCPSockPacket(t, conn, protocol.EncodeStandard(protocol.Header{Type: protocol.OpDBNoNeedSave, ID: activeClientID}), 0x31)
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) && srv.ActiveSessionCount() != 0 {
+		time.Sleep(5 * time.Millisecond)
+	}
+	if srv.ActiveSessionCount() != 0 {
+		t.Fatalf("expected active session count 0 after eviction cleanup, got %d", srv.ActiveSessionCount())
+	}
+
+	reloginRaw, _ := protocol.EncodeAccountLogin(protocol.AccountLoginPacket{
+		Header:          protocol.Header{Type: protocol.OpDBAccountLogin, ID: 18},
+		AccountName:     "ONLINEBAN1",
+		AccountPassword: "pass1234",
+	})
+	sendCPSockPacket(t, conn, reloginRaw, 0x32)
+	_ = readPacketOfType(t, conn, sr, protocol.OpDBAccountLoginFailBlock)
+
+	// 5. Ban an offline account: must return kicked_online: false and still block future logins.
+	req = httptest.NewRequest(http.MethodPost, "/v1/admin/accounts/OFFLINEBAN1/ban", strings.NewReader(`{"reason":"chargeback","actor":"gm_evict"}`))
+	req.Header.Set("Authorization", "Bearer "+testAdminToken)
+	req.Header.Set("Content-Type", "application/json")
+	rec = httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("POST ban offline account status=%d want 200 body=%s", rec.Code, rec.Body.String())
+	}
+
+	var offlineResp struct {
+		Banned       bool  `json:"banned"`
+		IsBlocked    bool  `json:"is_blocked"`
+		KickedOnline *bool `json:"kicked_online"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &offlineResp); err != nil {
+		t.Fatalf("unmarshal offline ban response: %v", err)
+	}
+	if !offlineResp.Banned || !offlineResp.IsBlocked || offlineResp.KickedOnline == nil || *offlineResp.KickedOnline {
+		t.Fatalf("expected banned=true, is_blocked=true, kicked_online=false; got %s", rec.Body.String())
+	}
+
+	offlineLoginRaw, _ := protocol.EncodeAccountLogin(protocol.AccountLoginPacket{
+		Header:          protocol.Header{Type: protocol.OpDBAccountLogin, ID: 19},
+		AccountName:     "OFFLINEBAN1",
+		AccountPassword: "pass5678",
+	})
+	sendCPSockPacket(t, conn, offlineLoginRaw, 0x33)
+	_ = readPacketOfType(t, conn, sr, protocol.OpDBAccountLoginFailBlock)
 }
 
 func TestAdminHTTPAuditItemsFilterAndLimitBounds(t *testing.T) {

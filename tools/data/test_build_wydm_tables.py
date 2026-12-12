@@ -159,6 +159,41 @@ class TestBuildWydmTables(unittest.TestCase):
             self.assertNotIn(sk_item.item_id, range(5110, 5138))
             self.assertNotIn(sk_item.item_id, range(5400, 5460))
 
+    def test_transcendence_book_definitions_and_pack_unpack_parity(self) -> None:
+        expected = [
+            (6130, "Book_TK_Transcendence", 0x01),
+            (6131, "Book_FM_Transcendence", 0x02),
+            (6132, "Book_BM_Transcendence", 0x04),
+            (6133, "Book_HT_Transcendence", 0x08),
+            (6134, "Book_WR_Transcendence", 0x10),
+        ]
+        self.assertEqual(len(bwt.TRANSCENDENCE_BOOK_ITEMS), 5)
+        warrior_ids = {item.item_id for item in bwt.WARRIOR_ITEMS}
+        for spec, (exp_id, exp_name, exp_class) in zip(bwt.TRANSCENDENCE_BOOK_ITEMS, expected):
+            self.assertEqual(spec.item_id, exp_id)
+            self.assertEqual(spec.name, exp_name)
+            self.assertNotIn(spec.item_id, warrior_ids)
+            self.assertGreater(spec.mesh, 0)
+            self.assertEqual(spec.texture, 0)
+            self.assertEqual(spec.n_pos, 0)
+            effects = dict(spec.effects)
+            self.assertEqual(effects.get("EF_CLASS"), exp_class)
+            self.assertEqual(effects.get("EF_VOLATILE"), 32)
+
+            srv_rec = bwt.pack_server_item_record(spec)
+            cli_rec = bwt.pack_client_item_record(spec)
+            self.assertEqual(len(srv_rec), 140)
+            self.assertEqual(len(cli_rec), 164)
+
+            srv_unp = bwt.unpack_server_item_record(srv_rec)
+            cli_unp = bwt.unpack_client_item_record(cli_rec)
+            self.assertEqual(srv_unp["name"], exp_name)
+            self.assertEqual(cli_unp["name"], exp_name)
+            self.assertEqual(srv_unp["ef_class"], exp_class)
+            self.assertEqual(cli_unp["ef_class"], exp_class)
+            self.assertIn((bwt.EFFECT_NAME_TO_ID["EF_VOLATILE"], 32), srv_unp["effects"])
+            self.assertIn((bwt.EFFECT_NAME_TO_ID["EF_VOLATILE"], 32), cli_unp["effects"])
+
     def test_warrior_skills_cover_24_slots_without_sephira_collision(self) -> None:
         self.assertEqual(len(bwt.WARRIOR_SKILLS), 24)
         self.assertEqual(bwt.WARRIOR_BASE_SKILL_START % 24, 0)
@@ -208,6 +243,25 @@ class TestBuildWydmTables(unittest.TestCase):
             self.assertIn("96,75,0,60,3,4,", csv_text)
             self.assertIn("102,0,0,75,1200,1,", csv_text)
 
+            # Verify Transcendence Skill Books 6130..6134 synchronized in CSV + 140B server BIN + 164B client BIN
+            item_csv_text = (root / "Servidor/Data/Common/ItemList.csv").read_text(encoding="latin1")
+            srv_dec = bwt.xor5a((root / "Servidor/Data/Common/ItemList.bin").read_bytes()[:-4])
+            cli_dec = bwt.xor5a((root / "v769ClientRelease/ItemList.bin").read_bytes()[:-4])
+            for book_id, book_name, ef_class in (
+                (6130, "Book_TK_Transcendence", 0x01),
+                (6131, "Book_FM_Transcendence", 0x02),
+                (6132, "Book_BM_Transcendence", 0x04),
+                (6133, "Book_HT_Transcendence", 0x08),
+                (6134, "Book_WR_Transcendence", 0x10),
+            ):
+                self.assertIn(f"{book_id},{book_name},", item_csv_text)
+                srv_unp = bwt.unpack_server_item_record(srv_dec[book_id * 140 : (book_id + 1) * 140])
+                cli_unp = bwt.unpack_client_item_record(cli_dec[book_id * 164 : (book_id + 1) * 164])
+                self.assertEqual(srv_unp["name"], book_name)
+                self.assertEqual(cli_unp["name"], book_name)
+                self.assertEqual(srv_unp["ef_class"], ef_class)
+                self.assertEqual(cli_unp["ef_class"], ef_class)
+
             # Idempotency check: second apply produces byte-identical files
             tracked = [
                 root / "Servidor/Data/Common/ItemList.csv",
@@ -234,6 +288,20 @@ class TestBuildWydmTables(unittest.TestCase):
             csv_path.write_text(
                 csv_path.read_text(encoding="latin1")
                 + "6100,Legacy_769_Conflict,1.0,0.0.0.0.0,1,100,2,0,1,EF_CLASS,1\n",
+                encoding="latin1",
+            )
+            with self.assertRaises(ValueError):
+                bwt.apply_tables(root)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_synthetic_repo(root)
+
+            # Inject a conflicting legacy item at Transcendence book slot 6130
+            csv_path = root / "Servidor/Data/Common/ItemList.csv"
+            csv_path.write_text(
+                csv_path.read_text(encoding="latin1")
+                + "6130,Legacy_769_Book_Conflict,998.0,0.0.0.0.0,0,100,0,0,0,EF_CLASS,1\n",
                 encoding="latin1",
             )
             with self.assertRaises(ValueError):

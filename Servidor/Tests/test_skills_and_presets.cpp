@@ -244,7 +244,21 @@ TEST_CASE(transcendence_book_item_mapping_and_no_itemlist_collision) {
     EXPECT_LT(wydm::TranscendenceSkillForBookItem(6135), static_cast<int16_t>(300));
     EXPECT_EQ(wydm::BookItemForTranscendenceSkill(299), static_cast<int16_t>(0));
 
-    // Verify zero collision with Servidor/Data/Common/ItemList.csv.
+    // Verify Transcendence skill books (6130..6134) are present in Servidor/Data/Common/ItemList.csv
+    // with exact names, per-class EF_CLASS bitmasks (0x01..0x10), and EF_VOLATILE.
+    struct ExpectedBookCsv {
+        int16_t itemId;
+        const char* name;
+        int efClass;
+    };
+    const std::array<ExpectedBookCsv, 5> kExpectedBooks = {{
+        {wydm::kBookTkDivineAegis,   "Book_TK_Transcendence", 0x01},
+        {wydm::kBookFmAstralNova,    "Book_FM_Transcendence", 0x02},
+        {wydm::kBookBmPrimalWrath,   "Book_BM_Transcendence", 0x04},
+        {wydm::kBookHtPhantomVolley, "Book_HT_Transcendence", 0x08},
+        {wydm::kBookWrTitanCleave,   "Book_WR_Transcendence", 0x10},
+    }};
+
 #ifdef OPENWYD_REPO_ROOT
     const std::string csvPath = std::string(OPENWYD_REPO_ROOT) + "/Servidor/Data/Common/ItemList.csv";
 #else
@@ -254,22 +268,48 @@ TEST_CASE(transcendence_book_item_mapping_and_no_itemlist_collision) {
     EXPECT_TRUE(ifs.is_open());
     std::string line;
     int parsedRows = 0;
+    std::array<int, 5> foundCounts = {0, 0, 0, 0, 0};
     while (std::getline(ifs, line)) {
         if (line.empty() || line[0] == '#') {
             continue;
         }
-        const size_t commaPos = line.find(',');
-        if (commaPos == std::string::npos) {
+        std::vector<std::string> cols;
+        std::stringstream ss(line);
+        std::string tok;
+        while (std::getline(ss, tok, ',')) {
+            cols.push_back(tok);
+        }
+        if (cols.size() < 10) {
             continue;
         }
         int itemId = -1;
-        std::istringstream iss(line.substr(0, commaPos));
-        if (iss >> itemId) {
-            ++parsedRows;
-            EXPECT_EQ(bookIds.count(static_cast<int16_t>(itemId)), static_cast<size_t>(0));
+        std::istringstream iss(cols[0]);
+        if (!(iss >> itemId)) {
+            continue;
+        }
+        ++parsedRows;
+        for (size_t i = 0; i < kExpectedBooks.size(); ++i) {
+            if (itemId == kExpectedBooks[i].itemId) {
+                ++foundCounts[i];
+                EXPECT_EQ(cols[1], std::string(kExpectedBooks[i].name));
+                int foundEfClass = -1;
+                int foundEfVolatile = -1;
+                for (size_t c = 9; c + 1 < cols.size(); c += 2) {
+                    if (cols[c] == "EF_CLASS") {
+                        foundEfClass = std::stoi(cols[c + 1]);
+                    } else if (cols[c] == "EF_VOLATILE") {
+                        foundEfVolatile = std::stoi(cols[c + 1]);
+                    }
+                }
+                EXPECT_EQ(foundEfClass, kExpectedBooks[i].efClass);
+                EXPECT_GT(foundEfVolatile, 0);
+            }
         }
     }
     EXPECT_GT(parsedRows, 100);
+    for (size_t i = 0; i < kExpectedBooks.size(); ++i) {
+        EXPECT_EQ(foundCounts[i], 1);
+    }
 }
 
 TEST_CASE(transcendence_five_class_distinct_combat_effects) {
