@@ -387,3 +387,5 @@ FodyWeavers.xsd
 # Local cross-builds, Docker packaging checks, and smoke artifacts.
 /build/
 !docs/release/
+desktop/dist/
+desktop/package-lock.json

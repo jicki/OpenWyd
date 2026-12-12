@@ -9,7 +9,11 @@ import {
   createAssetCacheBridge,
   validateAssetHash,
 } from "../cache_bridge.mjs";
-import { buildMainWindowOptions, validateClientUrl } from "../main.mjs";
+import {
+  buildMainWindowOptions,
+  DEFAULT_CLIENT_URL,
+  validateClientUrl,
+} from "../main.mjs";
 
 test("cache_bridge writes and reads 64KB chunks with matching SHA-256", async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "openwyd-desktop-cache-"));
@@ -83,6 +87,11 @@ test("BrowserWindow options enforce strict Electron sandbox isolation and Common
   assert.equal(validateClientUrl("https://play.openwyd.org/").protocol, "https:");
   assert.throws(() => validateClientUrl("file:///etc/passwd"), RangeError);
   assert.throws(() => validateClientUrl("javascript:alert(1)"), RangeError);
+
+  const defaultUrl = validateClientUrl(DEFAULT_CLIENT_URL);
+  assert.equal(defaultUrl.origin, "http://127.0.0.1:8080");
+  assert.equal(defaultUrl.pathname, "/");
+  assert.equal(defaultUrl.searchParams.get("assetMode"), "tiered");
 });
 
 test("cache_bridge handles concurrent writes without truncation and rejects huge sparse offsets", async () => {

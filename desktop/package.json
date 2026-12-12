@@ -7,6 +7,8 @@
   "main": "main.mjs",
   "scripts": {
     "start": "electron .",
+    "start:linux": "electron . --no-sandbox --disable-dev-shm-usage",
+    "debug": "OPENWYD_DEVTOOLS=1 OPENWYD_DEBUG_LOGS=1 electron . --no-sandbox --disable-dev-shm-usage --remote-debugging-port=9222",
     "test": "node --test test/*.test.mjs",
     "dist:win": "electron-builder --win nsis portable",
     "dist:mac": "electron-builder --mac dmg zip",

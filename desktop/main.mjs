@@ -5,6 +5,9 @@ import { createAssetCacheBridge } from "./cache_bridge.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+export const DEFAULT_CLIENT_URL =
+  "http://127.0.0.1:8080/?assetMode=tiered";
+
 export function validateClientUrl(rawUrl) {
   let parsed;
   try {
@@ -59,10 +62,11 @@ export async function startElectronApp() {
   const cacheDir = path.join(app.getPath("userData"), "asset-cache");
   const bridge = createAssetCacheBridge({ cacheDir });
   const targetUrl = validateClientUrl(
-    process.env.OPENWYD_CLIENT_URL ||
-      "http://127.0.0.1:8080/startup_harness.html?mode=play&displayMode=optimized&autoboot=1&autostart=1",
+    process.env.OPENWYD_CLIENT_URL || DEFAULT_CLIENT_URL,
   );
   const allowedOrigin = targetUrl.origin;
+  const enableDevTools = process.env.OPENWYD_DEVTOOLS === "1";
+  const verboseLogs = process.env.OPENWYD_DEBUG_LOGS === "1";
 
   let mainWindow = null;
 
@@ -103,6 +107,46 @@ export async function startElectronApp() {
       event.preventDefault();
     }
   });
+  mainWindow.webContents.on("before-input-event", (event, input) => {
+    if (input.type !== "keyDown") return;
+    const isDevToolsKey =
+      input.key === "F12" ||
+      ((input.control || input.meta) && input.shift && input.key.toUpperCase() === "I");
+    if (isDevToolsKey) {
+      event.preventDefault();
+      if (mainWindow.webContents.isDevToolsOpened()) {
+        mainWindow.webContents.closeDevTools();
+      } else {
+        mainWindow.webContents.openDevTools({ mode: "detach" });
+      }
+      return;
+    }
+    if ((input.control || input.meta) && input.shift && input.key.toUpperCase() === "R") {
+      event.preventDefault();
+      mainWindow.webContents.reloadIgnoringCache();
+    }
+  });
+  mainWindow.webContents.on("console-message", (_event, level, message, line, sourceId) => {
+    // Electron levels: 0=verbose, 1=info, 2=warning, 3=error
+    if (verboseLogs || level >= 2) {
+      const tag = level >= 3 ? "ERROR" : level === 2 ? "WARN" : "INFO";
+      console.error(`[renderer:${tag}] ${message} (${sourceId}:${line})`);
+    }
+  });
+  mainWindow.webContents.on("did-fail-load", (_event, errorCode, errorDescription, validatedURL) => {
+    console.error(
+      `[openwyd-desktop] load failed (${errorCode} ${errorDescription}) url=${validatedURL}`,
+    );
+  });
+  mainWindow.webContents.on("render-process-gone", (_event, details) => {
+    console.error("[openwyd-desktop] renderer process gone:", details);
+  });
+  app.on("child-process-gone", (_event, details) => {
+    console.error("[openwyd-desktop] child process gone:", details);
+  });
+  if (enableDevTools) {
+    mainWindow.webContents.openDevTools({ mode: "detach" });
+  }
   await mainWindow.loadURL(targetUrl.toString());
 
   app.on("window-all-closed", () => {
