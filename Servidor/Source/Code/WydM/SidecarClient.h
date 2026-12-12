@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <deque>
 #include <functional>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -74,6 +75,29 @@ struct SidecarResult {
     std::string error;
 };
 
+struct HydratedSessionData {
+    int64_t accountId = 0;
+    int64_t characterId = 0;
+    std::vector<SkillPresetSyncPayload> presets;
+    int32_t pityCounter = 0;
+    uint32_t seasonId = 1;
+    int64_t seasonPoints = 0;
+    uint16_t seasonTier = 0;
+    bool seasonPremiumUnlocked = false;
+    uint64_t freeClaimedBitmap = 0;
+    uint64_t premiumClaimedBitmap = 0;
+    std::vector<std::string> claimedRewards;
+};
+
+struct HydratedSessionResult {
+    int conn = 0;
+    uint64_t generation = 0;
+    bool ok = false;
+    int statusCode = 0;
+    std::string error;
+    HydratedSessionData data{};
+};
+
 class AsyncSidecarDispatcher {
 public:
     explicit AsyncSidecarDispatcher(size_t maxQueueSize = 1024);
@@ -98,20 +122,43 @@ private:
 class SidecarClient {
 public:
     explicit SidecarClient(ISidecarTransport* transport);
+    ~SidecarClient();
+
+    SidecarClient(const SidecarClient&) = delete;
+    SidecarClient& operator=(const SidecarClient&) = delete;
 
     SidecarResult SyncSkillPreset(int64_t characterId, const SkillPresetSyncPayload& payload);
     SidecarResult RecordEnhanceTransfer(const EnhanceTransferSyncPayload& payload);
     SidecarResult SyncSeasonProgress(const SeasonProgressSyncPayload& payload);
+    HydratedSessionResult ResolveSession(int conn,
+                                         uint64_t generation,
+                                         const std::string& accountName,
+                                         int slot,
+                                         const std::string& seasonId = "season-1");
 
     void SyncSkillPresetAsync(int64_t characterId, SkillPresetSyncPayload payload);
     void SyncSeasonProgressAsync(SeasonProgressSyncPayload payload);
+    void ResolveSessionAsync(int conn,
+                             uint64_t generation,
+                             std::string accountName,
+                             int slot,
+                             std::string seasonId = "season-1");
+    std::vector<HydratedSessionResult> DrainHydratedSessions();
 
     static bool IsValidSeasonIdToken(const std::string& seasonId) noexcept;
     static std::string EscapeJson(const std::string& input);
+    static std::string UrlEncode(const std::string& input);
+    static bool ParseHydratedSessionJson(const std::string& json, HydratedSessionData& out);
     static SidecarClient& DefaultClient();
 
 private:
+    AsyncSidecarDispatcher& Dispatcher();
+
     ISidecarTransport* transport_;
+    std::mutex hydratedMu_;
+    std::deque<HydratedSessionResult> hydratedQueue_;
+    std::mutex dispatcherMu_;
+    std::unique_ptr<AsyncSidecarDispatcher> dispatcher_;
 };
 
 } // namespace wydm

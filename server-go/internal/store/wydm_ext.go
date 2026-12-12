@@ -53,6 +53,16 @@ type SeasonProgress struct {
 	UpdatedAt      time.Time
 }
 
+// ResolvedSession aggregates real PostgreSQL account/character primary keys
+// and persisted WYD M state used to hydrate a TMSrv player session on login.
+type ResolvedSession struct {
+	AccountID      int64
+	CharacterID    int64
+	Presets        []SkillPreset
+	PityCounter    int32
+	SeasonProgress *SeasonProgress
+}
+
 // UpsertSkillPreset inserts or updates a character's skill preset at preset.PresetIndex.
 // When preset.IsActive is true, all other presets for charID are atomically marked inactive.
 func (r *Repository) UpsertSkillPreset(ctx context.Context, charID int64, preset SkillPreset) error {
@@ -329,4 +339,119 @@ func (r *Repository) GetSeasonProgress(ctx context.Context, seasonID string, acc
 		_ = json.Unmarshal(extraRaw, &prog.ExtraData)
 	}
 	return &prog, nil
+}
+
+// ResolveSession resolves an account username + character slot (0..3) into real
+// PostgreSQL primary keys and loads the character's skill presets, latest
+// enhancement pity counter, and account seasonal progress in one read-only tx.
+func (r *Repository) ResolveSession(ctx context.Context, username string, slot int16, seasonID string) (*ResolvedSession, error) {
+	username = strings.TrimSpace(username)
+	if username == "" {
+		return nil, fmt.Errorf("%w: account username is required", ErrInvalidArgument)
+	}
+	if slot < 0 || slot >= 4 {
+		return nil, fmt.Errorf("%w: slot %d out of range [0, 3]", ErrInvalidArgument, slot)
+	}
+	seasonID = strings.TrimSpace(seasonID)
+
+	var out ResolvedSession
+	err := r.withReadOnlyTx(ctx, func(tx pgx.Tx) error {
+		if err := tx.QueryRow(ctx, `
+			SELECT a.id, c.id
+			FROM accounts a
+			JOIN characters c ON c.account_id = a.id
+			WHERE LOWER(a.username) = LOWER($1)
+			  AND c.slot = $2
+			  AND c.deleted_at IS NULL
+		`, username, slot).Scan(&out.AccountID, &out.CharacterID); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrNotFound
+			}
+			return fmt.Errorf("store: resolve session (%q, slot=%d): %w", username, slot, err)
+		}
+
+		rows, err := tx.Query(ctx, `
+			SELECT id, character_id, preset_index, name, hotbar_slots, is_active, created_at, updated_at
+			FROM character_skill_presets
+			WHERE character_id = $1
+			ORDER BY preset_index ASC
+		`, out.CharacterID)
+		if err != nil {
+			return fmt.Errorf("store: resolve skill presets for char %d: %w", out.CharacterID, err)
+		}
+		defer rows.Close()
+
+		for rows.Next() {
+			var p SkillPreset
+			var slotsRaw []byte
+			if err := rows.Scan(
+				&p.ID, &p.CharacterID, &p.PresetIndex, &p.Name,
+				&slotsRaw, &p.IsActive, &p.CreatedAt, &p.UpdatedAt,
+			); err != nil {
+				rows.Close()
+				return fmt.Errorf("store: scan resolved skill preset: %w", err)
+			}
+			if len(slotsRaw) > 0 {
+				if err := json.Unmarshal(slotsRaw, &p.HotbarSlots); err != nil {
+					rows.Close()
+					return fmt.Errorf("store: unmarshal resolved hotbar_slots: %w", err)
+				}
+			}
+			out.Presets = append(out.Presets, p)
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return fmt.Errorf("store: iterate resolved skill presets: %w", err)
+		}
+
+		var pity int32
+		err = tx.QueryRow(ctx, `
+			SELECT pity_counter
+			FROM enhance_transfer_records
+			WHERE character_id = $1
+			ORDER BY created_at DESC, id DESC
+			LIMIT 1
+		`, out.CharacterID).Scan(&pity)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return fmt.Errorf("store: resolve pity counter for char %d: %w", out.CharacterID, err)
+		}
+		if err == nil {
+			out.PityCounter = pity
+		}
+
+		if seasonID != "" {
+			var (
+				prog       SeasonProgress
+				rewardsRaw []byte
+				extraRaw   []byte
+			)
+			err = tx.QueryRow(ctx, `
+				SELECT id, season_id, account_id, character_id, points, tier,
+				       claimed_rewards, extra_data, created_at, updated_at
+				FROM season_progress
+				WHERE season_id = $1 AND account_id = $2
+			`, seasonID, out.AccountID).Scan(
+				&prog.ID, &prog.SeasonID, &prog.AccountID, &prog.CharacterID,
+				&prog.Points, &prog.Tier, &rewardsRaw, &extraRaw, &prog.CreatedAt, &prog.UpdatedAt,
+			)
+			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+				return fmt.Errorf("store: resolve season progress (%s, %d): %w", seasonID, out.AccountID, err)
+			}
+			if err == nil {
+				if len(rewardsRaw) > 0 {
+					_ = json.Unmarshal(rewardsRaw, &prog.ClaimedRewards)
+				}
+				if len(extraRaw) > 0 && string(extraRaw) != "{}" {
+					_ = json.Unmarshal(extraRaw, &prog.ExtraData)
+				}
+				out.SeasonProgress = &prog
+			}
+		}
+
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
 }

@@ -1,11 +1,13 @@
 #include "WydM/SidecarClient.h"
 
+#include <algorithm>
 #include <arpa/inet.h>
 #include <cctype>
 #include <cerrno>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <limits>
 #include <netdb.h>
 #include <sstream>
 #include <sys/socket.h>
@@ -16,9 +18,433 @@ namespace wydm {
 
 namespace {
 
-AsyncSidecarDispatcher& DefaultAsyncDispatcher() {
-    static AsyncSidecarDispatcher dispatcher(1024);
-    return dispatcher;
+constexpr size_t kMaxHydratedQueueSize = 2048;
+constexpr int kMaxJsonDepth = 32;
+
+struct JsonValue {
+    enum class Type { Null, Bool, Int, Double, String, Array, Object };
+
+    Type type = Type::Null;
+    bool boolVal = false;
+    int64_t intVal = 0;
+    double doubleVal = 0.0;
+    std::string strVal;
+    std::vector<JsonValue> arrayVal;
+    std::vector<std::pair<std::string, JsonValue>> objectVal;
+
+    const JsonValue* Find(const char* key) const {
+        if (type != Type::Object) {
+            return nullptr;
+        }
+        for (const auto& kv : objectVal) {
+            if (kv.first == key) {
+                return &kv.second;
+            }
+        }
+        return nullptr;
+    }
+
+    bool AsInt64(int64_t& out) const {
+        if (type == Type::Int) {
+            out = intVal;
+            return true;
+        }
+        return false;
+    }
+
+    bool AsBool(bool& out) const {
+        if (type == Type::Bool) {
+            out = boolVal;
+            return true;
+        }
+        return false;
+    }
+
+    bool AsString(std::string& out) const {
+        if (type == Type::String) {
+            out = strVal;
+            return true;
+        }
+        return false;
+    }
+};
+
+class JsonParser {
+public:
+    explicit JsonParser(const std::string& input) : s_(input) {}
+
+    bool Parse(JsonValue& out) {
+        SkipWhitespace();
+        if (!ParseValue(out, 0)) {
+            return false;
+        }
+        SkipWhitespace();
+        return pos_ == s_.size();
+    }
+
+private:
+    void SkipWhitespace() {
+        while (pos_ < s_.size()) {
+            unsigned char c = static_cast<unsigned char>(s_[pos_]);
+            if (c == ' ' || c == '\t' || c == '\r' || c == '\n') {
+                ++pos_;
+            } else {
+                break;
+            }
+        }
+    }
+
+    bool ParseValue(JsonValue& out, int depth) {
+        if (depth > kMaxJsonDepth) {
+            return false;
+        }
+        SkipWhitespace();
+        if (pos_ >= s_.size()) {
+            return false;
+        }
+        char c = s_[pos_];
+        if (c == '{') {
+            return ParseObject(out, depth + 1);
+        }
+        if (c == '[') {
+            return ParseArray(out, depth + 1);
+        }
+        if (c == '"') {
+            out = JsonValue{};
+            out.type = JsonValue::Type::String;
+            return ParseString(out.strVal);
+        }
+        if (c == 't' && s_.compare(pos_, 4, "true") == 0) {
+            pos_ += 4;
+            out = JsonValue{};
+            out.type = JsonValue::Type::Bool;
+            out.boolVal = true;
+            return true;
+        }
+        if (c == 'f' && s_.compare(pos_, 5, "false") == 0) {
+            pos_ += 5;
+            out = JsonValue{};
+            out.type = JsonValue::Type::Bool;
+            out.boolVal = false;
+            return true;
+        }
+        if (c == 'n' && s_.compare(pos_, 4, "null") == 0) {
+            pos_ += 4;
+            out = JsonValue{};
+            out.type = JsonValue::Type::Null;
+            return true;
+        }
+        if (c == '-' || (c >= '0' && c <= '9')) {
+            return ParseNumber(out);
+        }
+        return false;
+    }
+
+    bool ParseObject(JsonValue& out, int depth) {
+        out = JsonValue{};
+        out.type = JsonValue::Type::Object;
+        ++pos_; // consume '{'
+        SkipWhitespace();
+        if (pos_ < s_.size() && s_[pos_] == '}') {
+            ++pos_;
+            return true;
+        }
+        for (;;) {
+            SkipWhitespace();
+            if (pos_ >= s_.size() || s_[pos_] != '"') {
+                return false;
+            }
+            std::string key;
+            if (!ParseString(key)) {
+                return false;
+            }
+            SkipWhitespace();
+            if (pos_ >= s_.size() || s_[pos_] != ':') {
+                return false;
+            }
+            ++pos_;
+            JsonValue val;
+            if (!ParseValue(val, depth)) {
+                return false;
+            }
+            out.objectVal.emplace_back(std::move(key), std::move(val));
+            SkipWhitespace();
+            if (pos_ >= s_.size()) {
+                return false;
+            }
+            if (s_[pos_] == '}') {
+                ++pos_;
+                return true;
+            }
+            if (s_[pos_] != ',') {
+                return false;
+            }
+            ++pos_;
+        }
+    }
+
+    bool ParseArray(JsonValue& out, int depth) {
+        out = JsonValue{};
+        out.type = JsonValue::Type::Array;
+        ++pos_; // consume '['
+        SkipWhitespace();
+        if (pos_ < s_.size() && s_[pos_] == ']') {
+            ++pos_;
+            return true;
+        }
+        for (;;) {
+            JsonValue elem;
+            if (!ParseValue(elem, depth)) {
+                return false;
+            }
+            out.arrayVal.push_back(std::move(elem));
+            SkipWhitespace();
+            if (pos_ >= s_.size()) {
+                return false;
+            }
+            if (s_[pos_] == ']') {
+                ++pos_;
+                return true;
+            }
+            if (s_[pos_] != ',') {
+                return false;
+            }
+            ++pos_;
+        }
+    }
+
+    bool ParseString(std::string& out) {
+        if (pos_ >= s_.size() || s_[pos_] != '"') {
+            return false;
+        }
+        ++pos_;
+        out.clear();
+        while (pos_ < s_.size()) {
+            char c = s_[pos_++];
+            if (c == '"') {
+                return true;
+            }
+            if (c == '\\') {
+                if (pos_ >= s_.size()) {
+                    return false;
+                }
+                char esc = s_[pos_++];
+                switch (esc) {
+                    case '"': out.push_back('"'); break;
+                    case '\\': out.push_back('\\'); break;
+                    case '/': out.push_back('/'); break;
+                    case 'b': out.push_back('\b'); break;
+                    case 'f': out.push_back('\f'); break;
+                    case 'n': out.push_back('\n'); break;
+                    case 'r': out.push_back('\r'); break;
+                    case 't': out.push_back('\t'); break;
+                    case 'u': {
+                        if (pos_ + 4 > s_.size()) {
+                            return false;
+                        }
+                        unsigned int codepoint = 0;
+                        for (int i = 0; i < 4; ++i) {
+                            char h = s_[pos_++];
+                            codepoint <<= 4;
+                            if (h >= '0' && h <= '9') {
+                                codepoint |= static_cast<unsigned int>(h - '0');
+                            } else if (h >= 'a' && h <= 'f') {
+                                codepoint |= static_cast<unsigned int>(10 + (h - 'a'));
+                            } else if (h >= 'A' && h <= 'F') {
+                                codepoint |= static_cast<unsigned int>(10 + (h - 'A'));
+                            } else {
+                                return false;
+                            }
+                        }
+                        if (codepoint <= 0x7Fu) {
+                            out.push_back(static_cast<char>(codepoint));
+                        } else if (codepoint <= 0x7FFu) {
+                            out.push_back(static_cast<char>(0xC0u | (codepoint >> 6)));
+                            out.push_back(static_cast<char>(0x80u | (codepoint & 0x3Fu)));
+                        } else {
+                            out.push_back(static_cast<char>(0xE0u | (codepoint >> 12)));
+                            out.push_back(static_cast<char>(0x80u | ((codepoint >> 6) & 0x3Fu)));
+                            out.push_back(static_cast<char>(0x80u | (codepoint & 0x3Fu)));
+                        }
+                        break;
+                    }
+                    default:
+                        return false;
+                }
+            } else {
+                out.push_back(c);
+            }
+        }
+        return false;
+    }
+
+    bool ParseNumber(JsonValue& out) {
+        size_t start = pos_;
+        if (s_[pos_] == '-') {
+            ++pos_;
+        }
+        if (pos_ >= s_.size() || !std::isdigit(static_cast<unsigned char>(s_[pos_]))) {
+            return false;
+        }
+        if (s_[pos_] == '0') {
+            ++pos_;
+        } else {
+            while (pos_ < s_.size() && std::isdigit(static_cast<unsigned char>(s_[pos_]))) {
+                ++pos_;
+            }
+        }
+        bool isFloat = false;
+        if (pos_ < s_.size() && s_[pos_] == '.') {
+            isFloat = true;
+            ++pos_;
+            if (pos_ >= s_.size() || !std::isdigit(static_cast<unsigned char>(s_[pos_]))) {
+                return false;
+            }
+            while (pos_ < s_.size() && std::isdigit(static_cast<unsigned char>(s_[pos_]))) {
+                ++pos_;
+            }
+        }
+        if (pos_ < s_.size() && (s_[pos_] == 'e' || s_[pos_] == 'E')) {
+            isFloat = true;
+            ++pos_;
+            if (pos_ < s_.size() && (s_[pos_] == '+' || s_[pos_] == '-')) {
+                ++pos_;
+            }
+            if (pos_ >= s_.size() || !std::isdigit(static_cast<unsigned char>(s_[pos_]))) {
+                return false;
+            }
+            while (pos_ < s_.size() && std::isdigit(static_cast<unsigned char>(s_[pos_]))) {
+                ++pos_;
+            }
+        }
+
+        std::string token = s_.substr(start, pos_ - start);
+        out = JsonValue{};
+        if (!isFloat) {
+            errno = 0;
+            char* endPtr = nullptr;
+            long long parsed = std::strtoll(token.c_str(), &endPtr, 10);
+            if (errno == 0 && endPtr != nullptr && *endPtr == '\0') {
+                out.type = JsonValue::Type::Int;
+                out.intVal = static_cast<int64_t>(parsed);
+                return true;
+            }
+        }
+        errno = 0;
+        char* endPtr = nullptr;
+        double parsed = std::strtod(token.c_str(), &endPtr);
+        if (errno != 0 || endPtr == nullptr || *endPtr != '\0') {
+            return false;
+        }
+        out.type = JsonValue::Type::Double;
+        out.doubleVal = parsed;
+        return true;
+    }
+
+    const std::string& s_;
+    size_t pos_ = 0;
+};
+
+uint32_t ParseSeasonIdNumber(const std::string& raw) {
+    if (raw.empty()) {
+        return 1;
+    }
+    const char* digits = raw.c_str();
+    if (raw.rfind("season-", 0) == 0) {
+        digits += 7;
+    }
+    if (*digits == '\0') {
+        return 1;
+    }
+    errno = 0;
+    char* endPtr = nullptr;
+    unsigned long parsed = std::strtoul(digits, &endPtr, 10);
+    if (errno != 0 || endPtr == nullptr || *endPtr != '\0' || parsed == 0 ||
+        parsed > std::numeric_limits<uint32_t>::max()) {
+        return 1;
+    }
+    return static_cast<uint32_t>(parsed);
+}
+
+void ApplyClaimedRewardToken(const std::string& token,
+                             uint64_t& freeBitmap,
+                             uint64_t& premiumBitmap) {
+    bool isPremium = false;
+    const char* tierStr = nullptr;
+    if (token.rfind("free:", 0) == 0) {
+        isPremium = false;
+        tierStr = token.c_str() + 5;
+    } else if (token.rfind("premium:", 0) == 0) {
+        isPremium = true;
+        tierStr = token.c_str() + 8;
+    } else {
+        return;
+    }
+    if (*tierStr == '\0') {
+        return;
+    }
+    errno = 0;
+    char* endPtr = nullptr;
+    unsigned long tier = std::strtoul(tierStr, &endPtr, 10);
+    if (errno != 0 || endPtr == nullptr || *endPtr != '\0' || tier == 0 || tier > 60) {
+        return;
+    }
+    const uint64_t mask = uint64_t{1} << (tier - 1);
+    if (isPremium) {
+        premiumBitmap |= mask;
+    } else {
+        freeBitmap |= mask;
+    }
+}
+
+bool HasChunkedTransferEncoding(const std::string& headers) {
+    std::string lower;
+    lower.reserve(headers.size());
+    for (unsigned char c : headers) {
+        lower.push_back(static_cast<char>(std::tolower(c)));
+    }
+    size_t pos = lower.find("transfer-encoding:");
+    if (pos == std::string::npos) {
+        return false;
+    }
+    size_t lineEnd = lower.find("\r\n", pos);
+    std::string line = (lineEnd == std::string::npos) ? lower.substr(pos) : lower.substr(pos, lineEnd - pos);
+    return line.find("chunked") != std::string::npos;
+}
+
+std::string DecodeChunkedBody(const std::string& body) {
+    std::string out;
+    size_t pos = 0;
+    while (pos < body.size()) {
+        size_t lineEnd = body.find("\r\n", pos);
+        if (lineEnd == std::string::npos) {
+            break;
+        }
+        std::string sizeToken = body.substr(pos, lineEnd - pos);
+        size_t semi = sizeToken.find(';');
+        if (semi != std::string::npos) {
+            sizeToken.resize(semi);
+        }
+        char* endPtr = nullptr;
+        unsigned long chunkLen = std::strtoul(sizeToken.c_str(), &endPtr, 16);
+        if (endPtr == sizeToken.c_str()) {
+            break;
+        }
+        pos = lineEnd + 2;
+        if (chunkLen == 0) {
+            break;
+        }
+        if (pos + chunkLen > body.size()) {
+            out.append(body, pos, body.size() - pos);
+            break;
+        }
+        out.append(body, pos, chunkLen);
+        pos += chunkLen;
+        if (pos + 2 <= body.size() && body[pos] == '\r' && body[pos + 1] == '\n') {
+            pos += 2;
+        }
+    }
+    return out;
 }
 
 } // namespace
@@ -115,10 +541,12 @@ SidecarHttpResponse PosixHttpTransport::Send(const SidecarHttpRequest& req) {
 
     std::ostringstream wire;
     wire << req.method << " " << req.path << " HTTP/1.1\r\n"
-         << "Host: " << host_ << ":" << port_ << "\r\n"
-         << "Content-Type: application/json\r\n"
-         << "Content-Length: " << req.body.size() << "\r\n"
-         << "Connection: close\r\n\r\n"
+         << "Host: " << host_ << ":" << port_ << "\r\n";
+    if (!req.body.empty() || req.method != "GET") {
+        wire << "Content-Type: application/json\r\n"
+             << "Content-Length: " << req.body.size() << "\r\n";
+    }
+    wire << "Connection: close\r\n\r\n"
          << req.body;
     std::string payload = wire.str();
 
@@ -173,12 +601,28 @@ SidecarHttpResponse PosixHttpTransport::Send(const SidecarHttpRequest& req) {
 
     size_t bodyPos = rawResp.find("\r\n\r\n");
     if (bodyPos != std::string::npos) {
-        resp.body = rawResp.substr(bodyPos + 4);
+        std::string headers = rawResp.substr(0, bodyPos);
+        std::string body = rawResp.substr(bodyPos + 4);
+        if (HasChunkedTransferEncoding(headers)) {
+            resp.body = DecodeChunkedBody(body);
+        } else {
+            resp.body = std::move(body);
+        }
     }
     return resp;
 }
 
 SidecarClient::SidecarClient(ISidecarTransport* transport) : transport_(transport) {}
+
+SidecarClient::~SidecarClient() = default;
+
+AsyncSidecarDispatcher& SidecarClient::Dispatcher() {
+    std::lock_guard<std::mutex> lock(dispatcherMu_);
+    if (!dispatcher_) {
+        dispatcher_ = std::make_unique<AsyncSidecarDispatcher>(1024);
+    }
+    return *dispatcher_;
+}
 
 bool SidecarClient::IsValidSeasonIdToken(const std::string& seasonId) noexcept {
     if (seasonId.empty() || seasonId.size() > 64) {
@@ -313,11 +757,163 @@ SidecarResult SidecarClient::SyncSeasonProgress(const SeasonProgressSyncPayload&
     return result;
 }
 
+std::string SidecarClient::UrlEncode(const std::string& input) {
+    static constexpr char kHex[] = "0123456789ABCDEF";
+    std::string out;
+    out.reserve(input.size() + 8);
+    for (unsigned char c : input) {
+        if (std::isalnum(c) || c == '-' || c == '_' || c == '.' || c == '~') {
+            out.push_back(static_cast<char>(c));
+        } else {
+            out.push_back('%');
+            out.push_back(kHex[(c >> 4) & 0x0Fu]);
+            out.push_back(kHex[c & 0x0Fu]);
+        }
+    }
+    return out;
+}
+
+bool SidecarClient::ParseHydratedSessionJson(const std::string& json, HydratedSessionData& out) {
+    JsonValue root;
+    JsonParser parser(json);
+    if (!parser.Parse(root) || root.type != JsonValue::Type::Object) {
+        return false;
+    }
+
+    HydratedSessionData parsed{};
+    const JsonValue* accVal = root.Find("account_id");
+    const JsonValue* charVal = root.Find("character_id");
+    if (accVal == nullptr || charVal == nullptr ||
+        !accVal->AsInt64(parsed.accountId) || !charVal->AsInt64(parsed.characterId) ||
+        parsed.accountId <= 0 || parsed.characterId <= 0) {
+        return false;
+    }
+
+    if (const JsonValue* pityVal = root.Find("pity_counter")) {
+        int64_t pity = 0;
+        if (pityVal->AsInt64(pity) && pity >= 0 && pity <= std::numeric_limits<int32_t>::max()) {
+            parsed.pityCounter = static_cast<int32_t>(pity);
+        }
+    }
+
+    if (const JsonValue* presetsVal = root.Find("presets");
+        presetsVal != nullptr && presetsVal->type == JsonValue::Type::Array) {
+        for (const auto& item : presetsVal->arrayVal) {
+            if (item.type != JsonValue::Type::Object) {
+                continue;
+            }
+            SkillPresetSyncPayload preset{};
+            int64_t idx = -1;
+            if (const JsonValue* idxVal = item.Find("preset_index")) {
+                if (!idxVal->AsInt64(idx) || idx < 0 || idx > std::numeric_limits<int16_t>::max()) {
+                    continue;
+                }
+                preset.presetIndex = static_cast<int16_t>(idx);
+            } else {
+                continue;
+            }
+            if (const JsonValue* nameVal = item.Find("name")) {
+                (void)nameVal->AsString(preset.name);
+            }
+            if (const JsonValue* activeVal = item.Find("is_active")) {
+                (void)activeVal->AsBool(preset.isActive);
+            }
+            if (const JsonValue* slotsVal = item.Find("hotbar_slots");
+                slotsVal != nullptr && slotsVal->type == JsonValue::Type::Array) {
+                preset.hotbarSlots.reserve(slotsVal->arrayVal.size());
+                for (const auto& slotElem : slotsVal->arrayVal) {
+                    int64_t slotId = -1;
+                    if (slotElem.AsInt64(slotId) &&
+                        slotId >= std::numeric_limits<int32_t>::min() &&
+                        slotId <= std::numeric_limits<int32_t>::max()) {
+                        preset.hotbarSlots.push_back(static_cast<int32_t>(slotId));
+                    }
+                }
+            }
+            parsed.presets.push_back(std::move(preset));
+        }
+    }
+
+    if (const JsonValue* seasonVal = root.Find("season_progress");
+        seasonVal != nullptr && seasonVal->type == JsonValue::Type::Object) {
+        if (const JsonValue* sidVal = seasonVal->Find("season_id")) {
+            std::string sidStr;
+            if (sidVal->AsString(sidStr)) {
+                parsed.seasonId = ParseSeasonIdNumber(sidStr);
+            }
+        }
+        if (const JsonValue* ptsVal = seasonVal->Find("points")) {
+            int64_t pts = 0;
+            if (ptsVal->AsInt64(pts) && pts >= 0) {
+                parsed.seasonPoints = pts;
+            }
+        }
+        if (const JsonValue* tierVal = seasonVal->Find("tier")) {
+            int64_t t = 0;
+            if (tierVal->AsInt64(t) && t >= 0 && t <= std::numeric_limits<uint16_t>::max()) {
+                parsed.seasonTier = static_cast<uint16_t>(t);
+            }
+        }
+        if (const JsonValue* rewardsVal = seasonVal->Find("claimed_rewards");
+            rewardsVal != nullptr && rewardsVal->type == JsonValue::Type::Array) {
+            for (const auto& rw : rewardsVal->arrayVal) {
+                std::string token;
+                if (rw.AsString(token)) {
+                    ApplyClaimedRewardToken(token, parsed.freeClaimedBitmap, parsed.premiumClaimedBitmap);
+                    parsed.claimedRewards.push_back(std::move(token));
+                }
+            }
+        }
+        if (const JsonValue* extraVal = seasonVal->Find("extra_data");
+            extraVal != nullptr && extraVal->type == JsonValue::Type::Object) {
+            if (const JsonValue* premVal = extraVal->Find("premium_unlocked")) {
+                (void)premVal->AsBool(parsed.seasonPremiumUnlocked);
+            }
+        }
+    }
+
+    out = std::move(parsed);
+    return true;
+}
+
+HydratedSessionResult SidecarClient::ResolveSession(int conn,
+                                                    uint64_t generation,
+                                                    const std::string& accountName,
+                                                    int slot,
+                                                    const std::string& seasonId) {
+    HydratedSessionResult result{};
+    result.conn = conn;
+    result.generation = generation;
+
+    const std::string effectiveSeasonId = seasonId.empty() ? "season-1" : seasonId;
+    if (transport_ == nullptr || accountName.empty() || slot < 0 || slot >= 4 ||
+        !IsValidSeasonIdToken(effectiveSeasonId)) {
+        result.error = "invalid resolve session arguments";
+        return result;
+    }
+
+    std::string path = "/v1/sessions/resolve?account=" + UrlEncode(accountName) +
+                       "&slot=" + std::to_string(slot) +
+                       "&season_id=" + UrlEncode(effectiveSeasonId);
+    SidecarHttpResponse resp = transport_->Send(SidecarHttpRequest{"GET", std::move(path), ""});
+    result.statusCode = resp.statusCode;
+    if (resp.statusCode < 200 || resp.statusCode >= 300) {
+        result.error = resp.error.empty() ? "resolve session http error" : resp.error;
+        return result;
+    }
+    if (!ParseHydratedSessionJson(resp.body, result.data)) {
+        result.error = "failed to parse resolve session json";
+        return result;
+    }
+    result.ok = true;
+    return result;
+}
+
 void SidecarClient::SyncSkillPresetAsync(int64_t characterId, SkillPresetSyncPayload payload) {
     if (characterId <= 0 || transport_ == nullptr) {
         return;
     }
-    DefaultAsyncDispatcher().Enqueue([this, characterId, p = std::move(payload)]() {
+    Dispatcher().Enqueue([this, characterId, p = std::move(payload)]() {
         (void)this->SyncSkillPreset(characterId, p);
     });
 }
@@ -326,9 +922,42 @@ void SidecarClient::SyncSeasonProgressAsync(SeasonProgressSyncPayload payload) {
     if (!IsValidSeasonIdToken(payload.seasonId) || payload.accountId <= 0 || transport_ == nullptr) {
         return;
     }
-    DefaultAsyncDispatcher().Enqueue([this, p = std::move(payload)]() {
+    Dispatcher().Enqueue([this, p = std::move(payload)]() {
         (void)this->SyncSeasonProgress(p);
     });
+}
+
+void SidecarClient::ResolveSessionAsync(int conn,
+                                        uint64_t generation,
+                                        std::string accountName,
+                                        int slot,
+                                        std::string seasonId) {
+    if (transport_ == nullptr || conn <= 0 || generation == 0 || accountName.empty() || slot < 0 || slot >= 4) {
+        return;
+    }
+    std::string effectiveSeason = seasonId.empty() ? "season-1" : std::move(seasonId);
+    if (!IsValidSeasonIdToken(effectiveSeason)) {
+        return;
+    }
+    Dispatcher().Enqueue([this, conn, generation, acct = std::move(accountName), slot, sid = std::move(effectiveSeason)]() {
+        HydratedSessionResult res = this->ResolveSession(conn, generation, acct, slot, sid);
+        std::lock_guard<std::mutex> lock(this->hydratedMu_);
+        if (this->hydratedQueue_.size() >= kMaxHydratedQueueSize) {
+            this->hydratedQueue_.pop_front();
+        }
+        this->hydratedQueue_.push_back(std::move(res));
+    });
+}
+
+std::vector<HydratedSessionResult> SidecarClient::DrainHydratedSessions() {
+    std::vector<HydratedSessionResult> out;
+    std::lock_guard<std::mutex> lock(hydratedMu_);
+    out.reserve(hydratedQueue_.size());
+    while (!hydratedQueue_.empty()) {
+        out.push_back(std::move(hydratedQueue_.front()));
+        hydratedQueue_.pop_front();
+    }
+    return out;
 }
 
 SidecarClient& SidecarClient::DefaultClient() {

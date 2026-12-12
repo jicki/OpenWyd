@@ -2,9 +2,11 @@ package dbsrv_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -183,6 +185,177 @@ func TestSidecarHTTPGetEnhanceTransferSerializationAndLimitCap(t *testing.T) {
 	for _, badKey := range []string{"IdempotencyKey", "CharacterID", "SourceEnhanceLevel"} {
 		if _, ok := first[badKey]; ok {
 			t.Fatalf("unexpected PascalCase key %q in enhance-transfer record, got %v", badKey, first)
+		}
+	}
+}
+
+func TestSidecarResolveSession(t *testing.T) {
+	st := newMemStore()
+	st.seedAccount("HERO01", "secret")
+
+	// Seed two characters on HERO01: slot 0 with rich WYD M state, slot 1 fresh.
+	ctx := context.Background()
+	acc, err := st.LoadAccountSnapshot(ctx, "HERO01")
+	if err != nil {
+		t.Fatalf("LoadAccountSnapshot: %v", err)
+	}
+	acc.Char[0].MobName = "HeroMain"
+	acc.Char[0].Class = 4
+	acc.Char[1].MobName = "HeroAlt"
+	acc.Char[1].Class = 0
+	if err := st.SaveAccountSnapshot(ctx, acc); err != nil {
+		t.Fatalf("SaveAccountSnapshot: %v", err)
+	}
+
+	srv := dbsrv.NewServer(st, dbsrv.Config{})
+	handler := dbsrv.NewSidecarHandler(srv, st)
+
+	// First resolve slot 0 to obtain its real assigned IDs, then persist WYD M state via HTTP endpoints.
+	req := httptest.NewRequest(http.MethodGet, "/v1/sessions/resolve?account=HERO01&slot=0&season_id=season-1", nil)
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("initial GET /v1/sessions/resolve status=%d want 200 body=%s", rec.Code, rec.Body.String())
+	}
+
+	var initial struct {
+		AccountID   int64 `json:"account_id"`
+		CharacterID int64 `json:"character_id"`
+		Presets     []any `json:"presets"`
+		PityCounter int32 `json:"pity_counter"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &initial); err != nil {
+		t.Fatalf("unmarshal initial resolve response: %v", err)
+	}
+	if initial.AccountID <= 0 || initial.CharacterID <= 0 {
+		t.Fatalf("expected positive account_id and character_id, got %+v", initial)
+	}
+	if strings.Contains(rec.Body.String(), `"presets":null`) {
+		t.Fatalf("expected empty presets as [], got %s", rec.Body.String())
+	}
+
+	// Persist two skill presets (preset 1 active), two enhance transfers (latest pity=4), and season progress.
+	putPreset0 := `{"preset_index":0,"name":"PvE","hotbar_slots":[10,11,-1],"is_active":true}`
+	req = httptest.NewRequest(http.MethodPut, "/v1/characters/"+strconv.FormatInt(initial.CharacterID, 10)+"/skill-presets", strings.NewReader(putPreset0))
+	rec = httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("PUT preset 0 status=%d body=%s", rec.Code, rec.Body.String())
+	}
+
+	putPreset1 := `{"preset_index":1,"name":"PvP","hotbar_slots":[304,12,-1],"is_active":true}`
+	req = httptest.NewRequest(http.MethodPut, "/v1/characters/"+strconv.FormatInt(initial.CharacterID, 10)+"/skill-presets", strings.NewReader(putPreset1))
+	rec = httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("PUT preset 1 status=%d body=%s", rec.Code, rec.Body.String())
+	}
+
+	enh1 := `{"idempotency_key":"resolve-enh-1","character_id":` + strconv.FormatInt(initial.CharacterID, 10) + `,"source_enhance_level":9,"target_enhance_level":9,"pity_counter":2,"status":"failed"}`
+	req = httptest.NewRequest(http.MethodPost, "/v1/items/enhance-transfer", strings.NewReader(enh1))
+	rec = httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("POST enh1 status=%d body=%s", rec.Code, rec.Body.String())
+	}
+
+	enh2 := `{"idempotency_key":"resolve-enh-2","character_id":` + strconv.FormatInt(initial.CharacterID, 10) + `,"source_enhance_level":9,"target_enhance_level":9,"pity_counter":4,"status":"failed"}`
+	req = httptest.NewRequest(http.MethodPost, "/v1/items/enhance-transfer", strings.NewReader(enh2))
+	rec = httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("POST enh2 status=%d body=%s", rec.Code, rec.Body.String())
+	}
+
+	seasonBody := `{"account_id":` + strconv.FormatInt(initial.AccountID, 10) + `,"character_id":` + strconv.FormatInt(initial.CharacterID, 10) + `,"points":550,"tier":5,"claimed_rewards":["free:1","premium:2"],"extra_data":{"premium_unlocked":true}}`
+	req = httptest.NewRequest(http.MethodPut, "/v1/seasons/season-1/progress", strings.NewReader(seasonBody))
+	rec = httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("PUT season progress status=%d body=%s", rec.Code, rec.Body.String())
+	}
+
+	// Resolve again using lowercase username (case-insensitive) and verify all hydrated fields.
+	req = httptest.NewRequest(http.MethodGet, "/v1/sessions/resolve?account=hero01&slot=0&season_id=season-1", nil)
+	rec = httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /v1/sessions/resolve status=%d want 200 body=%s", rec.Code, rec.Body.String())
+	}
+
+	var resolved struct {
+		AccountID   int64 `json:"account_id"`
+		CharacterID int64 `json:"character_id"`
+		Presets     []struct {
+			PresetIndex int16   `json:"preset_index"`
+			Name        string  `json:"name"`
+			HotbarSlots []int32 `json:"hotbar_slots"`
+			IsActive    bool    `json:"is_active"`
+		} `json:"presets"`
+		PityCounter    int32 `json:"pity_counter"`
+		SeasonProgress struct {
+			SeasonID       string         `json:"season_id"`
+			AccountID      int64          `json:"account_id"`
+			Points         int64          `json:"points"`
+			Tier           int32          `json:"tier"`
+			ClaimedRewards []string       `json:"claimed_rewards"`
+			ExtraData      map[string]any `json:"extra_data"`
+		} `json:"season_progress"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &resolved); err != nil {
+		t.Fatalf("unmarshal resolve response: %v", err)
+	}
+	if resolved.AccountID != initial.AccountID || resolved.CharacterID != initial.CharacterID {
+		t.Fatalf("IDs mismatch: got (%d, %d) want (%d, %d)", resolved.AccountID, resolved.CharacterID, initial.AccountID, initial.CharacterID)
+	}
+	if len(resolved.Presets) != 2 {
+		t.Fatalf("presets len=%d want 2 (%+v)", len(resolved.Presets), resolved.Presets)
+	}
+	if resolved.Presets[0].PresetIndex != 0 || resolved.Presets[0].IsActive {
+		t.Fatalf("unexpected preset[0]: %+v", resolved.Presets[0])
+	}
+	if resolved.Presets[1].PresetIndex != 1 || !resolved.Presets[1].IsActive || resolved.Presets[1].Name != "PvP" {
+		t.Fatalf("unexpected preset[1]: %+v", resolved.Presets[1])
+	}
+	if resolved.PityCounter != 4 {
+		t.Fatalf("pity_counter=%d want 4", resolved.PityCounter)
+	}
+	if resolved.SeasonProgress.SeasonID != "season-1" || resolved.SeasonProgress.Points != 550 || resolved.SeasonProgress.Tier != 5 {
+		t.Fatalf("unexpected season_progress: %+v", resolved.SeasonProgress)
+	}
+	if len(resolved.SeasonProgress.ClaimedRewards) != 2 || resolved.SeasonProgress.ClaimedRewards[0] != "free:1" || resolved.SeasonProgress.ClaimedRewards[1] != "premium:2" {
+		t.Fatalf("unexpected claimed_rewards: %+v", resolved.SeasonProgress.ClaimedRewards)
+	}
+	if unlocked, _ := resolved.SeasonProgress.ExtraData["premium_unlocked"].(bool); !unlocked {
+		t.Fatalf("expected extra_data.premium_unlocked=true, got %+v", resolved.SeasonProgress.ExtraData)
+	}
+
+	// Invalid slots and missing account -> 400 Bad Request.
+	for _, badURL := range []string{
+		"/v1/sessions/resolve?account=HERO01&slot=-1&season_id=season-1",
+		"/v1/sessions/resolve?account=HERO01&slot=4&season_id=season-1",
+		"/v1/sessions/resolve?account=HERO01&slot=abc&season_id=season-1",
+		"/v1/sessions/resolve?account=HERO01&season_id=season-1",
+		"/v1/sessions/resolve?slot=0&season_id=season-1",
+	} {
+		req = httptest.NewRequest(http.MethodGet, badURL, nil)
+		rec = httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("GET %s status=%d want 400 body=%s", badURL, rec.Code, rec.Body.String())
+		}
+	}
+
+	// Unknown account or empty character slot -> 404 Not Found.
+	for _, notFoundURL := range []string{
+		"/v1/sessions/resolve?account=NO_SUCH_USER&slot=0&season_id=season-1",
+		"/v1/sessions/resolve?account=HERO01&slot=2&season_id=season-1",
+	} {
+		req = httptest.NewRequest(http.MethodGet, notFoundURL, nil)
+		rec = httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		if rec.Code != http.StatusNotFound {
+			t.Fatalf("GET %s status=%d want 404 body=%s", notFoundURL, rec.Code, rec.Body.String())
 		}
 	}
 }

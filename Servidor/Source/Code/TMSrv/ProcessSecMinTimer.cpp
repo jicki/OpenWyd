@@ -21,6 +21,8 @@
 #include "WarOfCity.h"
 #include "WarOfKingdom.h"
 #include "../WydM/DungeonAndWarRules.h"
+#include "../WydM/SessionRegistry.h"
+#include "../WydM/SidecarClient.h"
 #include "AltarOfKing.h"
 #include "AutoEvent.h"
 #include "SombraNegra.h"
@@ -115,6 +117,21 @@ lbl_PST1:
 	SecCounter++;
 
 	CurrentTime = timeGetTime();
+
+	{
+		auto hydratedSessions = wydm::SidecarClient::DefaultClient().DrainHydratedSessions();
+		auto& sessionReg = wydm::PlayerSessionRegistry::Default();
+		for (const auto& hydrated : hydratedSessions)
+		{
+			if (!hydrated.ok)
+				continue;
+			if (hydrated.conn <= 0 || hydrated.conn >= MAX_USER)
+				continue;
+			if (pUser[hydrated.conn].Mode != USER_PLAY)
+				continue;
+			sessionReg.ApplyHydratedSession(hydrated.conn, hydrated.generation, hydrated.data);
+		}
+	}
 
 	if (SecCounter % 120)
 		CReadFiles::ReadMacblock();

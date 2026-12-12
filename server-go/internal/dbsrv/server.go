@@ -40,6 +40,7 @@ type Store interface {
 	ListEnhanceTransfers(ctx context.Context, charID int64, limit int) ([]store.EnhanceTransferRecord, error)
 	UpsertSeasonProgress(ctx context.Context, prog store.SeasonProgress) error
 	GetSeasonProgress(ctx context.Context, seasonID string, accountID int64) (*store.SeasonProgress, error)
+	ResolveSession(ctx context.Context, username string, slot int16, seasonID string) (*store.ResolvedSession, error)
 }
 
 var _ Store = (*store.Repository)(nil)

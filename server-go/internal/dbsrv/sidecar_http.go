@@ -228,7 +228,87 @@ func NewSidecarHandler(srv *Server, st Store) http.Handler {
 		})
 	})
 
+	mux.HandleFunc("GET /v1/sessions/resolve", func(w http.ResponseWriter, r *http.Request) {
+		account := strings.TrimSpace(r.URL.Query().Get("account"))
+		if account == "" {
+			writeJSONError(w, http.StatusBadRequest, "account query parameter is required")
+			return
+		}
+		slotRaw := strings.TrimSpace(r.URL.Query().Get("slot"))
+		if slotRaw == "" {
+			writeJSONError(w, http.StatusBadRequest, "slot query parameter is required")
+			return
+		}
+		slot, err := strconv.Atoi(slotRaw)
+		if err != nil || slot < 0 || slot >= 4 {
+			writeJSONError(w, http.StatusBadRequest, "slot query parameter must be in [0, 3]")
+			return
+		}
+		seasonID := strings.TrimSpace(r.URL.Query().Get("season_id"))
+		if seasonID == "" {
+			seasonID = "season-1"
+		}
+
+		resolved, err := st.ResolveSession(r.Context(), account, int16(slot), seasonID)
+		if err != nil {
+			writeStoreError(w, err)
+			return
+		}
+
+		presets := make([]skillPresetPayload, 0, len(resolved.Presets))
+		for _, p := range resolved.Presets {
+			slots := p.HotbarSlots
+			if slots == nil {
+				slots = []int32{}
+			}
+			presets = append(presets, skillPresetPayload{
+				ID:          p.ID,
+				PresetIndex: p.PresetIndex,
+				Name:        p.Name,
+				HotbarSlots: slots,
+				IsActive:    p.IsActive,
+			})
+		}
+
+		seasonPayload := seasonProgressPayload{
+			SeasonID:       seasonID,
+			AccountID:      resolved.AccountID,
+			ClaimedRewards: []string{},
+		}
+		if resolved.SeasonProgress != nil {
+			rewards := resolved.SeasonProgress.ClaimedRewards
+			if rewards == nil {
+				rewards = []string{}
+			}
+			seasonPayload = seasonProgressPayload{
+				SeasonID:       resolved.SeasonProgress.SeasonID,
+				AccountID:      resolved.SeasonProgress.AccountID,
+				CharacterID:    resolved.SeasonProgress.CharacterID,
+				Points:         resolved.SeasonProgress.Points,
+				Tier:           resolved.SeasonProgress.Tier,
+				ClaimedRewards: rewards,
+				ExtraData:      resolved.SeasonProgress.ExtraData,
+			}
+		}
+
+		writeJSON(w, http.StatusOK, resolveSessionPayload{
+			AccountID:      resolved.AccountID,
+			CharacterID:    resolved.CharacterID,
+			Presets:        presets,
+			PityCounter:    resolved.PityCounter,
+			SeasonProgress: seasonPayload,
+		})
+	})
+
 	return mux
+}
+
+type resolveSessionPayload struct {
+	AccountID      int64                 `json:"account_id"`
+	CharacterID    int64                 `json:"character_id"`
+	Presets        []skillPresetPayload  `json:"presets"`
+	PityCounter    int32                 `json:"pity_counter"`
+	SeasonProgress seasonProgressPayload `json:"season_progress"`
 }
 
 type skillPresetPayload struct {

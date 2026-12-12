@@ -75,6 +75,22 @@ PresetError SkillPresetManager::SavePreset(uint8_t presetIdx,
     return PresetError::None;
 }
 
+void SkillPresetManager::LoadHydratedPreset(uint8_t presetIdx,
+                                            const HotbarSlots& slots,
+                                            std::string name,
+                                            bool isActive) {
+    if (presetIdx >= kMaxSkillPresets) {
+        return;
+    }
+    presets_[presetIdx] = slots;
+    if (!name.empty()) {
+        names_[presetIdx] = std::move(name);
+    }
+    if (isActive) {
+        activePreset_ = presetIdx;
+    }
+}
+
 PresetError SkillPresetManager::SwitchPreset(uint8_t presetIdx, HotbarSlots& activeHotbar) noexcept {
     if (presetIdx >= kMaxSkillPresets) {
         return PresetError::InvalidPresetIndex;

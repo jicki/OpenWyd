@@ -43,6 +43,11 @@ public:
                            const LearnedSkillSet& learned,
                            std::string name = "");
 
+    void LoadHydratedPreset(uint8_t presetIdx,
+                            const HotbarSlots& slots,
+                            std::string name,
+                            bool isActive);
+
     PresetError SwitchPreset(uint8_t presetIdx, HotbarSlots& activeHotbar) noexcept;
     PresetError SwitchPreset(uint8_t presetIdx, const LearnedSkillSet& learned, HotbarSlots& activeHotbar) noexcept;
 

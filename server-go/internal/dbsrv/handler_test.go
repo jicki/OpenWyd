@@ -2,7 +2,9 @@ package dbsrv_test
 
 import (
 	"context"
+	"fmt"
 	"net"
+	"sort"
 	"strings"
 	"sync"
 	"testing"
@@ -14,26 +16,35 @@ import (
 	"openwyd/server-go/internal/store"
 )
 
+type memCharSlotKey struct {
+	accountKey string
+	slot       int16
+}
+
 // memStore is an in-memory implementation of dbsrv.Store for fast deterministic unit tests.
 type memStore struct {
-	mu              sync.Mutex
-	accounts        map[string]*savefmt.AccountFile
-	passwords       map[string]string
-	locks           map[string]int
-	charOwners      map[string]string // lower(charName) -> lower(accountName)
-	guilds          map[uint16]savefmt.GuildInfoEntry
-	guildRelations  []store.GuildRelation
-	rankings        map[string]store.RankingEntry
-	skillPresets    map[int64][]store.SkillPreset
-	enhanceKeys     map[string]bool
-	enhanceRecords  []store.EnhanceTransferRecord
-	seasonProgress  map[string]store.SeasonProgress
-	nextID          int64
+	mu             sync.Mutex
+	accounts       map[string]*savefmt.AccountFile
+	accountIDs     map[string]int64
+	charIDs        map[memCharSlotKey]int64
+	passwords      map[string]string
+	locks          map[string]int
+	charOwners     map[string]string // lower(charName) -> lower(accountName)
+	guilds         map[uint16]savefmt.GuildInfoEntry
+	guildRelations []store.GuildRelation
+	rankings       map[string]store.RankingEntry
+	skillPresets   map[int64][]store.SkillPreset
+	enhanceKeys    map[string]bool
+	enhanceRecords []store.EnhanceTransferRecord
+	seasonProgress map[string]store.SeasonProgress
+	nextID         int64
 }
 
 func newMemStore() *memStore {
 	return &memStore{
 		accounts:       make(map[string]*savefmt.AccountFile),
+		accountIDs:     make(map[string]int64),
+		charIDs:        make(map[memCharSlotKey]int64),
 		passwords:      make(map[string]string),
 		locks:          make(map[string]int),
 		charOwners:     make(map[string]string),
@@ -46,6 +57,27 @@ func newMemStore() *memStore {
 	}
 }
 
+func (m *memStore) ensureAccountIDLocked(key string) int64 {
+	if id, ok := m.accountIDs[key]; ok && id > 0 {
+		return id
+	}
+	id := m.nextID
+	m.nextID++
+	m.accountIDs[key] = id
+	return id
+}
+
+func (m *memStore) ensureCharIDLocked(key string, slot int16) int64 {
+	ck := memCharSlotKey{accountKey: key, slot: slot}
+	if id, ok := m.charIDs[ck]; ok && id > 0 {
+		return id
+	}
+	id := m.nextID
+	m.nextID++
+	m.charIDs[ck] = id
+	return id
+}
+
 func (m *memStore) seedAccount(username, password string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -56,6 +88,7 @@ func (m *memStore) seedAccount(username, password string) {
 			AccountPass: password,
 		},
 	}
+	m.ensureAccountIDLocked(key)
 	m.accounts[key] = acc
 	m.passwords[key] = password
 }
@@ -76,7 +109,7 @@ func (m *memStore) GetAccountByUsername(_ context.Context, username string) (*st
 		return nil, store.ErrNotFound
 	}
 	rec := &store.AccountRecord{
-		ID:            1,
+		ID:            m.ensureAccountIDLocked(key),
 		Username:      acc.Info.AccountName,
 		PasswordHash:  m.passwords[key],
 		Year:          acc.Info.Year,
@@ -149,6 +182,7 @@ func (m *memStore) SaveAccountSnapshot(_ context.Context, acc *savefmt.AccountFi
 	for i := 0; i < protocol.MobPerAccount; i++ {
 		name := strings.TrimSpace(cloned.Char[i].MobName)
 		if name == "" {
+			delete(m.charIDs, memCharSlotKey{accountKey: key, slot: int16(i)})
 			continue
 		}
 		lname := strings.ToLower(name)
@@ -156,7 +190,9 @@ func (m *memStore) SaveAccountSnapshot(_ context.Context, acc *savefmt.AccountFi
 			return store.ErrAlreadyExists
 		}
 		m.charOwners[lname] = key
+		m.ensureCharIDLocked(key, int16(i))
 	}
+	m.ensureAccountIDLocked(key)
 	m.accounts[key] = cloned
 	if _, exists := m.passwords[key]; !exists || acc.Info.AccountPass != "" {
 		m.passwords[key] = acc.Info.AccountPass
@@ -297,7 +333,7 @@ func (m *memStore) ListEnhanceTransfers(_ context.Context, charID int64, limit i
 func (m *memStore) UpsertSeasonProgress(_ context.Context, prog store.SeasonProgress) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	key := prog.SeasonID + ":" + strings.TrimSpace(string(rune(prog.AccountID)))
+	key := fmt.Sprintf("%s:%d", prog.SeasonID, prog.AccountID)
 	m.seasonProgress[key] = prog
 	return nil
 }
@@ -305,13 +341,64 @@ func (m *memStore) UpsertSeasonProgress(_ context.Context, prog store.SeasonProg
 func (m *memStore) GetSeasonProgress(_ context.Context, seasonID string, accountID int64) (*store.SeasonProgress, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	key := seasonID + ":" + strings.TrimSpace(string(rune(accountID)))
+	key := fmt.Sprintf("%s:%d", seasonID, accountID)
 	p, ok := m.seasonProgress[key]
 	if !ok {
 		return nil, store.ErrNotFound
 	}
 	cp := p
 	return &cp, nil
+}
+
+func (m *memStore) ResolveSession(_ context.Context, username string, slot int16, seasonID string) (*store.ResolvedSession, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	username = strings.TrimSpace(username)
+	if username == "" {
+		return nil, fmt.Errorf("%w: empty username", store.ErrInvalidArgument)
+	}
+	if slot < 0 || slot >= protocol.MobPerAccount {
+		return nil, fmt.Errorf("%w: slot %d out of range [0, 3]", store.ErrInvalidArgument, slot)
+	}
+	key := strings.ToLower(username)
+	acc, ok := m.accounts[key]
+	if !ok {
+		return nil, store.ErrNotFound
+	}
+	if strings.TrimSpace(acc.Char[slot].MobName) == "" {
+		return nil, store.ErrNotFound
+	}
+	accountID := m.ensureAccountIDLocked(key)
+	charID := m.ensureCharIDLocked(key, slot)
+
+	presets := append([]store.SkillPreset(nil), m.skillPresets[charID]...)
+	sort.Slice(presets, func(i, j int) bool {
+		return presets[i].PresetIndex < presets[j].PresetIndex
+	})
+
+	var pity int32
+	for i := len(m.enhanceRecords) - 1; i >= 0; i-- {
+		if m.enhanceRecords[i].CharacterID == charID {
+			pity = m.enhanceRecords[i].PityCounter
+			break
+		}
+	}
+
+	var seasonProg *store.SeasonProgress
+	if s := strings.TrimSpace(seasonID); s != "" {
+		if p, exists := m.seasonProgress[fmt.Sprintf("%s:%d", s, accountID)]; exists {
+			cp := p
+			seasonProg = &cp
+		}
+	}
+
+	return &store.ResolvedSession{
+		AccountID:      accountID,
+		CharacterID:    charID,
+		Presets:        presets,
+		PityCounter:    pity,
+		SeasonProgress: seasonProg,
+	}, nil
 }
 
 func startTestDBServer(t *testing.T, st dbsrv.Store, cfg dbsrv.Config) (string, *dbsrv.Server) {

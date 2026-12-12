@@ -17,6 +17,9 @@
 #include "ProcessClientMessage.h"
 #include "GetFunc.h"
 #include "SendFunc.h"
+#include "../WydM/SeasonPass.h"
+#include "../WydM/SessionRegistry.h"
+#include "../WydM/SidecarClient.h"
 
 
 void ProcessDBMessage(char *Msg)
@@ -974,6 +977,19 @@ void ProcessDBMessage(char *Msg)
 										 pUser[conn].Unk_2628 = 0;
 										 pUser[conn].Unk_2632 = 0;
 										 pUser[conn].Trade.OpponentID = 0;
+
+										 {
+											 const size_t acctLen = strnlen(pUser[conn].AccountName, ACCOUNTNAME_LENGTH);
+											 const std::string accountName(pUser[conn].AccountName, acctLen);
+											 const uint64_t sessionGen = wydm::PlayerSessionRegistry::Default().BeginPendingBind(
+												 conn, accountName, pUser[conn].Slot);
+											 wydm::SidecarClient::DefaultClient().ResolveSessionAsync(
+												 conn,
+												 sessionGen,
+												 accountName,
+												 pUser[conn].Slot,
+												 wydm::SeasonPassEngine::FormatSeasonId(1));
+										 }
 
 										 pMob[conn].GetCurrentScore(conn);
 
