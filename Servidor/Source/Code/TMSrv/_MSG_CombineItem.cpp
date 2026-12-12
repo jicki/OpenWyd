@@ -121,6 +121,7 @@ void Exec_MSG_CombineItem(int conn, char *pMsg)
 }
 
 #include "../WydM/AttributeTransfer.h"
+#include "../WydM/EnhanceConfig.h"
 #include "../WydM/SessionRegistry.h"
 #include "../WydM/SidecarClient.h"
 
@@ -153,10 +154,12 @@ void Exec_MSG_EquipTransfer(int conn, char* pMsg)
 		dst->sIndex <= 0 || dst->sIndex >= MAX_ITEMLIST)
 		return;
 
+	const wydm::EnhanceConfig& enhanceCfg = wydm::ActiveEnhanceConfig();
 	int64_t gold = static_cast<int64_t>(pMob[conn].MOB.Coin);
 	int matCount = (mat->sIndex > 0) ? BASE_GetItemAmount(mat) : 0;
 	if (mat->sIndex > 0 && matCount <= 0)
 		matCount = 1;
+	const int matCountBefore = matCount;
 
 	const int64_t charId = wydm::PlayerSessionRegistry::Default().CharacterIdFor(conn);
 
@@ -167,9 +170,10 @@ void Exec_MSG_EquipTransfer(int conn, char* pMsg)
 	req.targetPos = g_pItemList[dst->sIndex].nPos;
 	req.sourceGrade = g_pItemList[src->sIndex].Grade;
 	req.targetGrade = g_pItemList[dst->sIndex].Grade;
-	req.goldCost = 100000;
-	req.materialCost = 1;
+	req.goldCost = enhanceCfg.transfer.goldCost;
+	req.materialCost = enhanceCfg.transfer.materialCost;
 	req.validateCatalyst = true;
+	req.useConfigCosts = true;
 	req.sourceItem = src;
 	req.targetItem = dst;
 	req.materialItem = mat;
@@ -177,15 +181,18 @@ void Exec_MSG_EquipTransfer(int conn, char* pMsg)
 	req.materialCount = &matCount;
 	req.sidecar = (charId > 0) ? &wydm::SidecarClient::DefaultClient() : nullptr;
 
-	wydm::TransferResult res = wydm::ExecuteAttributeTransfer(g_AttributeTransferLedger, req);
+	wydm::TransferResult res = wydm::ExecuteAttributeTransfer(g_AttributeTransferLedger, req, enhanceCfg);
 	m->ResultCode = static_cast<unsigned char>(res.error);
 	if (res.ok)
 	{
 		pMob[conn].MOB.Coin = static_cast<int>(gold);
-		if (matCount <= 0)
-			memset(mat, 0, sizeof(STRUCT_ITEM));
-		else
-			BASE_SetItemAmount(mat, matCount);
+		if (matCount != matCountBefore)
+		{
+			if (matCount <= 0)
+				memset(mat, 0, sizeof(STRUCT_ITEM));
+			else
+				BASE_SetItemAmount(mat, matCount);
+		}
 
 		SendItem(conn, ITEM_PLACE_CARRY, m->SourceCarrySlot, src);
 		SendItem(conn, ITEM_PLACE_CARRY, m->TargetCarrySlot, dst);

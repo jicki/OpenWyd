@@ -1,6 +1,7 @@
 #pragma once
 
 #include "WydM/AttributeTransfer.h"
+#include "WydM/EnhanceConfig.h"
 #include "WydM/SidecarClient.h"
 
 #include <cstdint>
@@ -61,6 +62,7 @@ struct EnhanceV2Request {
     int64_t goldCost = 50000;
     int stoneCost = 1;
     bool useProtection = false;
+    bool useConfigCosts = false;
 
     STRUCT_ITEM* item = nullptr;
     int64_t* playerGold = nullptr;
@@ -83,9 +85,20 @@ struct EnhanceV2Result {
 int DecodeItemSanc(const STRUCT_ITEM& item) noexcept;
 bool EncodeItemSanc(STRUCT_ITEM& item, int sancLevel) noexcept;
 
+double SuccessRateForLevel(int currentLevel, const EnhanceConfig& config) noexcept;
 double SuccessRateForLevel(int currentLevel) noexcept;
+int PityMaxForLevel(int currentLevel, const EnhanceConfig& config) noexcept;
 int PityMaxForLevel(int currentLevel) noexcept;
+int64_t GoldCostForLevel(int currentLevel, const EnhanceConfig& config) noexcept;
+int64_t GoldCostForLevel(int currentLevel) noexcept;
+int MaterialCostForLevel(int currentLevel, const EnhanceConfig& config) noexcept;
+int MaterialCostForLevel(int currentLevel) noexcept;
+EnhanceOutcome EvaluateEnhance(const EnhanceRequest& req, double roll01, const EnhanceConfig& config) noexcept;
 EnhanceOutcome EvaluateEnhance(const EnhanceRequest& req, double roll01) noexcept;
+EnhanceV2Result ExecuteEnhanceV2(TransferLedger& ledger,
+                                 const EnhanceV2Request& req,
+                                 double roll01,
+                                 const EnhanceConfig& config);
 EnhanceV2Result ExecuteEnhanceV2(TransferLedger& ledger, const EnhanceV2Request& req, double roll01);
 
 } // namespace wydm

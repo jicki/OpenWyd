@@ -24,6 +24,7 @@
 #include "../ConfigIni.h"
 #include "WarOfNoatum.h"
 #include "../WydM/ClassSystem.h"
+#include "../WydM/EnhanceConfig.h"
 #include "../WydM/SeasonPass.h"
 #include "../WydM/SessionRegistry.h"
 #include "../WydM/SidecarClient.h"
@@ -1613,6 +1614,18 @@ void ReadConfig(void)
 
 		ConfigReady = 1;
 		DrawConfig(TRUE);
+	}
+
+	const std::string enhanceConfigPath = PATH_CONFIG + "wydm_enhance.json";
+	auto parsedEnhanceConfig = wydm::EnhanceConfig::LoadFromJsonFile(enhanceConfigPath);
+	if (parsedEnhanceConfig.has_value())
+	{
+		wydm::SetActiveEnhanceConfig(std::move(*parsedEnhanceConfig));
+	}
+	else
+	{
+		wydm::SetActiveEnhanceConfig(wydm::EnhanceConfig::Defaults());
+		MyLog(LogType::System, "wydm_enhance.json", "invalid or missing wydm_enhance.json, falling back to default enhance/transfer rules", 0, 0);
 	}
 
 }

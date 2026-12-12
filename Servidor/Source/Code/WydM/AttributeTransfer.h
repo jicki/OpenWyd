@@ -1,5 +1,6 @@
 #pragma once
 
+#include "WydM/EnhanceConfig.h"
 #include "WydM/SidecarClient.h"
 
 #include <cstdint>
@@ -24,6 +25,7 @@ enum class TransferError : uint8_t {
     PersistenceFailed = 8,
     SlotAliasing = 9,
     InvalidMaterial = 10,
+    SourceLevelTooLow = 11,
 };
 
 struct TransferRequest {
@@ -36,6 +38,7 @@ struct TransferRequest {
     int64_t goldCost = 0;
     int materialCost = 0;
     bool validateCatalyst = false;
+    bool useConfigCosts = false;
 
     STRUCT_ITEM* sourceItem = nullptr;
     STRUCT_ITEM* targetItem = nullptr;
@@ -60,7 +63,11 @@ private:
     std::unordered_set<std::string> keys_;
 };
 
+bool IsAllowedTransferCatalyst(short itemIndex, const EnhanceConfig& config) noexcept;
 bool IsAllowedTransferCatalyst(short itemIndex) noexcept;
+TransferResult ExecuteAttributeTransfer(TransferLedger& ledger,
+                                        const TransferRequest& req,
+                                        const EnhanceConfig& config);
 TransferResult ExecuteAttributeTransfer(TransferLedger& ledger, const TransferRequest& req);
 
 } // namespace wydm

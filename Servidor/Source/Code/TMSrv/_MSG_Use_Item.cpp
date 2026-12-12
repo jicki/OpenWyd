@@ -8486,6 +8486,7 @@ void Exec_MSG_UseItem(int a_iConn, char *pMsg)
 }
 
 #include "../WydM/AttributeTransfer.h"
+#include "../WydM/EnhanceConfig.h"
 #include "../WydM/EquipmentEnhance.h"
 #include "../WydM/SessionRegistry.h"
 #include "../WydM/SidecarClient.h"
@@ -8496,12 +8497,32 @@ wydm::TransferLedger g_EnhanceV2Ledger;
 
 int FindCarrySlotByItemId(int conn, short itemId, int excludeSlot)
 {
+	if (itemId <= 0)
+		return -1;
 	for (int s = 0; s < MAX_CARRY - 4; ++s)
 	{
 		if (s == excludeSlot)
 			continue;
 		if (pMob[conn].MOB.Carry[s].sIndex == itemId)
 			return s;
+	}
+	return -1;
+}
+
+int FindCarrySlotByItemIds(int conn, const std::vector<short>& itemIds, int excludeSlot1, int excludeSlot2)
+{
+	for (int s = 0; s < MAX_CARRY - 4; ++s)
+	{
+		if (s == excludeSlot1 || s == excludeSlot2)
+			continue;
+		const short idx = pMob[conn].MOB.Carry[s].sIndex;
+		if (idx <= 0)
+			continue;
+		for (short allowed : itemIds)
+		{
+			if (allowed > 0 && idx == allowed)
+				return s;
+		}
 	}
 	return -1;
 }
@@ -8525,7 +8546,10 @@ void Exec_MSG_EquipEnhanceV2(int conn, char* pMsg)
 	if (item->sIndex <= 0 || item->sIndex >= MAX_ITEMLIST)
 		return;
 
-	int stoneSlot = FindCarrySlotByItemId(conn, wydm::kEnhanceStoneItemId, m->CarrySlot);
+	const wydm::EnhanceConfig& enhanceCfg = wydm::ActiveEnhanceConfig();
+	const int currentLevel = wydm::DecodeItemSanc(*item);
+
+	int stoneSlot = FindCarrySlotByItemId(conn, enhanceCfg.enhance.stoneItemId, m->CarrySlot);
 	int stoneCount = 0;
 	if (stoneSlot >= 0)
 	{
@@ -8533,13 +8557,14 @@ void Exec_MSG_EquipEnhanceV2(int conn, char* pMsg)
 		if (stoneCount <= 0)
 			stoneCount = 1;
 	}
+	const int stoneCountBefore = stoneCount;
 
 	int protSlot = -1;
 	int protCount = 0;
 	if (m->UseProtection != 0)
 	{
-		protSlot = FindCarrySlotByItemId(conn, wydm::kEnhanceProtectionItemId, m->CarrySlot);
-		if (protSlot >= 0 && protSlot != stoneSlot)
+		protSlot = FindCarrySlotByItemIds(conn, enhanceCfg.enhance.protectionItemIds, m->CarrySlot, stoneSlot);
+		if (protSlot >= 0)
 		{
 			protCount = BASE_GetItemAmount(&pMob[conn].MOB.Carry[protSlot]);
 			if (protCount <= 0)
@@ -8556,8 +8581,9 @@ void Exec_MSG_EquipEnhanceV2(int conn, char* pMsg)
 	req.idempotencyKey = m->IdempotencyKey;
 	req.characterId = charId;
 	req.itemPos = g_pItemList[item->sIndex].nPos;
-	req.goldCost = 50000;
-	req.stoneCost = 1;
+	req.goldCost = wydm::GoldCostForLevel(currentLevel, enhanceCfg);
+	req.stoneCost = wydm::MaterialCostForLevel(currentLevel, enhanceCfg);
+	req.useConfigCosts = true;
 	req.useProtection = (m->UseProtection != 0);
 	req.item = item;
 	req.playerGold = &gold;
@@ -8567,12 +8593,12 @@ void Exec_MSG_EquipEnhanceV2(int conn, char* pMsg)
 	req.sidecar = (charId > 0) ? &wydm::SidecarClient::DefaultClient() : nullptr;
 
 	double roll01 = static_cast<double>(rand() % 10000) / 10000.0;
-	wydm::EnhanceV2Result out = wydm::ExecuteEnhanceV2(g_EnhanceV2Ledger, req, roll01);
+	wydm::EnhanceV2Result out = wydm::ExecuteEnhanceV2(g_EnhanceV2Ledger, req, roll01, enhanceCfg);
 	m->ResultCode = static_cast<unsigned char>(out.error);
 	if (out.ok)
 	{
 		pMob[conn].MOB.Coin = static_cast<int>(gold);
-		if (stoneSlot >= 0)
+		if (stoneSlot >= 0 && stoneCount != stoneCountBefore)
 		{
 			if (stoneCount <= 0)
 				memset(&pMob[conn].MOB.Carry[stoneSlot], 0, sizeof(STRUCT_ITEM));

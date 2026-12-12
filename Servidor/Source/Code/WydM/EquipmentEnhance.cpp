@@ -9,6 +9,9 @@
 
 namespace wydm {
 
+static_assert(kEnhanceConfigLevelCount == kMaxEnhanceLevel,
+              "EnhanceConfig level count must match kMaxEnhanceLevel");
+
 namespace {
 
 bool IsSancSlotEffect(unsigned char ef) noexcept {
@@ -91,35 +94,55 @@ bool EncodeItemSanc(STRUCT_ITEM& item, int sancLevel) noexcept {
     return false;
 }
 
-double SuccessRateForLevel(int currentLevel) noexcept {
-    if (currentLevel < 0 || currentLevel >= kMaxEnhanceLevel) {
+double SuccessRateForLevel(int currentLevel, const EnhanceConfig& config) noexcept {
+    const EnhanceLevelRule* rule = config.LevelRule(currentLevel);
+    if (rule == nullptr) {
         return 0.0;
     }
-    if (currentLevel <= kSafeEnhanceLevel) {
-        return 1.0;
+    return rule->successRate;
+}
+
+double SuccessRateForLevel(int currentLevel) noexcept {
+    return SuccessRateForLevel(currentLevel, ActiveEnhanceConfig());
+}
+
+int PityMaxForLevel(int currentLevel, const EnhanceConfig& config) noexcept {
+    const EnhanceLevelRule* rule = config.LevelRule(currentLevel);
+    if (rule == nullptr) {
+        return (currentLevel <= config.enhance.safeLevel) ? 1 : 10;
     }
-    static constexpr double kRates[kMaxEnhanceLevel] = {
-        1.00, 1.00, 1.00, 1.00, 1.00, 1.00, // +0..+5 safe
-        0.75, 0.65, 0.55, 0.45, 0.35,       // +6..+10
-        0.25, 0.18, 0.12, 0.08              // +11..+14
-    };
-    return kRates[currentLevel];
+    return rule->pityMax;
 }
 
 int PityMaxForLevel(int currentLevel) noexcept {
-    if (currentLevel <= kSafeEnhanceLevel) {
-        return 1;
-    }
-    if (currentLevel <= 9) {
-        return 4;
-    }
-    if (currentLevel <= 11) {
-        return 6;
-    }
-    return 10;
+    return PityMaxForLevel(currentLevel, ActiveEnhanceConfig());
 }
 
-EnhanceOutcome EvaluateEnhance(const EnhanceRequest& req, double roll01) noexcept {
+int64_t GoldCostForLevel(int currentLevel, const EnhanceConfig& config) noexcept {
+    const EnhanceLevelRule* rule = config.LevelRule(currentLevel);
+    if (rule == nullptr) {
+        return 0;
+    }
+    return rule->goldCost;
+}
+
+int64_t GoldCostForLevel(int currentLevel) noexcept {
+    return GoldCostForLevel(currentLevel, ActiveEnhanceConfig());
+}
+
+int MaterialCostForLevel(int currentLevel, const EnhanceConfig& config) noexcept {
+    const EnhanceLevelRule* rule = config.LevelRule(currentLevel);
+    if (rule == nullptr) {
+        return 0;
+    }
+    return rule->materialCost;
+}
+
+int MaterialCostForLevel(int currentLevel) noexcept {
+    return MaterialCostForLevel(currentLevel, ActiveEnhanceConfig());
+}
+
+EnhanceOutcome EvaluateEnhance(const EnhanceRequest& req, double roll01, const EnhanceConfig& config) noexcept {
     EnhanceOutcome out{};
     if (req.currentLevel < 0) {
         out.error = EnhanceError::InvalidLevel;
@@ -137,8 +160,8 @@ EnhanceOutcome EvaluateEnhance(const EnhanceRequest& req, double roll01) noexcep
     }
 
     const int pityCount = std::max(0, req.pityCount);
-    const int pityMax = PityMaxForLevel(req.currentLevel);
-    const double rate = SuccessRateForLevel(req.currentLevel);
+    const int pityMax = PityMaxForLevel(req.currentLevel, config);
+    const double rate = SuccessRateForLevel(req.currentLevel, config);
 
     out.ok = true;
     out.appliedSuccessRate = rate;
@@ -160,20 +183,27 @@ EnhanceOutcome EvaluateEnhance(const EnhanceRequest& req, double roll01) noexcep
 
     out.succeeded = false;
     out.newPityCount = pityCount + 1;
-    if (req.useProtection || req.currentLevel <= kSafeEnhanceLevel) {
+    if (req.useProtection || req.currentLevel <= config.enhance.safeLevel) {
         out.newLevel = req.currentLevel;
         out.destroyed = false;
-    } else if (req.currentLevel >= 12) {
+    } else if (req.currentLevel >= config.enhance.breakStartLevel) {
         out.newLevel = 0;
         out.destroyed = true;
     } else {
-        out.newLevel = std::max(kSafeEnhanceLevel, req.currentLevel - 1);
+        out.newLevel = std::max(config.enhance.safeLevel, req.currentLevel - 1);
         out.destroyed = false;
     }
     return out;
 }
 
-EnhanceV2Result ExecuteEnhanceV2(TransferLedger& ledger, const EnhanceV2Request& req, double roll01) {
+EnhanceOutcome EvaluateEnhance(const EnhanceRequest& req, double roll01) noexcept {
+    return EvaluateEnhance(req, roll01, ActiveEnhanceConfig());
+}
+
+EnhanceV2Result ExecuteEnhanceV2(TransferLedger& ledger,
+                                 const EnhanceV2Request& req,
+                                 double roll01,
+                                 const EnhanceConfig& config) {
     EnhanceV2Result res{};
     if (req.idempotencyKey.empty() ||
         req.item == nullptr ||
@@ -181,8 +211,7 @@ EnhanceV2Result ExecuteEnhanceV2(TransferLedger& ledger, const EnhanceV2Request&
         req.stoneCount == nullptr ||
         req.pityCounter == nullptr ||
         req.item->sIndex <= 0 ||
-        req.goldCost < 0 ||
-        req.stoneCost < 0) {
+        (!req.useConfigCosts && (req.goldCost < 0 || req.stoneCost < 0))) {
         res.error = EnhanceV2Error::InvalidArguments;
         return res;
     }
@@ -199,11 +228,19 @@ EnhanceV2Result ExecuteEnhanceV2(TransferLedger& ledger, const EnhanceV2Request&
         res.error = EnhanceV2Error::AlreadyMaxLevel;
         return res;
     }
-    if (*req.playerGold < req.goldCost) {
+
+    const int64_t effectiveGoldCost = req.useConfigCosts ? GoldCostForLevel(curLevel, config) : req.goldCost;
+    const int effectiveStoneCost = req.useConfigCosts ? MaterialCostForLevel(curLevel, config) : req.stoneCost;
+    if (effectiveGoldCost < 0 || effectiveStoneCost < 0) {
+        res.error = EnhanceV2Error::InvalidArguments;
+        return res;
+    }
+
+    if (*req.playerGold < effectiveGoldCost) {
         res.error = EnhanceV2Error::InsufficientGold;
         return res;
     }
-    if (*req.stoneCount < req.stoneCost) {
+    if (*req.stoneCount < effectiveStoneCost) {
         res.error = EnhanceV2Error::InsufficientStone;
         return res;
     }
@@ -219,7 +256,7 @@ EnhanceV2Result ExecuteEnhanceV2(TransferLedger& ledger, const EnhanceV2Request&
     const int pityBackup = *req.pityCounter;
 
     EnhanceRequest evalReq{curLevel, pityBackup, req.useProtection};
-    EnhanceOutcome eval = EvaluateEnhance(evalReq, roll01);
+    EnhanceOutcome eval = EvaluateEnhance(evalReq, roll01, config);
     if (!eval.ok) {
         res.error = EnhanceV2Error::InvalidArguments;
         return res;
@@ -258,8 +295,8 @@ EnhanceV2Result ExecuteEnhanceV2(TransferLedger& ledger, const EnhanceV2Request&
     }
 
     *req.item = staged;
-    *req.playerGold = goldBackup - req.goldCost;
-    *req.stoneCount = stoneBackup - req.stoneCost;
+    *req.playerGold = goldBackup - effectiveGoldCost;
+    *req.stoneCount = stoneBackup - effectiveStoneCost;
     if (req.useProtection && req.protectionCount != nullptr) {
         *req.protectionCount = protBackup - 1;
     }
@@ -274,6 +311,10 @@ EnhanceV2Result ExecuteEnhanceV2(TransferLedger& ledger, const EnhanceV2Request&
     res.newLevel = eval.newLevel;
     res.newPityCount = eval.newPityCount;
     return res;
+}
+
+EnhanceV2Result ExecuteEnhanceV2(TransferLedger& ledger, const EnhanceV2Request& req, double roll01) {
+    return ExecuteEnhanceV2(ledger, req, roll01, ActiveEnhanceConfig());
 }
 
 } // namespace wydm

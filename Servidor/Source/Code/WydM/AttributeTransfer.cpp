@@ -29,12 +29,21 @@ void TransferLedger::RecordKey(const std::string& key) {
     keys_.insert(key);
 }
 
-bool IsAllowedTransferCatalyst(short itemIndex) noexcept {
-    return itemIndex == kTransferCatalystItemId || itemIndex == 3140;
+bool IsAllowedTransferCatalyst(short itemIndex, const EnhanceConfig& config) noexcept {
+    return config.IsAllowedTransferCatalyst(itemIndex);
 }
 
-TransferResult ExecuteAttributeTransfer(TransferLedger& ledger, const TransferRequest& req) {
+bool IsAllowedTransferCatalyst(short itemIndex) noexcept {
+    return IsAllowedTransferCatalyst(itemIndex, ActiveEnhanceConfig());
+}
+
+TransferResult ExecuteAttributeTransfer(TransferLedger& ledger,
+                                        const TransferRequest& req,
+                                        const EnhanceConfig& config) {
     TransferResult res{};
+
+    const int64_t effectiveGoldCost = req.useConfigCosts ? config.transfer.goldCost : req.goldCost;
+    const int effectiveMaterialCost = req.useConfigCosts ? config.transfer.materialCost : req.materialCost;
 
     if (req.idempotencyKey.empty() ||
         req.sourceItem == nullptr ||
@@ -43,8 +52,8 @@ TransferResult ExecuteAttributeTransfer(TransferLedger& ledger, const TransferRe
         req.materialCount == nullptr ||
         req.sourceItem->sIndex <= 0 ||
         req.targetItem->sIndex <= 0 ||
-        req.goldCost < 0 ||
-        req.materialCost < 0) {
+        effectiveGoldCost < 0 ||
+        effectiveMaterialCost < 0) {
         res.error = TransferError::InvalidArguments;
         return res;
     }
@@ -57,7 +66,7 @@ TransferResult ExecuteAttributeTransfer(TransferLedger& ledger, const TransferRe
     }
 
     if (req.validateCatalyst &&
-        (req.materialItem == nullptr || !IsAllowedTransferCatalyst(req.materialItem->sIndex))) {
+        (req.materialItem == nullptr || !IsAllowedTransferCatalyst(req.materialItem->sIndex, config))) {
         res.error = TransferError::InvalidMaterial;
         return res;
     }
@@ -77,12 +86,12 @@ TransferResult ExecuteAttributeTransfer(TransferLedger& ledger, const TransferRe
         return res;
     }
 
-    if (*req.playerGold < req.goldCost) {
+    if (*req.playerGold < effectiveGoldCost) {
         res.error = TransferError::InsufficientGold;
         return res;
     }
 
-    if (*req.materialCount < req.materialCost) {
+    if (*req.materialCount < effectiveMaterialCost) {
         res.error = TransferError::InsufficientMaterial;
         return res;
     }
@@ -92,12 +101,18 @@ TransferResult ExecuteAttributeTransfer(TransferLedger& ledger, const TransferRe
         return res;
     }
 
+    const int decodedSrcLevel = DecodeItemSanc(*req.sourceItem);
+    if (decodedSrcLevel < config.transfer.minSourceEnhanceLevel) {
+        res.error = TransferError::SourceLevelTooLow;
+        return res;
+    }
+
     const STRUCT_ITEM srcBackup = *req.sourceItem;
     const STRUCT_ITEM dstBackup = *req.targetItem;
     const int64_t goldBackup = *req.playerGold;
     const int materialBackup = *req.materialCount;
 
-    const int16_t srcLevel = static_cast<int16_t>(DecodeItemSanc(srcBackup));
+    const int16_t srcLevel = static_cast<int16_t>(decodedSrcLevel);
 
     STRUCT_ITEM stagedTarget = dstBackup;
     std::memcpy(stagedTarget.stEffect, srcBackup.stEffect, sizeof(stagedTarget.stEffect));
@@ -135,14 +150,18 @@ TransferResult ExecuteAttributeTransfer(TransferLedger& ledger, const TransferRe
 
     *req.sourceItem = stagedSource;
     *req.targetItem = stagedTarget;
-    *req.playerGold = goldBackup - req.goldCost;
-    *req.materialCount = materialBackup - req.materialCost;
+    *req.playerGold = goldBackup - effectiveGoldCost;
+    *req.materialCount = materialBackup - effectiveMaterialCost;
     ledger.RecordKey(req.idempotencyKey);
 
     res.ok = true;
     res.error = TransferError::None;
     res.transferredEnhanceLevel = srcLevel;
     return res;
+}
+
+TransferResult ExecuteAttributeTransfer(TransferLedger& ledger, const TransferRequest& req) {
+    return ExecuteAttributeTransfer(ledger, req, ActiveEnhanceConfig());
 }
 
 } // namespace wydm
