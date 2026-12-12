@@ -5046,9 +5046,15 @@ BOOL WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLin
 			kefraState.RestoreSnapshot(snap);
 			kefraState.Tick(startupNowSec);
 			if (kefraState.IsDead())
+			{
 				KefraLive = (kefraState.KillerGuild() != 0) ? kefraState.KillerGuild() : 1;
+			}
 			else
+			{
 				KefraLive = 0;
+				if (snap.dead)
+					wydm::SidecarClient::DefaultClient().PutKefraStateAsync(wydm::KefraStatePayload{});
+			}
 		}
 	}
 

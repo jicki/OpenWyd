@@ -17,6 +17,7 @@
 #include "ProcessClientMessage.h"
 #include "GetFunc.h"
 #include "SendFunc.h"
+#include "../WydM/DungeonAndWarRules.h"
 #include "../WydM/SeasonPass.h"
 #include "../WydM/SessionRegistry.h"
 #include "../WydM/SidecarClient.h"
@@ -1242,6 +1243,33 @@ void ProcessDBMessage(char *Msg)
 											 sprintf(tt, g_pMessageStringTable[_SN_End_Khepra], KefraKiller);
 
 											 SendClientMsg(conn, tt);
+
+											 const uint64_t nowSec = static_cast<uint64_t>(time(NULL));
+											 const uint64_t remainingSec = wydm::DefaultKefraState().RemainingBuffSeconds(nowSec);
+											 if (remainingSec > 0 && pMob[conn].Extra.ClassMaster != ARCH)
+											 {
+												 uint64_t ticks = remainingSec / 8u;
+												 if (ticks < 1u)
+													 ticks = 1u;
+												 if (ticks > 0x7FFFFFFFu)
+													 ticks = 0x7FFFFFFFu;
+												 const int affectTicks = static_cast<int>(ticks);
+												 int sAffect = GetEmptyAffect(conn, 29);
+												 if (sAffect != -1)
+												 {
+													 const bool hasLonger = (pMob[conn].Affect[sAffect].Type == 29 &&
+													                         pMob[conn].Affect[sAffect].Time >= affectTicks);
+													 if (!hasLonger)
+													 {
+														 pMob[conn].Affect[sAffect].Type = 29;
+														 pMob[conn].Affect[sAffect].Level = 2;
+														 pMob[conn].Affect[sAffect].Value = 0;
+														 pMob[conn].Affect[sAffect].Time = affectTicks;
+														 pMob[conn].GetCurrentScore(conn);
+														 SendScore(conn);
+													 }
+												 }
+											 }
 										 }
 
 										 if (g_pRvrWar.Bonus != 0)

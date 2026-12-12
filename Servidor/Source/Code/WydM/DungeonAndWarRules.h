@@ -20,6 +20,7 @@ public:
     NightmareSession(NightmareTier tier, size_t maxParties, uint64_t durationSec);
 
     void Start(uint64_t nowSec);
+    void ExtendDurationFrom(uint64_t nowSec) noexcept;
     bool TryEnter(int playerId, bool hasTicket);
     bool AdvanceWave();
     std::vector<int> Tick(uint64_t nowSec);
@@ -57,6 +58,7 @@ public:
     bool IsDead() const noexcept { return state_.dead; }
     uint16_t KillerGuild() const noexcept { return state_.killerGuild; }
     bool IsGlobalBuffActive(uint64_t nowSec) const noexcept;
+    uint64_t RemainingBuffSeconds(uint64_t nowSec) const noexcept;
 
     KefraSnapshot ExportSnapshot() const noexcept { return state_; }
     void RestoreSnapshot(const KefraSnapshot& snap) noexcept { state_ = snap; }

@@ -15,6 +15,13 @@ void NightmareSession::Start(uint64_t nowSec) {
     participantSet_.clear();
 }
 
+void NightmareSession::ExtendDurationFrom(uint64_t nowSec) noexcept {
+    if (!active_) {
+        return;
+    }
+    endSec_ = nowSec + durationSec_;
+}
+
 bool NightmareSession::TryEnter(int playerId, bool hasTicket) {
     if (!active_ || !hasTicket || playerId <= 0) {
         return false;
@@ -77,6 +84,13 @@ void KefraStateMachine::Tick(uint64_t nowSec) {
 
 bool KefraStateMachine::IsGlobalBuffActive(uint64_t nowSec) const noexcept {
     return state_.dead && nowSec < state_.buffExpiresSec;
+}
+
+uint64_t KefraStateMachine::RemainingBuffSeconds(uint64_t nowSec) const noexcept {
+    if (!IsGlobalBuffActive(nowSec)) {
+        return 0;
+    }
+    return state_.buffExpiresSec - nowSec;
 }
 
 bool RoyalArenaMatch::Enqueue(int playerId, int rating) {

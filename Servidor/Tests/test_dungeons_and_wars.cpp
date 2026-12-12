@@ -313,3 +313,52 @@ TEST_CASE(nightmare_full_wave_cycle_and_reentry_after_clear) {
     EXPECT_TRUE(session.TryEnter(14, true));
     EXPECT_EQ(session.ParticipantCount(), static_cast<size_t>(2));
 }
+
+TEST_CASE(nightmare_prep_window_entry_aligned_on_wave_start_does_not_expire_early) {
+    wydm::NightmareSession session(wydm::NightmareTier::Normal, /*maxParties=*/3, /*durationSec=*/900);
+
+    // Party leader enters during the 4-minute prep window (t = 1000).
+    session.Start(1000);
+    EXPECT_TRUE(session.TryEnter(11, true));
+    EXPECT_TRUE(session.TryEnter(12, true));
+
+    // Actual 900s mob wave starts 240s later (t = 1240): align end time without clearing participants.
+    session.ExtendDurationFrom(1240);
+    EXPECT_TRUE(session.AdvanceWave());
+    EXPECT_EQ(session.ParticipantCount(), static_cast<size_t>(2));
+    EXPECT_EQ(session.CurrentWave(), 2);
+
+    // Original prep-based deadline (1900) and 2139 must NOT evict participants early.
+    EXPECT_TRUE(session.Tick(1900).empty());
+    EXPECT_TRUE(session.IsActive());
+    EXPECT_TRUE(session.Tick(2139).empty());
+    EXPECT_TRUE(session.IsActive());
+
+    // Exact aligned deadline (1240 + 900 = 2140) evicts both leaders cleanly.
+    auto evicted = session.Tick(2140);
+    EXPECT_FALSE(session.IsActive());
+    EXPECT_EQ(evicted.size(), static_cast<size_t>(2));
+}
+
+TEST_CASE(kefra_remaining_buff_seconds_and_gm_reset_reenables_kill) {
+    wydm::KefraStateMachine kefra;
+    EXPECT_EQ(kefra.RemainingBuffSeconds(1000), static_cast<uint64_t>(0));
+
+    EXPECT_TRUE(kefra.OnBossKilled(/*killerGuild=*/55, /*nowSec=*/1000, /*buffDurationSec=*/3600, /*resetPeriodSec=*/86400));
+    EXPECT_EQ(kefra.RemainingBuffSeconds(1000), static_cast<uint64_t>(3600));
+    EXPECT_EQ(kefra.RemainingBuffSeconds(2200), static_cast<uint64_t>(2400));
+    EXPECT_EQ(kefra.RemainingBuffSeconds(4599), static_cast<uint64_t>(1));
+    EXPECT_EQ(kefra.RemainingBuffSeconds(4600), static_cast<uint64_t>(0));
+
+    // While dead, second kill is rejected until GM /createkefra resets snapshot.
+    EXPECT_FALSE(kefra.OnBossKilled(66, 2000, 3600, 86400));
+    kefra.RestoreSnapshot(wydm::KefraSnapshot{});
+    EXPECT_FALSE(kefra.IsDead());
+    EXPECT_EQ(kefra.RemainingBuffSeconds(2000), static_cast<uint64_t>(0));
+
+    // Re-enabled kill succeeds with new guild and buff duration.
+    EXPECT_TRUE(kefra.OnBossKilled(/*killerGuild=*/66, /*nowSec=*/2000, /*buffDurationSec=*/3600, /*resetPeriodSec=*/86400));
+    EXPECT_TRUE(kefra.IsDead());
+    EXPECT_EQ(kefra.KillerGuild(), static_cast<uint16_t>(66));
+    EXPECT_EQ(kefra.RemainingBuffSeconds(2500), static_cast<uint64_t>(3100));
+}

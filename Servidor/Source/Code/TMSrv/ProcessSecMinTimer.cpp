@@ -1079,11 +1079,15 @@ lbl_PST1:
 #endif
 				if (GetUserInArea(1152, 128, 1280, 256, temp) && (when.tm_min == 14 && when.tm_sec == 0 || when.tm_min == 34 && when.tm_sec == 0 || when.tm_min == 54 && when.tm_sec == 0))
 				{
+					const uint64_t waveNowSec = static_cast<uint64_t>(time(NULL));
 					auto& nmArcan = wydm::DefaultNightmareSession(wydm::NightmareTier::Arcan);
 					if (!nmArcan.IsActive())
-						nmArcan.Start(static_cast<uint64_t>(time(NULL)));
+						nmArcan.Start(waveNowSec);
 					else
+					{
+						nmArcan.ExtendDurationFrom(waveNowSec);
 						nmArcan.AdvanceWave();
+					}
 
 					MSG_STANDARDPARM sm;
 					memset(&sm, 0, sizeof(MSG_STANDARDPARM));
@@ -1104,11 +1108,15 @@ lbl_PST1:
 
 				if (GetUserInArea(1024, 256, 1152, 384, temp) > 0 && (when.tm_min == 9 && when.tm_sec == 0 || when.tm_min == 29 && when.tm_sec == 0 || when.tm_min == 49 && when.tm_sec == 0))
 				{
+					const uint64_t waveNowSec = static_cast<uint64_t>(time(NULL));
 					auto& nmMystic = wydm::DefaultNightmareSession(wydm::NightmareTier::Mystic);
 					if (!nmMystic.IsActive())
-						nmMystic.Start(static_cast<uint64_t>(time(NULL)));
+						nmMystic.Start(waveNowSec);
 					else
+					{
+						nmMystic.ExtendDurationFrom(waveNowSec);
 						nmMystic.AdvanceWave();
+					}
 
 					MSG_STANDARDPARM sm;
 					memset(&sm, 0, sizeof(MSG_STANDARDPARM));
@@ -1129,11 +1137,15 @@ lbl_PST1:
 
 				if (GetUserInArea(1280, 256, 1408, 384, temp) > 0 && (when.tm_min == 24 && when.tm_sec == 0 || when.tm_min == 44 && when.tm_sec == 0 || when.tm_min == 4 && when.tm_sec == 0))
 				{
+					const uint64_t waveNowSec = static_cast<uint64_t>(time(NULL));
 					auto& nmNormal = wydm::DefaultNightmareSession(wydm::NightmareTier::Normal);
 					if (!nmNormal.IsActive())
-						nmNormal.Start(static_cast<uint64_t>(time(NULL)));
+						nmNormal.Start(waveNowSec);
 					else
+					{
+						nmNormal.ExtendDurationFrom(waveNowSec);
 						nmNormal.AdvanceWave();
+					}
 
 					MSG_STANDARDPARM sm;
 					memset(&sm, 0, sizeof(MSG_STANDARDPARM));
@@ -1186,18 +1198,9 @@ lbl_PST1:
 				auto evicted = wydm::DefaultNightmareSession(tiers[t]).Tick(nowSec);
 				if (!evicted.empty())
 				{
+					DeleteMobMapa(kNightmareMapX[t], kNightmareMapY[t]);
+					ClearMapa(kNightmareMapX[t], kNightmareMapY[t]);
 					PartyPesa[t] = 0;
-					for (int evictedConn : evicted)
-					{
-						if (evictedConn > 0 && evictedConn < MAX_USER && pUser[evictedConn].Mode == USER_PLAY)
-						{
-							if ((pMob[evictedConn].TargetX / 128) == kNightmareMapX[t] &&
-							    (pMob[evictedConn].TargetY / 128) == kNightmareMapY[t])
-							{
-								DoRecall(evictedConn);
-							}
-						}
-					}
 				}
 			}
 		}

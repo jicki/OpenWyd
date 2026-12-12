@@ -1,6 +1,8 @@
 #include "ProcessDBMessage.h"
 #include "ProcessClientMessage.h"
 #include "TitleSystem.h"
+#include "../WydM/DungeonAndWarRules.h"
+#include "../WydM/SidecarClient.h"
 
 void Exec_MSG_ProcessCommand(int a_iConn, char * pMsg)
 {
@@ -651,6 +653,8 @@ void Exec_MSG_ProcessCommand(int a_iConn, char * pMsg)
 		else if (!strcmp(cmd, "createkefra"))
 		{
 			KefraLive = 0;
+			wydm::DefaultKefraState().RestoreSnapshot(wydm::KefraSnapshot{});
+			wydm::SidecarClient::DefaultClient().PutKefraStateAsync(wydm::KefraStatePayload{});
 
 			GenerateMob(KEFRA_BOSS, 0, 0);
 
