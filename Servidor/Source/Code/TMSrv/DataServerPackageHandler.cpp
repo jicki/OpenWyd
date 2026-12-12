@@ -18,6 +18,7 @@
 #include "GetFunc.h"
 #include "SendFunc.h"
 #include "../WydM/DungeonAndWarRules.h"
+#include "../WydM/SeasonConfig.h"
 #include "../WydM/SeasonPass.h"
 #include "../WydM/SessionRegistry.h"
 #include "../WydM/SidecarClient.h"
@@ -989,7 +990,7 @@ void ProcessDBMessage(char *Msg)
 												 sessionGen,
 												 accountName,
 												 pUser[conn].Slot,
-												 wydm::SeasonPassEngine::FormatSeasonId(1));
+												 wydm::SeasonPassEngine::FormatSeasonId(wydm::ActiveSeasonConfig().seasonId));
 										 }
 
 										 pMob[conn].GetCurrentScore(conn);

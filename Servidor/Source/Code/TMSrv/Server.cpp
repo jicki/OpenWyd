@@ -26,6 +26,7 @@
 #include "../WydM/ClassSystem.h"
 #include "../WydM/DungeonAndWarRules.h"
 #include "../WydM/EnhanceConfig.h"
+#include "../WydM/SeasonConfig.h"
 #include "../WydM/SeasonPass.h"
 #include "../WydM/SessionRegistry.h"
 #include "../WydM/SidecarClient.h"
@@ -1627,6 +1628,18 @@ void ReadConfig(void)
 	{
 		wydm::SetActiveEnhanceConfig(wydm::EnhanceConfig::Defaults());
 		MyLog(LogType::System, "wydm_enhance.json", "invalid or missing wydm_enhance.json, falling back to default enhance/transfer rules", 0, 0);
+	}
+
+	const std::string seasonConfigPath = PATH_CONFIG + "wydm_seasons.json";
+	auto parsedSeasonConfig = wydm::SeasonConfig::LoadFromJsonFile(seasonConfigPath);
+	if (parsedSeasonConfig.has_value())
+	{
+		wydm::SetActiveSeasonConfig(std::move(*parsedSeasonConfig));
+	}
+	else
+	{
+		wydm::SetActiveSeasonConfig(wydm::SeasonConfig::Defaults());
+		MyLog(LogType::System, "wydm_seasons.json", "invalid or missing wydm_seasons.json, falling back to default season rules", 0, 0);
 	}
 
 }
@@ -5054,6 +5067,16 @@ BOOL WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLin
 				KefraLive = 0;
 				if (snap.dead)
 					wydm::SidecarClient::DefaultClient().PutKefraStateAsync(wydm::KefraStatePayload{});
+			}
+		}
+
+		auto activeSeasonRes = wydm::SidecarClient::DefaultClient().GetActiveSeason();
+		if (activeSeasonRes.ok)
+		{
+			wydm::SeasonConfig mergedSeason = wydm::ActiveSeasonConfig();
+			if (mergedSeason.ApplySidecarOverlay(activeSeasonRes.season))
+			{
+				wydm::SetActiveSeasonConfig(std::move(mergedSeason));
 			}
 		}
 	}
@@ -11888,28 +11911,75 @@ int GetMountProtect(int conn)
 
 namespace {
 
-constexpr uint32_t kActiveSeasonId = 1;
-wydm::SeasonPassEngine g_SeasonPassEngine(100, 50);
+bool HasFreeCarrySlot(int conn)
+{
+	if (conn <= 0 || conn >= MAX_USER || pUser[conn].Mode != USER_PLAY)
+		return false;
+
+	int maxCarry = pMob[conn].MaxCarry;
+	if (maxCarry <= 0)
+		return false;
+	if (maxCarry > MAX_CARRY)
+		maxCarry = MAX_CARRY;
+
+	for (int i = 0; i < maxCarry; ++i)
+	{
+		if (pMob[conn].MOB.Carry[i].sIndex == 0)
+			return true;
+	}
+	return false;
+}
+
+void WydM_NotifySeasonMission(int conn, wydm::SeasonMissionType missionType)
+{
+	if (conn <= 0 || conn >= MAX_USER || pUser[conn].Mode != USER_PLAY)
+		return;
+
+	const wydm::SeasonConfig& cfg = wydm::ActiveSeasonConfig();
+	wydm::SeasonPassEngine engine(cfg);
+	auto& reg = wydm::PlayerSessionRegistry::Default();
+	wydm::SeasonAccountState& state = reg.SeasonStateFor(conn, cfg.seasonId);
+
+	const int64_t nowSec = static_cast<int64_t>(time(NULL));
+	const int32_t dayKey = wydm::SeasonDayKeyFromEpoch(nowSec);
+	const int32_t weekKey = wydm::SeasonWeekKeyFromEpoch(nowSec);
+
+	wydm::SeasonDelta delta{};
+	const int32_t awarded = engine.RecordMissionEvent(state, missionType, dayKey, cfg, &delta, weekKey);
+
+	const int64_t accountId = reg.AccountIdFor(conn);
+	if (awarded > 0 && delta.applied && delta.newTier > delta.previousTier && accountId > 0)
+	{
+		wydm::SidecarClient::DefaultClient().SyncSeasonProgressAsync(
+			engine.BuildSyncPayload(state, accountId));
+	}
+}
 
 } // namespace
 
 void WydM_NotifySeasonMobKill(int killerConn)
 {
-	if (killerConn <= 0 || killerConn >= MAX_USER || pUser[killerConn].Mode != USER_PLAY)
-		return;
+	WydM_NotifySeasonMission(killerConn, wydm::SeasonMissionType::MobKill);
+}
 
-	auto& reg = wydm::PlayerSessionRegistry::Default();
-	wydm::SeasonAccountState& state = reg.SeasonStateFor(killerConn, kActiveSeasonId);
-	wydm::SeasonDelta delta = g_SeasonPassEngine.ApplyEvent(
-		state,
-		wydm::SeasonEvent{kActiveSeasonId, wydm::SeasonEventType::MobKill, 10});
+void WydM_NotifySeasonBossKill(int killerConn)
+{
+	WydM_NotifySeasonMission(killerConn, wydm::SeasonMissionType::BossKill);
+}
 
-	const int64_t accountId = reg.AccountIdFor(killerConn);
-	if (delta.applied && delta.newTier > delta.previousTier && accountId > 0)
-	{
-		wydm::SidecarClient::DefaultClient().SyncSeasonProgressAsync(
-			g_SeasonPassEngine.BuildSyncPayload(state, accountId));
-	}
+void WydM_NotifySeasonDungeonClear(int conn)
+{
+	WydM_NotifySeasonMission(conn, wydm::SeasonMissionType::DungeonClear);
+}
+
+void WydM_NotifySeasonPvpKill(int killerConn)
+{
+	WydM_NotifySeasonMission(killerConn, wydm::SeasonMissionType::PvpKill);
+}
+
+void WydM_NotifySeasonEnhanceAttempt(int conn)
+{
+	WydM_NotifySeasonMission(conn, wydm::SeasonMissionType::EnhanceAttempt);
 }
 
 void Exec_MSG_SeasonProgress(int conn, char* pMsg)
@@ -11921,7 +11991,8 @@ void Exec_MSG_SeasonProgress(int conn, char* pMsg)
 	if (m->Size < static_cast<short>(sizeof(MSG_SeasonProgress)))
 		return;
 
-	wydm::SeasonAccountState& state = wydm::PlayerSessionRegistry::Default().SeasonStateFor(conn, kActiveSeasonId);
+	const wydm::SeasonConfig& cfg = wydm::ActiveSeasonConfig();
+	wydm::SeasonAccountState& state = wydm::PlayerSessionRegistry::Default().SeasonStateFor(conn, cfg.seasonId);
 	m->SeasonId = state.seasonId;
 	m->Points = (state.points > 0xFFFFFFFFLL) ? 0xFFFFFFFFu : static_cast<unsigned int>(state.points);
 	m->Tier = state.tier;
@@ -11940,28 +12011,54 @@ void Exec_MSG_SeasonClaim(int conn, char* pMsg)
 	if (m->Size < static_cast<short>(sizeof(MSG_SeasonClaim)))
 		return;
 
+	const wydm::SeasonConfig& cfg = wydm::ActiveSeasonConfig();
+	wydm::SeasonPassEngine engine(cfg);
 	auto& reg = wydm::PlayerSessionRegistry::Default();
-	wydm::SeasonAccountState& state = reg.SeasonStateFor(conn, kActiveSeasonId);
+	wydm::SeasonAccountState& state = reg.SeasonStateFor(conn, cfg.seasonId);
 	const int64_t accountId = reg.AccountIdFor(conn);
 	wydm::SidecarClient* sidecar = (accountId > 0) ? &wydm::SidecarClient::DefaultClient() : nullptr;
 
-	wydm::ClaimResult res = g_SeasonPassEngine.ClaimAndSyncMilestone(
+	auto canGrantItem = [conn](short itemIndex, int32_t itemCount) -> bool {
+		if (itemIndex <= 0 || itemIndex >= MAX_ITEMLIST || itemCount <= 0)
+			return false;
+		return HasFreeCarrySlot(conn);
+	};
+
+	auto grantItem = [conn](short itemIndex, int32_t itemCount) -> bool {
+		if (itemIndex <= 0 || itemIndex >= MAX_ITEMLIST || itemCount <= 0)
+			return false;
+		STRUCT_ITEM rewardItem{};
+		rewardItem.sIndex = itemIndex;
+		if (itemCount > 1)
+			BASE_SetItemAmount(&rewardItem, itemCount);
+		return PutItem(conn, &rewardItem) != FALSE;
+	};
+
+	auto grantGold = [conn](int64_t goldAmount) {
+		if (goldAmount <= 0)
+			return;
+		int64_t nextCoin = static_cast<int64_t>(pMob[conn].MOB.Coin) + goldAmount;
+		if (nextCoin > MAX_COIN)
+			nextCoin = MAX_COIN;
+		if (nextCoin < 0)
+			nextCoin = 0;
+		pMob[conn].MOB.Coin = static_cast<int>(nextCoin);
+		SendEtc(conn);
+	};
+
+	wydm::ClaimResult res = engine.ClaimAndSyncReward(
 		state,
 		m->SeasonId,
 		m->Tier,
 		m->PremiumTrack != 0,
+		cfg,
 		accountId,
-		sidecar);
+		sidecar,
+		canGrantItem,
+		grantItem,
+		grantGold);
 
 	m->ResultCode = static_cast<unsigned char>(res.error);
-	if (res.ok && res.goldReward > 0)
-	{
-		int64_t nextCoin = static_cast<int64_t>(pMob[conn].MOB.Coin) + res.goldReward;
-		if (nextCoin > MAX_COIN)
-			nextCoin = MAX_COIN;
-		pMob[conn].MOB.Coin = static_cast<int>(nextCoin);
-		SendEtc(conn);
-	}
 	pUser[conn].cSock.AddMessage(reinterpret_cast<char*>(m), sizeof(MSG_SeasonClaim));
 }
 

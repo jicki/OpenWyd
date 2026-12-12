@@ -367,6 +367,8 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 		if (target < MAX_USER && a_iConn < MAX_USER)
 		{
 			WydM_NotifyRoyalArenaKill(a_iConn, target);
+			if (target != a_iConn)
+				WydM_NotifySeasonPvpKill(a_iConn);
 			if (pMob[target].TargetX >= AREA_RVR_MINX && pMob[target].TargetX <= AREA_RVR_MAXX &&
 				pMob[target].TargetY >= AREA_RVR_MINY && pMob[target].TargetY <= AREA_RVR_MAXY && g_pRvrWar.Status == 1)
 			{
@@ -1605,6 +1607,7 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 								PutItem(a_iConn, KefraItem);
 								//drop guild que matou o kefra apenas 10 membros
 								KefraDrop(a_iConn);
+								WydM_NotifySeasonBossKill(a_iConn);
 								sprintf(temp, "etc,kefra killed");
 								Log(temp, pMob[a_iConn].MOB.MobName, 0);
 							}
@@ -1728,18 +1731,20 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 												partyleader = a_iConn;
 
 											SendClientSignalParm(partyleader, ESCENE_FIELD, _MSG_StartTime, WaterClear1[1][Sala] * 2);
+											WydM_NotifySeasonDungeonClear(partyleader);
 
 											for (int i = 0; i < MAX_PARTY; i++)
 											{
 												int partymember = pMob[partyleader].PartyList[i];
 
-												if (partymember >= MAX_USER)
+												if (partymember <= 0 || partymember >= MAX_USER)
 													continue;
 
 												if (pUser[partymember].Mode != USER_PLAY)
 													continue;
 
 												SendClientSignalParm(partymember, ESCENE_FIELD, _MSG_StartTime, WaterClear1[1][Sala] * 2);
+												WydM_NotifySeasonDungeonClear(partymember);
 
 											}
 								/*			pMob[partyleader].MOB.SalaClear = TRUE;
@@ -1814,18 +1819,20 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 												partyleader = a_iConn;
 
 											SendClientSignalParm(partyleader, ESCENE_FIELD, _MSG_StartTime, WaterClear1[0][Sala] * 2);
+											WydM_NotifySeasonDungeonClear(partyleader);
 
 											for (int i = 0; i < MAX_PARTY; i++)
 											{
 												int partymember = pMob[partyleader].PartyList[i];
 
-												if (partymember >= MAX_USER)
+												if (partymember <= 0 || partymember >= MAX_USER)
 													continue;
 
 												if (pUser[partymember].Mode != USER_PLAY)
 													continue;
 
 												SendClientSignalParm(partymember, ESCENE_FIELD, _MSG_StartTime, WaterClear1[0][Sala] * 2);
+												WydM_NotifySeasonDungeonClear(partymember);
 											}
 											//pMob[partyleader].MOB.SalaClear = TRUE;
 											//pMob[partyleader].MOB.macroOn = FALSE;
@@ -1899,18 +1906,20 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 												partyleader = a_iConn;
 
 											SendClientSignalParm(partyleader, ESCENE_FIELD, _MSG_StartTime, WaterClear1[2][Sala] * 2);
+											WydM_NotifySeasonDungeonClear(partyleader);
 
 											for (int i = 0; i < MAX_PARTY; i++)
 											{
 												int partymember = pMob[partyleader].PartyList[i];
 
-												if (partymember >= MAX_USER)
+												if (partymember <= 0 || partymember >= MAX_USER)
 													continue;
 
 												if (pUser[partymember].Mode != USER_PLAY)
 													continue;
 
 												SendClientSignalParm(partymember, ESCENE_FIELD, _MSG_StartTime, WaterClear1[2][Sala] * 2);
+												WydM_NotifySeasonDungeonClear(partymember);
 											}
 										/*	pMob[partyleader].MOB.SalaClear = TRUE;
 											pMob[partyleader].MOB.macroOn = FALSE;*/
@@ -1941,6 +1950,7 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 									else if (GenerateID == bSombraNegra.Boss.ID)
 									{
 										sombraNegraKilled(a_iConn);
+										WydM_NotifySeasonBossKill(a_iConn);
 									}
 									//Guardiao
 									else if (GenerateID == bSombraNegra.Guardian.ID)
@@ -1960,6 +1970,7 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 										if (GenerateID == bossCamp[i].Boss.ID)
 										{
 											BossCampKilled(a_iConn, i);
+											WydM_NotifySeasonBossKill(a_iConn);
 										}
 										//Guardiao
 										else if (GenerateID == bossCamp[i].Guardian.ID)
@@ -2866,6 +2877,7 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 
 									if (!strcmp(pMob[target].MOB.MobName, "Solitario"))
 									{
+										WydM_NotifySeasonBossKill(a_iConn);
 										//srand(time(NULL));
 										int rand_ = rand() % 100;
 										STRUCT_ITEM Item;

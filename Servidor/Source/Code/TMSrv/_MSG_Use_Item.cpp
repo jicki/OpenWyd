@@ -8657,6 +8657,7 @@ void Exec_MSG_EquipEnhanceV2(int conn, char* pMsg)
 		SendEtc(conn);
 		m->NewLevel = static_cast<unsigned char>(out.newLevel);
 		m->NewPityCount = out.newPityCount;
+		WydM_NotifySeasonEnhanceAttempt(conn);
 	}
 	pUser[conn].cSock.AddMessage(reinterpret_cast<char*>(m), sizeof(MSG_EquipEnhanceV2));
 }

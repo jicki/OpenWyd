@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "seasonId": 1,
+  "name": "Season 1: Dawn of Kersef",
+  "pointsPerTier": 100,
+  "maxTier": 60,
+  "weeklyPointsCap": 2500,
+  "missions": [
+    { "type": "mob_kill",        "pointsPerEvent": 10, "dailyCap": 200 },
+    { "type": "boss_kill",       "pointsPerEvent": 50, "dailyCap": 250 },
+    { "type": "dungeon_clear",   "pointsPerEvent": 80, "dailyCap": 240 },
+    { "type": "pvp_kill",        "pointsPerEvent": 25, "dailyCap": 150 },
+    { "type": "enhance_attempt", "pointsPerEvent": 15, "dailyCap": 90 }
+  ],
+  "rewards": [
+    {
+      "tier": 1,
+      "free":    { "gold": 50000,   "itemIndex": 412,  "itemCount": 2 },
+      "premium": { "gold": 100000,  "itemIndex": 413,  "itemCount": 1 }
+    },
+    {
+      "tier": 5,
+      "free":    { "gold": 250000,  "itemIndex": 412,  "itemCount": 5 },
+      "premium": { "gold": 500000,  "itemIndex": 413,  "itemCount": 3 }
+    },
+    {
+      "tier": 10,
+      "free":    { "gold": 500000,  "itemIndex": 413,  "itemCount": 2 },
+      "premium": { "gold": 1000000, "itemIndex": 3140, "itemCount": 1 }
+    },
+    {
+      "tier": 15,
+      "free":    { "gold": 750000,  "itemIndex": 412,  "itemCount": 10 },
+      "premium": { "gold": 1500000, "itemIndex": 413,  "itemCount": 5 }
+    },
+    {
+      "tier": 20,
+      "free":    { "gold": 1000000, "itemIndex": 413,  "itemCount": 3 },
+      "premium": { "gold": 2000000, "itemIndex": 3140, "itemCount": 2 }
+    },
+    {
+      "tier": 25,
+      "free":    { "gold": 1250000, "itemIndex": 412,  "itemCount": 15 },
+      "premium": { "gold": 2500000, "itemIndex": 413,  "itemCount": 8 }
+    },
+    {
+      "tier": 30,
+      "free":    { "gold": 1500000, "itemIndex": 413,  "itemCount": 5 },
+      "premium": { "gold": 3000000, "itemIndex": 3140, "itemCount": 3 }
+    },
+    {
+      "tier": 40,
+      "free":    { "gold": 2000000, "itemIndex": 413,  "itemCount": 8 },
+      "premium": { "gold": 4000000, "itemIndex": 3140, "itemCount": 4 }
+    },
+    {
+      "tier": 50,
+      "free":    { "gold": 2500000, "itemIndex": 413,  "itemCount": 10 },
+      "premium": { "gold": 5000000, "itemIndex": 3140, "itemCount": 5 }
+    },
+    {
+      "tier": 60,
+      "free":    { "gold": 3000000, "itemIndex": 3140, "itemCount": 2 },
+      "premium": { "gold": 6000000, "itemIndex": 3140, "itemCount": 8 }
+    }
+  ]
+}

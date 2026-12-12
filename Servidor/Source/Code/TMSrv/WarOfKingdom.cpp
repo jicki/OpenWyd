@@ -150,6 +150,7 @@ void WarOfKingdom()
 					{
 						pMob[i].Extra.Fame += 100;
 						pMob[i].GetCurrentScore(i);
+						WydM_NotifySeasonPvpKill(i);
 					}
 				}
 			}

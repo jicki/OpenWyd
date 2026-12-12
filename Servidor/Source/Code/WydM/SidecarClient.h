@@ -68,6 +68,22 @@ struct SeasonProgressSyncPayload {
     bool premiumUnlocked = false;
 };
 
+struct ActiveSeasonPayload {
+    uint32_t seasonId = 0;
+    std::string name;
+    bool active = false;
+    bool isDefault = false;
+    int64_t pointsPerTier = 0;
+    uint16_t maxTier = 0;
+};
+
+struct ActiveSeasonResult {
+    bool ok = false;
+    int statusCode = 0;
+    std::string error;
+    ActiveSeasonPayload season{};
+};
+
 struct KefraStatePayload {
     bool isDead = false;
     int64_t killedAtEpoch = 0;
@@ -157,6 +173,7 @@ public:
     SidecarResult SyncSkillPreset(int64_t characterId, const SkillPresetSyncPayload& payload);
     SidecarResult RecordEnhanceTransfer(const EnhanceTransferSyncPayload& payload);
     SidecarResult SyncSeasonProgress(const SeasonProgressSyncPayload& payload);
+    ActiveSeasonResult GetActiveSeason();
     KefraStateResult GetKefraState();
     SidecarResult PutKefraState(const KefraStatePayload& payload);
     SidecarResult RecordRoyalArenaResult(const RoyalArenaResultPayload& payload);
@@ -182,6 +199,7 @@ public:
     static std::string UrlEncode(const std::string& input);
     static std::string DecodeChunkedBody(const std::string& body);
     static bool ParseHydratedSessionJson(const std::string& json, HydratedSessionData& out);
+    static bool ParseActiveSeasonJson(const std::string& json, ActiveSeasonPayload& out);
     static bool ParseKefraStateJson(const std::string& json, KefraStatePayload& out);
     static SidecarClient& DefaultClient();
 

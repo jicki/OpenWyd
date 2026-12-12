@@ -765,6 +765,77 @@ SidecarResult SidecarClient::SyncSeasonProgress(const SeasonProgressSyncPayload&
     return result;
 }
 
+bool SidecarClient::ParseActiveSeasonJson(const std::string& json, ActiveSeasonPayload& out) {
+    JsonValue root;
+    JsonParser parser(json);
+    if (!parser.Parse(root) || root.type != JsonValue::Type::Object) {
+        return false;
+    }
+
+    ActiveSeasonPayload parsed{};
+    const JsonValue* sidVal = root.Find("season_id");
+    int64_t sid = 0;
+    if (sidVal == nullptr || !sidVal->AsInt64(sid) || sid <= 0 ||
+        sid > static_cast<int64_t>(std::numeric_limits<uint32_t>::max())) {
+        return false;
+    }
+    parsed.seasonId = static_cast<uint32_t>(sid);
+
+    if (const JsonValue* nameVal = root.Find("name")) {
+        (void)nameVal->AsString(parsed.name);
+    }
+    if (const JsonValue* activeVal = root.Find("active")) {
+        if (!activeVal->AsBool(parsed.active)) {
+            return false;
+        }
+    } else {
+        parsed.active = true;
+    }
+    if (const JsonValue* defaultVal = root.Find("default")) {
+        (void)defaultVal->AsBool(parsed.isDefault);
+    }
+
+    if (const JsonValue* cfgVal = root.Find("config_json");
+        cfgVal != nullptr && cfgVal->type == JsonValue::Type::Object) {
+        if (const JsonValue* pptVal = cfgVal->Find("points_per_tier")) {
+            int64_t ppt = 0;
+            if (pptVal->AsInt64(ppt) && ppt > 0) {
+                parsed.pointsPerTier = ppt;
+            }
+        }
+        if (const JsonValue* mtVal = cfgVal->Find("max_tier")) {
+            int64_t mt = 0;
+            if (mtVal->AsInt64(mt) && mt >= 1 && mt <= 60) {
+                parsed.maxTier = static_cast<uint16_t>(mt);
+            }
+        }
+    }
+
+    out = std::move(parsed);
+    return true;
+}
+
+ActiveSeasonResult SidecarClient::GetActiveSeason() {
+    ActiveSeasonResult result{};
+    if (transport_ == nullptr) {
+        result.error = "invalid transport";
+        return result;
+    }
+
+    SidecarHttpResponse resp = transport_->Send(SidecarHttpRequest{"GET", "/v1/seasons/active", ""});
+    result.statusCode = resp.statusCode;
+    if (resp.statusCode < 200 || resp.statusCode >= 300) {
+        result.error = resp.error.empty() ? "get active season http error" : resp.error;
+        return result;
+    }
+    if (!ParseActiveSeasonJson(resp.body, result.season)) {
+        result.error = "failed to parse active season json";
+        return result;
+    }
+    result.ok = true;
+    return result;
+}
+
 bool SidecarClient::ParseKefraStateJson(const std::string& json, KefraStatePayload& out) {
     JsonValue root;
     JsonParser parser(json);
