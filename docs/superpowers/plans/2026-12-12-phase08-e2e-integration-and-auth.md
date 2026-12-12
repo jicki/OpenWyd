@@ -57,13 +57,13 @@
   - C++ `wydm::PlayerSessionRegistry::BeginPendingBind(int conn, std::string accountName, int slot) -> uint64_t generation`
   - C++ `wydm::PlayerSessionRegistry::ApplyHydratedSession(int conn, uint64_t generation, const HydratedSessionData& data) -> bool`（世代号不匹配直接丢弃返回 `false`）。
 
-- [ ] **Step 1: 在 `sidecar_http_test.go` 与 `Servidor/Tests/test_session_hydration.cpp` 编写失败测试**
+- [x] **Step 1: 在 `sidecar_http_test.go` 与 `Servidor/Tests/test_session_hydration.cpp` 编写失败测试**
 
 覆盖：
 1. Go：`GET /v1/sessions/resolve` 返回真实 `account_id`、`character_id`、已存技能预设、最新 `pity_counter` 与赛季进度；非法 slot 返回 `400`，不存在返回 `404`。
 2. C++：正常世代号回载成功绑定 `AccountIdFor(conn)` / `CharacterIdFor(conn)` 并恢复预设与赛季位图；`ClearConn(conn)` 后延迟到达的旧世代回载被拒绝返回 `false` 且不污染新玩家。
 
-- [ ] **Step 2: 运行 Go 与 C++ 测试确认失败**
+- [x] **Step 2: 运行 Go 与 C++ 测试确认失败**
 
 Run:
 ```bash
@@ -72,9 +72,9 @@ cmake --build build/linux-asan --target openwyd_gameplay_tests && ctest --test-d
 ```
 Expected: FAIL（路由与回载 API 尚未实现）。
 
-- [ ] **Step 3: 实现 `GET /v1/sessions/resolve`、C++ 世代号回载队列并在 `DataServerPackageHandler.cpp:888` 与 `ProcessSecMinTimer.cpp` 接入**
+- [x] **Step 3: 实现 `GET /v1/sessions/resolve`、C++ 世代号回载队列并在 `DataServerPackageHandler.cpp:888` 与 `ProcessSecMinTimer.cpp` 接入**
 
-- [ ] **Step 4: 运行 Go `-race` 与 C++ ASan+UBSan 全量测试确认通过**
+- [x] **Step 4: 运行 Go `-race` 与 C++ ASan+UBSan 全量测试确认通过**
 
 Run:
 ```bash
@@ -83,7 +83,7 @@ cmake --build build/linux-asan --parallel && ctest --test-dir build/linux-asan -
 ```
 Expected: 100% PASS。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add server-go/ Servidor/Source/Code/WydM/ Servidor/Source/Code/TMSrv/DataServerPackageHandler.cpp Servidor/Source/Code/TMSrv/ProcessSecMinTimer.cpp Servidor/Tests/test_session_hydration.cpp
@@ -105,11 +105,11 @@ git commit -m "feat(server): hydrate real PostgreSQL session IDs and WYD M state
   - `POST /v1/auth/change-password`（验证旧密码后原子更新 Argon2id 哈希）
   - 启动安全检查：`OPENWYD_ENV=production` 时若 `OPENWYD_PUBLIC_DEMO=1` 或 `OPENWYD_PG_DSN` 含默认弱口令 `openwyd_dev`，进程拒绝启动并返回非零退出码。
 
-- [ ] **Step 1: 编写失败测试 `server-go/internal/dbsrv/auth_http_test.go`**
+- [x] **Step 1: 编写失败测试 `server-go/internal/dbsrv/auth_http_test.go`**
 
 断言注册成功（201）、重复账号拒绝（409）、非法用户名/弱密码拒绝（400）、修改密码后旧密码失效新密码可登、触发限流返回 `429`、生产模式弱配置校验必败。
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run:
 ```bash
@@ -117,9 +117,9 @@ cd server-go && go test -race ./internal/dbsrv/... -run TestAuthHTTP -v
 ```
 Expected: FAIL。
 
-- [ ] **Step 3: 实现 `auth_http.go`、store 创建/改密方法及 `dbsrv-go` 生产启动安全守卫**
+- [x] **Step 3: 实现 `auth_http.go`、store 创建/改密方法及 `dbsrv-go` 生产启动安全守卫**
 
-- [ ] **Step 4: 运行 Go 全量测试确认通过**
+- [x] **Step 4: 运行 Go 全量测试确认通过**
 
 Run:
 ```bash
@@ -127,7 +127,7 @@ cd server-go && go test -race -count=1 ./...
 ```
 Expected: PASS。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add server-go/
@@ -147,7 +147,7 @@ git commit -m "feat(auth): add Argon2id registration, password change API, and p
 - Produces:
   - `compose.prod.yaml`：用 `gateway-go` 替换 `wsproxy`，启用 Nginx `443` TLS/WSS 与 `/api/auth/` 反向代理，配置日志轮转与容器内存/CPU 限额，强制 `OPENWYD_PUBLIC_DEMO=0`、`OPENWYD_ENV=production`。
 
-- [ ] **Step 1: 编写失败测试 `tools/deploy/test_compose_prod.py`**
+- [x] **Step 1: 编写失败测试 `tools/deploy/test_compose_prod.py`**
 
 通过 `docker compose -f compose.yaml -f compose.postgres.yaml -f compose.prod.yaml config` 验证解析后的配置：
 1. `gateway` 服务存在且 `OPENWYD_GATEWAY_ALLOW_CLIENT_TARGET=false`；
@@ -155,7 +155,7 @@ git commit -m "feat(auth): add Argon2id registration, password change API, and p
 3. `postgres`、`dbsrv`、`tmsrv` 不对外映射宿主端口，仅 `web` 暴露 `80`/`443`；
 4. `docker/gateway-go.Dockerfile` 以非 root UID `10001` 运行。
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run:
 ```bash
@@ -163,9 +163,9 @@ python3 -m unittest discover -s tools/deploy -p 'test_compose_prod.py' -v
 ```
 Expected: FAIL。
 
-- [ ] **Step 3: 实现 `docker/gateway-go.Dockerfile`、`docker/nginx.prod.conf`、`compose.prod.yaml`、`.env.example` 与 `inspector.go` 路由分类**
+- [x] **Step 3: 实现 `docker/gateway-go.Dockerfile`、`docker/nginx.prod.conf`、`compose.prod.yaml`、`.env.example` 与 `inspector.go` 路由分类**
 
-- [ ] **Step 4: 运行配置测试、Go 测试与 Docker 镜像构建验证**
+- [x] **Step 4: 运行配置测试、Go 测试与 Docker 镜像构建验证**
 
 Run:
 ```bash
@@ -175,7 +175,7 @@ docker build -f docker/gateway-go.Dockerfile -t openwyd-gateway-go:local .
 ```
 Expected: 全部 PASS。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add docker/gateway-go.Dockerfile docker/nginx.prod.conf compose.prod.yaml .env.example server-go/internal/gateway/ tools/deploy/test_compose_prod.py
@@ -197,11 +197,11 @@ git commit -m "feat(deploy): wire gateway-go and Nginx HTTPS/WSS into production
   - WASM 导出函数：`_wyd_send_skill_preset_sync`、`_wyd_send_transcendence_cast`、`_wyd_send_equip_enhance_v2`、`_wyd_send_equip_transfer`、`_wyd_send_season_progress_req`、`_wyd_send_season_claim`、`_wyd_get_season_progress_json`
   - `webclient/mobile-ui/wasm_input_bridge.mjs` 切换预设时调用 `_wyd_send_skill_preset_sync(1, presetIdx, ...)` 发真包。
 
-- [ ] **Step 1: 编写失败的端到端 Playwright 冒烟脚本 `webclient/client-wasm/tools/e2e_phase08_protocol_smoke.mjs`**
+- [x] **Step 1: 编写失败的端到端 Playwright 冒烟脚本 `webclient/client-wasm/tools/e2e_phase08_protocol_smoke.mjs`**
 
 断言：真机登录进入角色后，客户端调用 `_wyd_send_season_progress_req()` 收到服务端 `0x4105` 回包，发送 `0x4101` 预设切换后 `dbsrv-go` `:7515` PostgreSQL 表中出现真实持久化记录，重启 `tmsrv` 后重登仍可读回，全程 `glErrorTotal == 0`。
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run:
 ```bash
@@ -210,9 +210,9 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/google-chrome \
 ```
 Expected: FAIL（WASM 导出与协议收发未实现）。
 
-- [ ] **Step 3: 实现 `WydMProtocol.{h,cpp}`、接入 `TMFieldScene::OnPacketEvent`、`wyd_client_entry.cpp` 与 `wasm_input_bridge.mjs`**
+- [x] **Step 3: 实现 `WydMProtocol.{h,cpp}`、接入 `TMFieldScene::OnPacketEvent`、`wyd_client_entry.cpp` 与 `wasm_input_bridge.mjs`**
 
-- [ ] **Step 4: 重新构建 Docker 全栈并运行端到端冒烟与全量单测**
+- [x] **Step 4: 重新构建 Docker 全栈并运行端到端冒烟与全量单测**
 
 Run:
 ```bash
@@ -223,9 +223,15 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/google-chrome \
 ```
 Expected: `ok: true`，PostgreSQL 实存验证通过，`glErrorTotal == 0`，`consoleErrors == []`。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add Projects/TMProject/ webclient/client-wasm/ webclient/mobile-ui/
 git commit -m "feat(client): wire 0x4101-0x4106 WYD M wire protocol stack and end-to-end DB persistence smoke"
 ```
+
+---
+
+## Completion Record (2026-12-12)
+- Branch: `feat/wydm-launch-08-12`, commits `dcbf283..49963bb`
+- All 4 tasks implemented, independently reviewed, and verified (C++ ASan+UBSan 32/32, Go `-race` 9/9 packages, Python `test_compose_prod.py` 9/9, Node `mobile-ui` 5/5, Docker `openwyd-gateway-go:local` + `nginx -t`, live Playwright E2E `e2e_phase08_protocol_smoke.mjs` `ok: true`, `glErrorTotal == 0`).
