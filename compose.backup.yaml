@@ -13,37 +13,13 @@ services:
         set -euo pipefail
         mkdir -p "$${OPENWYD_BACKUP_DIR}"
         chown -R postgres:postgres "$${OPENWYD_BACKUP_DIR}"
-        exec su-exec postgres /bin/bash -c '
-          set -euo pipefail
-          stop=0
-          sleep_pid=""
-          trap "stop=1; if [ -n \"$$sleep_pid\" ]; then kill \"$$sleep_pid\" 2>/dev/null || true; fi" TERM INT
-          while [ "$$stop" -eq 0 ]; do
-            backup_out="$$(/opt/openwyd/scripts/pg_backup_restore.sh backup \
-              --mode direct \
-              --out-dir "$${OPENWYD_BACKUP_DIR}" \
-              --retain "$${OPENWYD_BACKUP_RETAIN}" \
-              --db "$${OPENWYD_PG_DB}" \
-              --user "$${OPENWYD_PG_USER}")"
-            printf '%s\n' "$$backup_out"
-            if [ "$${OPENWYD_BACKUP_VERIFY:-1}" = "1" ]; then
-              latest="$$(printf '%s\n' "$$backup_out" | sed -n 's/.*ARCHIVE=\([^ ]*\).*/\1/p' | tail -n 1)"
-              if [ -n "$$latest" ]; then
-                /opt/openwyd/scripts/pg_backup_restore.sh verify \
-                  --mode direct \
-                  --archive "$$latest" \
-                  --user "$${OPENWYD_PG_USER}"
-              fi
-            fi
-            if [ "$$stop" -ne 0 ]; then
-              break
-            fi
-            sleep "$${OPENWYD_BACKUP_INTERVAL_SEC}" &
-            sleep_pid=$$!
-            wait "$$sleep_pid" || true
-            sleep_pid=""
-          done
-        '
+        exec su-exec postgres /opt/openwyd/scripts/pg_backup_restore.sh loop \
+          --mode direct \
+          --out-dir "$${OPENWYD_BACKUP_DIR}" \
+          --retain "$${OPENWYD_BACKUP_RETAIN}" \
+          --interval "$${OPENWYD_BACKUP_INTERVAL_SEC}" \
+          --db "$${OPENWYD_PG_DB}" \
+          --user "$${OPENWYD_PG_USER}"
     environment:
       TZ: America/Sao_Paulo
       PGHOST: postgres

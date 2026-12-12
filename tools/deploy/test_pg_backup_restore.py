@@ -210,6 +210,173 @@ class TestPgBackupRestore(unittest.TestCase):
             f"verify MUST fail when .sha256 sidecar is missing!\nSTDOUT:\n{res.stdout}\nSTDERR:\n{res.stderr}",
         )
 
+    def test_zero_byte_archive_with_valid_sha256_is_rejected_by_verify_and_restore(self) -> None:
+        empty_dump = self.tmp_dir / "empty.dump"
+        empty_dump.write_bytes(b"")
+        # Valid SHA-256 digest of an empty byte stream
+        empty_sha = Path(f"{empty_dump}.sha256")
+        empty_sha.write_text(
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  empty.dump\n",
+            encoding="utf-8",
+        )
+
+        verify_res = run_script(
+            [
+                "verify",
+                "--archive",
+                str(empty_dump),
+                "--container",
+                PG_CONTAINER,
+                "--user",
+                PG_USER,
+            ]
+        )
+        self.assertNotEqual(
+            verify_res.returncode,
+            0,
+            f"verify MUST reject 0-byte archive even with matching sha256!\nSTDOUT:\n{verify_res.stdout}\nSTDERR:\n{verify_res.stderr}",
+        )
+
+        restore_res = run_script(
+            [
+                "restore",
+                "--archive",
+                str(empty_dump),
+                "--confirm",
+                "--container",
+                PG_CONTAINER,
+                "--db",
+                f"openwyd_zero_test_{os.getpid()}",
+                "--user",
+                PG_USER,
+            ]
+        )
+        self.assertNotEqual(
+            restore_res.returncode,
+            0,
+            f"restore --confirm MUST reject 0-byte archive even with matching sha256!\nSTDOUT:\n{restore_res.stdout}\nSTDERR:\n{restore_res.stderr}",
+        )
+
+    def test_loop_once_runs_backup_and_verify_in_postgres_alpine_container(self) -> None:
+        before_dbs = set(list_verify_databases())
+        res = subprocess.run(
+            [
+                "docker",
+                "run",
+                "--rm",
+                "--network",
+                "openwyd_default",
+                "-v",
+                f"{BACKUP_SCRIPT}:/opt/openwyd/scripts/pg_backup_restore.sh:ro",
+                "-e",
+                "PGHOST=postgres",
+                "-e",
+                "PGPORT=5432",
+                "-e",
+                f"PGDATABASE={PG_DB}",
+                "-e",
+                f"PGUSER={PG_USER}",
+                "-e",
+                f"PGPASSWORD={os.environ.get('OPENWYD_PG_PASSWORD', 'openwyd_dev')}",
+                "--entrypoint",
+                "/bin/bash",
+                "postgres:16-alpine",
+                "-c",
+                (
+                    "set -euo pipefail; "
+                    "mkdir -p /tmp/loop_test && chown -R postgres:postgres /tmp/loop_test && "
+                    "exec su-exec postgres /opt/openwyd/scripts/pg_backup_restore.sh loop "
+                    "--mode direct --out-dir /tmp/loop_test --retain 2 --interval 60 --verify --once"
+                ),
+            ],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(
+            res.returncode,
+            0,
+            f"loop --once failed in postgres:16-alpine (rc={res.returncode}):\nSTDOUT:\n{res.stdout}\nSTDERR:\n{res.stderr}",
+        )
+        combined = f"{res.stdout}\n{res.stderr}"
+        self.assertIn("Backup completed:", combined)
+        self.assertIn("Verification succeeded", combined)
+        for table in REQUIRED_TABLES:
+            self.assertIn(table, combined)
+
+        after_dbs = set(list_verify_databases())
+        self.assertEqual(
+            after_dbs - before_dbs,
+            set(),
+            f"loop --once leaked verification DB(s): {after_dbs - before_dbs}",
+        )
+
+    def test_restore_uses_single_transaction(self) -> None:
+        script_text = BACKUP_SCRIPT.read_text(encoding="utf-8")
+        restore_idx = script_text.index("cmd_restore()")
+        next_fn_idx = script_text.index("\n}\n", restore_idx)
+        restore_body = script_text[restore_idx:next_fn_idx]
+        restore_calls = [
+            line.strip()
+            for line in restore_body.splitlines()
+            if line.strip().startswith("run_pg_restore ")
+        ]
+        self.assertGreaterEqual(len(restore_calls), 2, f"Expected initial + existing restore branches: {restore_calls}")
+        for call in restore_calls:
+            self.assertIn(
+                "--single-transaction",
+                call,
+                f"cmd_restore call must pass --single-transaction: {call}",
+            )
+
+    def test_loop_exits_promptly_on_sigterm(self) -> None:
+        env = os.environ.copy()
+        env.pop("PGHOST", None)
+        proc = subprocess.Popen(
+            [
+                str(BACKUP_SCRIPT),
+                "loop",
+                "--out-dir",
+                str(self.tmp_dir),
+                "--retain",
+                "2",
+                "--interval",
+                "300",
+                "--no-verify",
+                "--container",
+                PG_CONTAINER,
+                "--db",
+                PG_DB,
+                "--user",
+                PG_USER,
+            ],
+            cwd=REPO_ROOT,
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        try:
+            # Wait for the first backup to complete and the loop to enter sleep
+            assert proc.stdout is not None
+            first_line = proc.stdout.readline()
+            while first_line and "Backup completed:" not in first_line:
+                first_line = proc.stdout.readline()
+            self.assertIn("Backup completed:", first_line)
+
+            proc.terminate()
+            stdout_rest, stderr_rest = proc.communicate(timeout=5)
+            self.assertEqual(
+                proc.returncode,
+                0,
+                f"loop should exit cleanly on SIGTERM (rc={proc.returncode}):\nSTDOUT:\n{stdout_rest}\nSTDERR:\n{stderr_rest}",
+            )
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait(timeout=5)
+
     def test_restore_requires_confirm_and_restores_into_isolated_db(self) -> None:
         dump = self._create_backup()
         isolated_db = f"openwyd_restore_test_{os.getpid()}"
@@ -402,6 +569,24 @@ class TestComposeBackupOverlay(unittest.TestCase):
         limits = svc.get("deploy", {}).get("resources", {}).get("limits", {})
         self.assertTrue(limits.get("memory"))
         self.assertTrue(limits.get("cpus"))
+
+        # Validate the rendered pg-backup command script passes bash -n syntax check
+        cmd_list = svc.get("command") or []
+        self.assertTrue(cmd_list, "pg-backup must define a command")
+        rendered_script = cmd_list[0].replace("$$", "$")
+        syntax = subprocess.run(
+            ["bash", "-n"],
+            input=rendered_script,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(
+            syntax.returncode,
+            0,
+            f"Rendered pg-backup command failed bash -n:\nSCRIPT:\n{rendered_script}\nSTDERR:\n{syntax.stderr}",
+        )
+        self.assertIn("pg_backup_restore.sh loop", rendered_script)
 
     def test_compose_backup_parses_with_prod_overlay(self) -> None:
         env = os.environ.copy()

@@ -10,6 +10,9 @@ DEFAULT_CONTAINER="${OPENWYD_PG_CONTAINER:-openwyd-postgres-1}"
 DEFAULT_DB="${OPENWYD_PG_DB:-openwyd}"
 DEFAULT_USER="${OPENWYD_PG_USER:-openwyd}"
 DEFAULT_RETAIN="${OPENWYD_BACKUP_RETAIN:-14}"
+DEFAULT_INTERVAL="${OPENWYD_BACKUP_INTERVAL_SEC:-86400}"
+
+SCRIPT_SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
 
 REQUIRED_TABLES=(
   "accounts"
@@ -27,6 +30,8 @@ DB_USER="$DEFAULT_USER"
 
 TMP_FILES=()
 CLEANUP_VERIFY_DB=""
+LOOP_STOP=0
+LOOP_SLEEP_PID=""
 
 log_info() {
   printf '[pg_backup_restore] %s\n' "$*"
@@ -47,6 +52,7 @@ Usage:
   pg_backup_restore.sh backup  --out-dir <dir> [--retain <N>] [--container <name>] [--db <name>] [--user <user>] [--mode auto|container|direct]
   pg_backup_restore.sh verify  --archive <file> [--container <name>] [--user <user>] [--mode auto|container|direct]
   pg_backup_restore.sh restore --archive <file> --confirm [--container <name>] [--db <name>] [--user <user>] [--mode auto|container|direct]
+  pg_backup_restore.sh loop    --out-dir <dir> [--interval <sec>] [--retain <N>] [--verify|--no-verify] [--once] [--container <name>] [--db <name>] [--user <user>] [--mode auto|container|direct]
 EOF
 }
 
@@ -416,14 +422,138 @@ cmd_restore() {
   if [[ "$db_exists" != "1" ]]; then
     log_info "Target database '${DB_NAME}' does not exist; creating it"
     run_psql "postgres" -c "CREATE DATABASE \"${DB_NAME}\";" >/dev/null
-    log_info "Restoring '${archive}' into '${DB_NAME}' (mode=${MODE})"
-    run_pg_restore "$DB_NAME" "$archive"
+    log_info "Restoring '${archive}' into '${DB_NAME}' atomically (mode=${MODE})"
+    run_pg_restore "$DB_NAME" "$archive" --single-transaction
   else
-    log_info "Restoring '${archive}' cleanly into existing database '${DB_NAME}' (mode=${MODE})"
-    run_pg_restore "$DB_NAME" "$archive" --clean --if-exists
+    log_info "Restoring '${archive}' cleanly and atomically into existing database '${DB_NAME}' (mode=${MODE})"
+    run_pg_restore "$DB_NAME" "$archive" --clean --if-exists --single-transaction
   fi
 
   log_info "Restore completed cleanly into database '${DB_NAME}'"
+}
+
+parse_bool_flag() {
+  local raw="${1,,}"
+  case "$raw" in
+    1|true|yes|on) printf '1' ;;
+    0|false|no|off) printf '0' ;;
+    *) die "Invalid boolean value '${1}' (expected 1/0/true/false)" ;;
+  esac
+}
+
+cmd_loop() {
+  local out_dir=""
+  local retain="$DEFAULT_RETAIN"
+  local interval="$DEFAULT_INTERVAL"
+  local verify_enabled
+  verify_enabled="$(parse_bool_flag "${OPENWYD_BACKUP_VERIFY:-1}")"
+  local once=0
+
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --out-dir)
+        [[ $# -ge 2 ]] || die "--out-dir requires a value"
+        out_dir="$2"
+        shift 2
+        ;;
+      --retain)
+        [[ $# -ge 2 ]] || die "--retain requires a value"
+        retain="$2"
+        shift 2
+        ;;
+      --interval)
+        [[ $# -ge 2 ]] || die "--interval requires a value"
+        interval="$2"
+        shift 2
+        ;;
+      --verify)
+        verify_enabled=1
+        shift
+        ;;
+      --no-verify)
+        verify_enabled=0
+        shift
+        ;;
+      --once)
+        once=1
+        shift
+        ;;
+      --container)
+        [[ $# -ge 2 ]] || die "--container requires a value"
+        CONTAINER="$2"
+        shift 2
+        ;;
+      --db)
+        [[ $# -ge 2 ]] || die "--db requires a value"
+        DB_NAME="$2"
+        shift 2
+        ;;
+      --user)
+        [[ $# -ge 2 ]] || die "--user requires a value"
+        DB_USER="$2"
+        shift 2
+        ;;
+      --mode)
+        [[ $# -ge 2 ]] || die "--mode requires a value"
+        MODE="$2"
+        shift 2
+        ;;
+      -h|--help)
+        usage
+        exit 0
+        ;;
+      *)
+        die "Unknown loop option: $1"
+        ;;
+    esac
+  done
+
+  [[ -n "$out_dir" ]] || die "loop requires --out-dir <dir>"
+  validate_positive_int "--retain" "$retain"
+  validate_positive_int "--interval" "$interval"
+  validate_ident "database" "$DB_NAME"
+  validate_ident "user" "$DB_USER"
+  resolve_mode
+
+  LOOP_STOP=0
+  LOOP_SLEEP_PID=""
+  trap 'LOOP_STOP=1; if [[ -n "$LOOP_SLEEP_PID" ]]; then kill -9 "$LOOP_SLEEP_PID" 2>/dev/null || true; fi' TERM INT
+
+  while [[ "$LOOP_STOP" -eq 0 ]]; do
+    local backup_out archive_path
+    backup_out="$("$SCRIPT_SELF" backup \
+      --mode "$MODE" \
+      --out-dir "$out_dir" \
+      --retain "$retain" \
+      --container "$CONTAINER" \
+      --db "$DB_NAME" \
+      --user "$DB_USER")"
+    printf '%s\n' "$backup_out"
+
+    if [[ "$verify_enabled" -eq 1 ]]; then
+      archive_path="$(printf '%s\n' "$backup_out" | sed -n 's/.*Backup completed: ARCHIVE=\(.*\) SHA256=.*/\1/p' | tail -n 1)"
+      if [[ -z "$archive_path" || ! -f "$archive_path" ]]; then
+        die "Verification enabled, but failed to extract valid ARCHIVE path from backup output"
+      fi
+      "$SCRIPT_SELF" verify \
+        --mode "$MODE" \
+        --archive "$archive_path" \
+        --container "$CONTAINER" \
+        --user "$DB_USER"
+    fi
+
+    if [[ "$once" -eq 1 || "$LOOP_STOP" -ne 0 ]]; then
+      break
+    fi
+
+    sleep "$interval" </dev/null >/dev/null 2>&1 &
+    LOOP_SLEEP_PID=$!
+    if [[ "$LOOP_STOP" -ne 0 ]]; then
+      kill -9 "$LOOP_SLEEP_PID" 2>/dev/null || true
+    fi
+    wait "$LOOP_SLEEP_PID" 2>/dev/null || true
+    LOOP_SLEEP_PID=""
+  done
 }
 
 main() {
@@ -438,6 +568,7 @@ main() {
     backup)  cmd_backup "$@" ;;
     verify)  cmd_verify "$@" ;;
     restore) cmd_restore "$@" ;;
+    loop)    cmd_loop "$@" ;;
     -h|--help) usage ;;
     *)
       log_err "Unknown subcommand: ${subcommand}"
