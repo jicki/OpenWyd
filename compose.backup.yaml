@@ -1,0 +1,79 @@
+# Optional PostgreSQL automated backup sidecar overlay for Docker Compose.
+# Usage (dev/default):
+#   docker compose -f compose.yaml -f compose.postgres.yaml -f compose.backup.yaml up -d
+# Usage (production):
+#   docker compose -f compose.yaml -f compose.postgres.yaml -f compose.prod.yaml -f compose.backup.yaml up -d
+
+services:
+  pg-backup:
+    image: postgres:16-alpine
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -euo pipefail
+        mkdir -p "$${OPENWYD_BACKUP_DIR}"
+        chown -R postgres:postgres "$${OPENWYD_BACKUP_DIR}"
+        exec su-exec postgres /bin/bash -c '
+          set -euo pipefail
+          stop=0
+          sleep_pid=""
+          trap "stop=1; if [ -n \"$$sleep_pid\" ]; then kill \"$$sleep_pid\" 2>/dev/null || true; fi" TERM INT
+          while [ "$$stop" -eq 0 ]; do
+            backup_out="$$(/opt/openwyd/scripts/pg_backup_restore.sh backup \
+              --mode direct \
+              --out-dir "$${OPENWYD_BACKUP_DIR}" \
+              --retain "$${OPENWYD_BACKUP_RETAIN}" \
+              --db "$${OPENWYD_PG_DB}" \
+              --user "$${OPENWYD_PG_USER}")"
+            printf '%s\n' "$$backup_out"
+            if [ "$${OPENWYD_BACKUP_VERIFY:-1}" = "1" ]; then
+              latest="$$(printf '%s\n' "$$backup_out" | sed -n 's/.*ARCHIVE=\([^ ]*\).*/\1/p' | tail -n 1)"
+              if [ -n "$$latest" ]; then
+                /opt/openwyd/scripts/pg_backup_restore.sh verify \
+                  --mode direct \
+                  --archive "$$latest" \
+                  --user "$${OPENWYD_PG_USER}"
+              fi
+            fi
+            if [ "$$stop" -ne 0 ]; then
+              break
+            fi
+            sleep "$${OPENWYD_BACKUP_INTERVAL_SEC}" &
+            sleep_pid=$$!
+            wait "$$sleep_pid" || true
+            sleep_pid=""
+          done
+        '
+    environment:
+      TZ: America/Sao_Paulo
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: "${OPENWYD_PG_DB:-openwyd}"
+      PGUSER: "${OPENWYD_PG_USER:-openwyd}"
+      PGPASSWORD: "${OPENWYD_PG_PASSWORD:-openwyd_dev}"
+      OPENWYD_PG_DB: "${OPENWYD_PG_DB:-openwyd}"
+      OPENWYD_PG_USER: "${OPENWYD_PG_USER:-openwyd}"
+      OPENWYD_BACKUP_DIR: "${OPENWYD_BACKUP_DIR:-/var/lib/postgresql/backups}"
+      OPENWYD_BACKUP_INTERVAL_SEC: "${OPENWYD_BACKUP_INTERVAL_SEC:-86400}"
+      OPENWYD_BACKUP_RETAIN: "${OPENWYD_BACKUP_RETAIN:-14}"
+      OPENWYD_BACKUP_VERIFY: "${OPENWYD_BACKUP_VERIFY:-1}"
+    volumes:
+      - ./deploy/scripts/pg_backup_restore.sh:/opt/openwyd/scripts/pg_backup_restore.sh:ro
+      - pg-backups:/var/lib/postgresql/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+    restart: always
+
+volumes:
+  pg-backups:
