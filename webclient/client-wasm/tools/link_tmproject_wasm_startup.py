@@ -1808,6 +1808,8 @@ def main() -> int:
         "_wyd_send_autohunt_config",
         "_wyd_get_autohunt_json",
         "_wyd_warrior_asset_status_json",
+        "_wyd_debug_createchar_submit",
+        "_wyd_warrior_trigger_skill_vfx",
     ]
     for index, arg in enumerate(link_cmd):
         if arg.startswith("-sEXPORTED_FUNCTIONS=["):

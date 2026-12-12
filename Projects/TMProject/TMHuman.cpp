@@ -655,6 +655,7 @@ TMHuman::TMHuman(TMScene* pParentScene)
     m_vecAirMove.y = 0.0f;
     m_bIsWarrior = false;
     m_bUsingTkPlaceholder = false;
+    m_dwWarriorVfxTriggers = 0;
 }
 
 TMHuman::~TMHuman()
@@ -1074,6 +1075,16 @@ int TMHuman::InitObject()
         memset(&m_stMountSanc, 0, sizeof(m_stMountSanc));
     }
 
+    if (m_bIsWarrior)
+    {
+        if (m_stLookInfo.LeftMesh == 0 || m_stLookInfo.LeftMesh == 863 ||
+            m_stLookInfo.LeftMesh == 2894 ||
+            m_stLookInfo.LeftMesh == MeshManager::kWarriorGreatswordMeshSlot)
+        {
+            m_stLookInfo.LeftMesh = MeshManager::kWarriorGreatswordMeshSlot;
+        }
+    }
+
     if (m_nClass == 26 || m_nClass == 33 || m_nClass == 40 || m_nClass == 63)
         m_pSkinMesh = new TMSkinMesh((LOOK_INFO*)&m_stLookInfo, &m_stSancInfo, m_nSkinMeshType, bExpand, &m_stColorInfo, 1, nCos, 1);
     else
@@ -1085,14 +1096,13 @@ int TMHuman::InitObject()
         if (m_bIsWarrior)
         {
             m_pSkinMesh->m_bWarriorMesh = 1;
-            if (m_stLookInfo.LeftMesh == 0 || m_stLookInfo.LeftMesh == 2894 ||
-                m_stLookInfo.LeftMesh == MeshManager::kWarriorGreatswordMeshSlot)
-            {
-                m_stLookInfo.LeftMesh = MeshManager::kWarriorGreatswordMeshSlot;
-                m_pSkinMesh->m_Look.Mesh6 = MeshManager::kWarriorGreatswordMeshSlot;
-            }
         }
         m_pSkinMesh->RestoreDeviceObjects();
+        if (m_bIsWarrior)
+        {
+            m_bUsingTkPlaceholder =
+                !(m_pSkinMesh->m_bWarriorMesh != 0 && m_pSkinMesh->m_nWarriorPartsLoaded >= 6);
+        }
 
         m_pSkinMesh->m_dwFPS = 40;
 
@@ -5898,6 +5908,7 @@ void TMHuman::Init()
     m_nDoubleCount = 0;
     m_bIsWarrior = false;
     m_bUsingTkPlaceholder = false;
+    m_dwWarriorVfxTriggers = 0;
 
     memset(&m_usAffect, 0, sizeof(m_usAffect));
     memset(&m_stAffect, 0, sizeof(m_stAffect));
@@ -5949,6 +5960,29 @@ void TMHuman::SetRace(short sIndex)
 
     if(sIndex == 25)
         m_fScale = (((float)m_stScore.Special[3] * 0.003f) + 1.0f) * m_fScale;
+}
+
+void TMHuman::TriggerWarriorTranscendenceVfx()
+{
+    if (!m_bIsWarrior)
+        return;
+
+    SetAnimation(ECHAR_MOTION::ECMOTION_ATTACK02, 0);
+    if (m_pSkinMesh && m_pSkinMesh->m_pSwingEffect[1])
+    {
+        const float bladeLen = m_fSowrdLength[1] > 0.2f ? m_fSowrdLength[1] : 1.64f;
+        TMEffectSWSwing* swing = m_pSkinMesh->m_pSwingEffect[1];
+        swing->m_dwSWTextureIndex = TextureManager::kWarriorSlashVfxTexSlot;
+        swing->m_dwR = 255;
+        swing->m_dwG = 76;
+        swing->m_dwB = 32;
+        swing->m_fWeaponLength = bladeLen - 0.1f;
+        swing->m_fEffectLength = bladeLen * 1.25f;
+        swing->m_cFireEffect = 1;
+        swing->m_dwStartTime = g_pTimerManager ? g_pTimerManager->GetServerTime() : 1u;
+        swing->m_bDraw = 1;
+    }
+    ++m_dwWarriorVfxTriggers;
 }
 
 void TMHuman::UpdateScore(int nGuildLevel)
@@ -12033,6 +12067,47 @@ void TMHuman::CheckWeapon(short sIndexL, short sIndexR)
         LOG_WRITELOG("Check Weapon : L = %d R = %d", itemL.sIndex, itemR.sIndex);
         return;
     }
+
+    if (m_bIsWarrior)
+    {
+        const int rawLeftMesh = g_pItemList[itemL.sIndex].nIndexMesh;
+        const int nMeshIdxL =
+            (m_stLookInfo.LeftMesh == MeshManager::kWarriorGreatswordMeshSlot ||
+             rawLeftMesh == 0 || rawLeftMesh == 863 || rawLeftMesh == 2894)
+                ? MeshManager::kWarriorGreatswordMeshSlot
+                : rawLeftMesh;
+        const int nMeshIdxR = g_pItemList[itemR.sIndex].nIndexMesh;
+        TMMesh* pMeshL = nMeshIdxL > 0 ? g_pMeshManager->GetCommonMesh(nMeshIdxL, 0, 3_min) : nullptr;
+        TMMesh* pMeshR = nMeshIdxR > 0 ? g_pMeshManager->GetCommonMesh(nMeshIdxR, 0, 3_min) : nullptr;
+        if (pMeshL)
+        {
+            m_fSowrdLength[0] = pMeshR ? pMeshR->m_fMaxZ : 0.0f;
+            m_fSowrdLength[1] = pMeshL->m_fMaxZ > 0.2f ? pMeshL->m_fMaxZ : 1.64f;
+            m_bSwordShadow[0] = pMeshR ? 1 : 0;
+            m_bSwordShadow[1] = 1;
+            if (m_pSkinMesh)
+            {
+                if (m_pSkinMesh->m_pSwingEffect[0])
+                {
+                    m_pSkinMesh->m_pSwingEffect[0]->m_fWeaponLength = pMeshR ? (m_fSowrdLength[0] - 0.1f) : 0.0f;
+                    m_pSkinMesh->m_pSwingEffect[0]->m_cMixEffect = 16 * g_pItemList[itemR.sIndex].nGrade + m_stSancInfo.Sanc6;
+                }
+                if (m_pSkinMesh->m_pSwingEffect[1])
+                {
+                    m_pSkinMesh->m_pSwingEffect[1]->m_fWeaponLength = m_fSowrdLength[1] - 0.1f;
+                    m_pSkinMesh->m_pSwingEffect[1]->m_fEffectLength = m_fSowrdLength[1];
+                    m_pSkinMesh->m_pSwingEffect[1]->m_dwSWTextureIndex = TextureManager::kWarriorSlashVfxTexSlot;
+                    m_pSkinMesh->m_pSwingEffect[1]->m_dwR = 255;
+                    m_pSkinMesh->m_pSwingEffect[1]->m_dwG = 76;
+                    m_pSkinMesh->m_pSwingEffect[1]->m_dwB = 32;
+                    m_pSkinMesh->m_pSwingEffect[1]->m_cMixEffect = 16 * g_pItemList[itemL.sIndex].nGrade + m_stSancInfo.Sanc7;
+                }
+                SetWeaponType(5);
+            }
+            return;
+        }
+    }
+
     if (g_pItemList[itemR.sIndex].nIndexMesh >= 0 && g_pItemList[itemL.sIndex].nIndexMesh >= 0)
     {
         TMMesh* pMesh1 = g_pMeshManager->GetCommonMesh(g_pItemList[itemR.sIndex].nIndexMesh, 0, 3_min);

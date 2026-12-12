@@ -405,7 +405,9 @@ HRESULT TMSkinMesh::RestoreDeviceObjects()
 		} // end else (!m_bWarriorMesh || i >= 6)
 
 
-		if (m_bWarriorMesh || (int)* look < 90 || !i || look[2 * i])
+		if (m_bWarriorMesh
+			? (i < 6 || look[2 * i] != 0)
+			: ((int)* look < 90 || !i || look[2 * i]))
 		{
 			CMesh* tmpMesh = new CMesh(this);
 
@@ -447,7 +449,9 @@ HRESULT TMSkinMesh::RestoreDeviceObjects()
 			else
 				tmpMesh->m_nTextureIndex = g_pTextureManager->GetModelTextureIndex(szTexture);
 
-			if (m_bWarriorMesh && i < 6 && tmpMesh->m_nTextureIndex >= TextureManager::kWarriorTexSlotFace)
+			if (m_bWarriorMesh && i < 6 &&
+				tmpMesh->m_nTextureIndex >= TextureManager::kWarriorTexSlotFace &&
+				tmpMesh->m_nTextureIndex <= TextureManager::kWarriorTexSlotBlade)
 			{
 				if (g_pTextureManager->GetModelTexture(tmpMesh->m_nTextureIndex, 10000) != nullptr)
 					++m_nWarriorTexturesBound;

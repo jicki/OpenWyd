@@ -99,6 +99,7 @@ public:
     int IsMerchant();
     void Init();
     void SetRace(short sIndex);
+    void TriggerWarriorTranscendenceVfx();
     void UpdateScore(int nGuildLevel);
     void SetAnimation(ECHAR_MOTION eMotion, int nLoop);
     void SetColorMaterial();
@@ -429,6 +430,7 @@ public:
     int m_bCritical;
     bool m_bIsWarrior;
     bool m_bUsingTkPlaceholder;
+    unsigned int m_dwWarriorVfxTriggers;
 };
 
 static float fMantuaList[4][20] =

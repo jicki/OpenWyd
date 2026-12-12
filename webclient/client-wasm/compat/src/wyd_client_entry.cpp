@@ -12,6 +12,7 @@
 #include "SControlContainer.h"
 #include "TextureManager.h"
 #include "TimerManager.h"
+#include "TMEffectSWSwing.h"
 #include "TMGlobal.h"
 #include "TMHuman.h"
 #include "TMScene.h"
@@ -686,8 +687,38 @@ extern "C" const char* wyd_get_autohunt_json() {
   return wydm::ProtocolClient::Instance().FormatAutoHuntJson(buffer, sizeof(buffer));
 }
 
+extern "C" int wyd_debug_createchar_submit(const char* name) {
+  if (!g_pObjectManager || !name || !name[0]) return 0;
+  TMScene* scene = g_pObjectManager->GetCurrentScene();
+  if (!scene || scene->GetSceneType() != ESCENE_TYPE::ESCENE_SELCHAR) return 0;
+  auto* sel = static_cast<TMSelectCharScene*>(scene);
+  if (!sel->m_pControlContainer) return 0;
+  auto* edit = static_cast<SEditableText*>(sel->m_pControlContainer->FindControl(4626u));
+  if (!edit) return 0;
+  edit->SetText(const_cast<char*>(name));
+  g_AccountLock = 1;
+  sel->m_dwLastClickCreateBtnTime = 0;
+  return sel->OnControlEvent(1545u, 0);
+}
+
+extern "C" int wyd_warrior_trigger_skill_vfx() {
+  if (!g_pObjectManager) return 0;
+  TMScene* scene = g_pObjectManager->GetCurrentScene();
+  if (!scene) return 0;
+  TMHuman* warrior = nullptr;
+  if (scene->m_pMyHuman && scene->m_pMyHuman->m_bIsWarrior) {
+    warrior = scene->m_pMyHuman;
+  } else if (scene->GetSceneType() == ESCENE_TYPE::ESCENE_SELCHAR) {
+    auto* sel = static_cast<TMSelectCharScene*>(scene);
+    warrior = sel->m_pSampleHuman[4];
+  }
+  if (!warrior || !warrior->m_bIsWarrior) return 0;
+  warrior->TriggerWarriorTranscendenceVfx();
+  return 1;
+}
+
 extern "C" const char* wyd_warrior_asset_status_json() {
-  static char buffer[512];
+  static char buffer[768];
   TMHuman* warrior = nullptr;
   int scene_type = 0;
 
@@ -711,11 +742,13 @@ extern "C" const char* wyd_warrior_asset_status_json() {
     }
   }
 
-  const bool using_tk_placeholder = warrior ? warrior->m_bUsingTkPlaceholder : true;
   const TMSkinMesh* skin = warrior ? warrior->m_pSkinMesh : nullptr;
   const int parts_loaded = skin ? skin->m_nWarriorPartsLoaded : 0;
   const int tex_bound = skin ? skin->m_nWarriorTexturesBound : 0;
   const bool mesh_loaded = skin != nullptr && skin->m_bWarriorMesh != 0 && parts_loaded >= 6;
+  const bool using_tk_placeholder =
+      !(warrior != nullptr && warrior->m_bIsWarrior && mesh_loaded) ||
+      warrior->m_bUsingTkPlaceholder;
   const bool tex_loaded =
       skin != nullptr &&
       skin->m_bWarriorMesh != 0 &&
@@ -738,6 +771,15 @@ extern "C" const char* wyd_warrior_asset_status_json() {
   const unsigned int ani_ticks = skin ? skin->m_dwWarriorFrameTicks : 0u;
   const int active_class = (warrior && warrior->m_bIsWarrior) ? 45 : (warrior ? warrior->m_nClass : -1);
   const float scale = warrior ? warrior->m_fScale : 0.0f;
+  const int right_hand_mesh = skin ? static_cast<int>(skin->m_Look.Mesh6) : -1;
+  const int left_hand_mesh = skin ? static_cast<int>(skin->m_Look.Mesh7) : -1;
+  const unsigned int vfx_triggers = warrior ? warrior->m_dwWarriorVfxTriggers : 0u;
+  const bool swing_active =
+      skin != nullptr &&
+      skin->m_pSwingEffect[1] != nullptr &&
+      skin->m_pSwingEffect[1]->m_dwStartTime != 0u &&
+      skin->m_pSwingEffect[1]->m_dwSWTextureIndex == static_cast<unsigned int>(TextureManager::kWarriorSlashVfxTexSlot);
+  const float sword_length = warrior ? warrior->m_fSowrdLength[1] : 0.0f;
 
   std::snprintf(
       buffer,
@@ -745,6 +787,8 @@ extern "C" const char* wyd_warrior_asset_status_json() {
       "{\"usingTkPlaceholder\":%s,\"warriorMeshLoaded\":%s,\"warriorTextureLoaded\":%s,"
       "\"warriorGreatswordLoaded\":%s,\"warriorSlashVfxLoaded\":%s,"
       "\"warriorPartMeshCount\":%d,\"warriorTextureBoundCount\":%d,"
+      "\"rightHandMesh\":%d,\"leftHandMesh\":%d,"
+      "\"warriorVfxTriggerCount\":%u,\"warriorSwingActive\":%s,\"warriorSwordLength\":%.2f,"
       "\"activeClass\":%d,\"animationIndex\":%d,\"animationFrame\":%u,"
       "\"animationTickCount\":%u,\"boneCount\":%u,\"scale\":%.2f,\"sceneType\":%d}",
       using_tk_placeholder ? "true" : "false",
@@ -754,6 +798,11 @@ extern "C" const char* wyd_warrior_asset_status_json() {
       slash_vfx_loaded ? "true" : "false",
       parts_loaded,
       tex_bound,
+      right_hand_mesh,
+      left_hand_mesh,
+      vfx_triggers,
+      swing_active ? "true" : "false",
+      sword_length,
       active_class,
       ani_index,
       ani_frame,

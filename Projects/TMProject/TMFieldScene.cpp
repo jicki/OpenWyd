@@ -6588,8 +6588,16 @@ int TMFieldScene::OnPacketEvent(unsigned int dwCode, char* buf)
 	case 0x3AE:
 		return OnPacketDelayQuit((MSG_STANDARDPARM*)pStd);
 		break;
-	case wydm::kOpSkillPresetSync:
 	case wydm::kOpTranscendenceCast:
+	{
+		const int handled = wydm::ProtocolClient::Instance().HandlePacket(pStd->Type, buf, pStd->Size) ? 1 : 0;
+		if (handled && m_pMyHuman && m_pMyHuman->m_bIsWarrior)
+		{
+			m_pMyHuman->TriggerWarriorTranscendenceVfx();
+		}
+		return handled;
+	}
+	case wydm::kOpSkillPresetSync:
 	case wydm::kOpEquipEnhanceV2:
 	case wydm::kOpEquipTransfer:
 	case wydm::kOpSeasonProgress:
