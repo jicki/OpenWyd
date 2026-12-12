@@ -1,13 +1,11 @@
-FFFFFF Alterar tamanho da janela de chat
-FFFFFF Sobe / desse o conte�do do bate-papo
-FFFFFF Checa conte�dos anteriores ditos no chat
-FFFFFF Abrir invent�rio. (bolsa 1,2,3 e 4)
-FFFFFF Abrir janela de ajuda
-FFFFFF Troca r�pida entre skills
-FFFFFF Andar automaticamente para frente ON/OFF
-FFFFFF Abrir menu de quest
-FFFFFF Usar chat
-FFFFFF Aspas (') = Emblema da Guild ON/OFF
-FFFFFF
-
-
+FFFFFF 调整聊天窗口大小 (+)
+FFFFFF 向上 / 向下滚动聊天记录
+FFFFFF 查看上一条 / 下一条发送的聊天
+FFFFFF 打开背包（切换第1~4页背包）
+FFFFFF 打开帮助窗口 (H)
+FFFFFF 快速切换技能快捷栏 (Z)
+FFFFFF 开启 / 关闭自动向前奔跑
+FFFFFF 打开任务日志窗口 (X)
+FFFFFF 打开聊天输入框 (Enter)
+FFFFFF 引号键 (') = 显示 / 隐藏公会徽章
+FFFFFF 

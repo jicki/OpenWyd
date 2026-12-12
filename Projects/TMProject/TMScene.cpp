@@ -3006,9 +3006,15 @@ int TMScene::LoadMsgText3(SListBox* pListBox, const char* szFileName, int nLv, i
 		if (szRet)
 			*szRet = 0;
 
-		if (szTemp[10] == 32)
+		if (szTemp[10] == 32 || szTemp[10] == '\t')
 		{
-			sprintf(szText, "%s", &szTemp[10]);
+			const char* titleStart = &szTemp[10];
+			if (szTemp[10] == '\t')
+			{
+				const char* nextTab = strchr(&szTemp[11], '\t');
+				titleStart = nextTab ? (nextTab + 1) : &szTemp[11];
+			}
+			sprintf(szText, "%s", titleStart);
 			
 			pListBox->AddItem(new SListBoxItem(
 				szText,

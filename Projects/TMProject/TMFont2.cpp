@@ -143,6 +143,45 @@ TMFont2::~TMFont2()
 	SAFE_RELEASE(m_pTexture);
 }
 
+namespace
+{
+int WydUtf8SafePrefixLen(const char* s, int maxBytes)
+{
+	if (!s || maxBytes <= 0)
+		return 0;
+	const auto* u = reinterpret_cast<const unsigned char*>(s);
+	const int total = static_cast<int>(strlen(s));
+	int pos = 0;
+	while (pos < total)
+	{
+		const unsigned char b0 = u[pos];
+		int cpLen = 1;
+		if (b0 <= 0x7Fu)
+		{
+			cpLen = 1;
+		}
+		else if (b0 >= 0xC2u && b0 <= 0xDFu && pos + 1 < total && (u[pos + 1] & 0xC0u) == 0x80u)
+		{
+			cpLen = 2;
+		}
+		else if (b0 >= 0xE0u && b0 <= 0xEFu && pos + 2 < total &&
+			(u[pos + 1] & 0xC0u) == 0x80u && (u[pos + 2] & 0xC0u) == 0x80u)
+		{
+			cpLen = 3;
+		}
+		else if (b0 >= 0xF0u && b0 <= 0xF4u && pos + 3 < total &&
+			(u[pos + 1] & 0xC0u) == 0x80u && (u[pos + 2] & 0xC0u) == 0x80u && (u[pos + 3] & 0xC0u) == 0x80u)
+		{
+			cpLen = 4;
+		}
+		if (pos + cpLen > maxBytes)
+			break;
+		pos += cpLen;
+	}
+	return pos;
+}
+}
+
 int TMFont2::SetText(const char* szString, unsigned int dwColor, int bCheckZero)
 {
 	m_nLineNumber = 0;
@@ -179,64 +218,50 @@ int TMFont2::SetText(const char* szString, unsigned int dwColor, int bCheckZero)
 
 	m_dwColor = dwColor;
 
-	sprintf(m_szString, "%s", szString);
-	m_szString[83] = 0;
-	m_szString[82] = 0;
+	const int safeTotalLen = WydUtf8SafePrefixLen(szString ? szString : "", 82);
+	memcpy(m_szString, szString ? szString : "", safeTotalLen);
+	m_szString[safeTotalLen] = 0;
 
 	char tempbuff[256]{};
 	char* temp = tempbuff;
 
 	strcpy(tempbuff, m_szString);
-	int nLen = strlen(m_szString);
+	int nLen = safeTotalLen;
 
-	if (nLen > 84)
+	memset(m_szStringArray, 0, sizeof(m_szStringArray));
+	if (nLen > 42)
 	{
-		if (IsClearString(temp, ')'))
-		{
-			strncpy(m_szStringArray[0], temp, 42);
-			temp += '*';
-		}
-		else
-		{
-			strncpy(m_szStringArray[0], temp, 41);
-			temp += ')';
-		}
-		if (IsClearString(temp, ')'))
-		{
-			strncpy(m_szStringArray[1], temp, 42);
-			temp += '*';
-			strncpy(m_szStringArray[2], temp, strlen(temp));
-		}
-		else
-		{
-			strncpy(m_szStringArray[1], temp, 41);
-			temp += ')';
-			strcpy(m_szStringArray[2], temp);
-		}
-		m_nLineNumber = 3;
-	}
-	else if (nLen > 42)
-	{
-		memset(m_szStringArray[0], 0, 44);
-		memset(m_szStringArray[1], 0, 44);
-		if (IsClearString(temp, ')'))
-		{
-			strncpy(m_szStringArray[0], temp, 42);
-			temp += '*';
-		}
-		else
-		{
-			strncpy(m_szStringArray[0], temp, 41);
-			temp += ')';
-		}
+		const int split0 = WydUtf8SafePrefixLen(temp, 42);
+		const int take0 = split0 > 0 ? split0 : 42;
+		memcpy(m_szStringArray[0], temp, take0);
+		m_szStringArray[0][take0] = 0;
+		temp += take0;
 
-		strcpy(m_szStringArray[1], temp);
-		m_nLineNumber = 2;
+		const int rem1 = static_cast<int>(strlen(temp));
+		if (rem1 > 42)
+		{
+			const int split1 = WydUtf8SafePrefixLen(temp, 42);
+			const int take1 = split1 > 0 ? split1 : 42;
+			memcpy(m_szStringArray[1], temp, take1);
+			m_szStringArray[1][take1] = 0;
+			temp += take1;
+
+			const int take2 = WydUtf8SafePrefixLen(temp, 42);
+			memcpy(m_szStringArray[2], temp, take2);
+			m_szStringArray[2][take2] = 0;
+			m_nLineNumber = 3;
+		}
+		else
+		{
+			memcpy(m_szStringArray[1], temp, rem1);
+			m_szStringArray[1][rem1] = 0;
+			m_nLineNumber = 2;
+		}
 	}
 	else
 	{
-		memset(m_szStringArray[0], 0, 44);
-		strncpy(m_szStringArray[0], temp, nLen);
+		memcpy(m_szStringArray[0], temp, nLen);
+		m_szStringArray[0][nLen] = 0;
 		m_nLineNumber = 1;
 	}
 

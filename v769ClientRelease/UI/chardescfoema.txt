@@ -1,10 +1,7 @@
-FFFFFF As Foemas s�o respons�veis por 
-FFFFFF pesquisar e aprimorar todos os
-FFFFFF encantamentos de Kersef. Apesar
-FFFFFF de n�o serem muito resistentes,
-FFFFFF possuem poderes incr�veis, que s�o
-FFFFFF divididos em magias ofensivas, 
-FFFFFF encantamentos focados em cura e
-FFFFFF magias especiais que s�o usadas para
-FFFFFF aumentar os seus atributos e os 
-FFFFFF atributos de seus aliados.
+FFFFFF 魔法师是克塞夫大陆上
+FFFFFF 研习咒术的智者。虽身躯
+FFFFFF 相对脆弱，却掌控着惊人
+FFFFFF 的元素与神圣之力。
+FFFFFF 既能施放毁灭黑魔法，
+FFFFFF 也能以白魔法治愈伤痛，
+FFFFFF 全面强化自身与队友。

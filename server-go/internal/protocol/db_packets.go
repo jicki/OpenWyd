@@ -384,6 +384,28 @@ type DBClientMessagePacket struct {
 	String string
 }
 
+// EncodeUTF8CStringNULSafe writes s as UTF-8 into dst without splitting a
+// multi-byte rune and guarantees a trailing NUL byte.
+func EncodeUTF8CStringNULSafe(dst []byte, s string) {
+	clear(dst)
+	if len(dst) <= 1 || s == "" {
+		return
+	}
+	limit := len(dst) - 1
+	if len(s) <= limit {
+		copy(dst, s)
+		return
+	}
+	n := 0
+	for i := range s {
+		if i > limit {
+			break
+		}
+		n = i
+	}
+	copy(dst[:n], s[:n])
+}
+
 func EncodeDBClientMessage(p DBClientMessagePacket) []byte {
 	hdr := p.Header
 	hdr.Size = DBClientMessagePacketSize
@@ -392,7 +414,7 @@ func EncodeDBClientMessage(p DBClientMessagePacket) []byte {
 	}
 	buf := make([]byte, DBClientMessagePacketSize)
 	_ = EncodeHeader(buf, hdr)
-	EncodeWin1252CStringNULSafe(buf[12:12+MessageLength], p.String)
+	EncodeUTF8CStringNULSafe(buf[12:12+MessageLength], p.String)
 	return buf
 }
 

@@ -1,160 +1,160 @@
-FFFFAA << Destrave do level 40 >>
+FFFFAA << 40级上限突破 >>
 FFFFFF 
-FFFFFF Como destravar o personagem
-FFFFFF celestial level 40?
-FFFFFF 
-FFFFFF � bem simples, voc� deve ir at� o
-FFFFFF NPC Alquimista Odin no continente 
-FFFFFF desconhecido. (Kefra)
-FFFFFF 
-FFFFFF Coordenadas :  X: 3236 Y: 1690
-FFFFFF 
-AAFFFF Itens requeridos:
-AAFFFF x02 Pergaminho Selado
-AAFFFF x01 Selo M�gico
-AAFFFF x04 Runas (Fehu, Mannaz, Thurizas and 
-AAFFFF and Anzus)
+FFFFFF 天神角色达到40级后，请前往凯夫拉大陆
+FFFFFF 拜访炼金大师奥丁（坐标 X:3236 Y:1690），
+FFFFFF 提交突破材料即可解除40级等级封印。
+AAFFFF 天神等级：40 级
 FFFFFF 
 FFFFFF 
 FFFFFF 
 FFFFFF 
-FFFFAA << Destrave do level 90 >>
-FFFFFF 
-FFFFFF Como destravar o personagem celestial level 90?
-FFFFFF � bem simples, voc� ir� precisar dos seguintes 
-FFFFFF itens:
-AAFFFF Pedra da F�ria
-AAFFFF 500 pontos de fama
-FFFFFF Dica: A Pedra da F�ria pode ser criada no 
-FFFFFF NPC Alquimista Odin no continente desconhecido
-FFFFFF Coordenadas : X: 3236 Y: 1690 
-FFFFFF 
-AAFFFF Runas requeridas: Sowilo, Kenaz, Uraz, 
-AAFFFF Thurisaz, Isa, Tiwaz,Hagalaz
-FFFFFF 
-FFFFFF Voc� pode obter fama com o item Selo 
-FFFFFF do Guerreiro a venda no NPC Farche em Erion 
-AAFFFF Coordenadas : X: 2467 Y: 2004
-FFFFFF ou
-FFFFFF no NPC Creta no continente desconhecido
-AAFFFF coordenadas X: 3265 Y: 1707 
-FFFFAA << Criacao do Personagem Sub-Celestial >>
-FFFFFF 
-FFFFFF A partir do n�vel 120, o Celestial pode 
-FFFFFF ser aprimorado. Utilize uma Pedra Ideal
-FFFFFF para criar um Sub-Celestial de N�vel 1.
-FFFFFF 
-FFFFFF Para Criar o Sub-celestial, Equipe um
-FFFFFF Sephirot (Classe do Sub-Celestial),
-FFFFFF Obtenha 100 de fama e clique na Ideal.
-AAFFFF 
-FFFFFF Os pontos de habilidade adquiridos no 
-FFFFFF Celestial tamb�m ser�o enviados para o 
-FFFFFF Sub-Celestial, e vice versa.
-AAFFFF 
-FFFFFF Para alternar entre Celestial e Sub-
-FFFFFF Celestial, utilize a Pedra Misteriosa,
-FFFFFF Que pode ser composta atrav�s do NPC
-FFFFFF Conjurer Ehre, na cidade de Erion.
-AAFFFF 
-AAFFFF Coordenadas : X: 2455 Y: 2002
-FFFFAA << Destrave do level 200 >>
-FFFFFF 
-FFFFFF Como destravar o personagem celestial level 200?
-FFFFFF Voc� deve destrava-lo utilizando o item 
-FFFFFF Prote��o Divina.
-FFFFFF O item Prote��o Divina pode ser 
-FFFFFF criado no NPC Dedekinto NPC Dedekinto est� 
-FFFFFF localizado no continente desconhecido.
-AAFFFF coordenadas : X: 3229 Y: 1697
-AAFFFF Materiais necessarios para o selo:   
-AAFFFF Cora��o de Beriel(x02) + Alma do Beriel(x02)
-FFFFFF 
-FFFFFF Item da combina��o do selo: Prote��o Divina
-FFFFFF (Use com o bot�o direito, haver� uma 
-FFFFFF chance do selo ser removido.)
-FFFFFF 
-AAFFFF Combina��o do selo (2): The Devil Whisper  
-AAFFFF (Use com o bot�o direito do mouse)
 FFFFFF 
 FFFFFF 
-FFFFAA << Destrave do level 240 >>
-FFFFFF 
-FFFFFF Como destravar o personagem celestial level 240?
-FFFFFF Voc� deve destrava-lo utilizando o item 
-FFFFFF Prote��o Divina.
-FFFFFF O item Prote��o Divina pode ser 
-FFFFFF criado no NPC Dedekinto NPC Dedekinto est� 
-FFFFFF localizado no continente desconhecido.
-AAFFFF coordenadas : X: 3229 Y: 1697
-AAFFFF Materiais necessarios para o selo:   
-AAFFFF Cora��o de Beriel(x02) + Alma do Beriel(x02)
-FFFFFF 
-FFFFFF Item da combina��o do selo: Prote��o Divina
-FFFFFF (Use com o bot�o direito, haver� uma 
-FFFFFF chance do selo ser removido.)
-FFFFFF 
-AAFFFF Combina��o do selo (2): The Devil Whisper  
-AAFFFF (Use com o bot�o direito do mouse)
 FFFFFF 
 FFFFFF 
-FFFFAA << Destrave do level 280 >>
-FFFFFF 
-FFFFFF Como destravar o personagem celestial level 280?
-FFFFFF Voc� deve destrava-lo utilizando o item 
-FFFFFF Prote��o Divina.
-FFFFFF O item Prote��o Divina pode ser 
-FFFFFF criado no NPC Dedekinto NPC Dedekinto est� 
-FFFFFF localizado no continente desconhecido.
-AAFFFF coordenadas : X: 3229 Y: 1697
-AAFFFF Materiais necessarios para o selo:   
-AAFFFF Cora��o de Beriel(x02) + Alma do Beriel(x02)
-FFFFFF 
-FFFFFF Item da combina��o do selo: Prote��o Divina
-FFFFFF (Use com o bot�o direito, haver� uma 
-FFFFFF chance do selo ser removido.)
-FFFFFF 
-AAFFFF Combina��o do selo (2): The Devil Whisper  
-AAFFFF (Use com o bot�o direito do mouse)
 FFFFFF 
 FFFFFF 
-FFFFAA << Destrave do level 320 >>
-FFFFFF 
-FFFFFF Como destravar o personagem celestial level 320?
-FFFFFF Voc� deve destrava-lo utilizando o item 
-FFFFFF Prote��o Divina.
-FFFFFF O item Prote��o Divina pode ser 
-FFFFFF criado no NPC Dedekinto NPC Dedekinto est� 
-FFFFFF localizado no continente desconhecido.
-AAFFFF coordenadas : X: 3229 Y: 1697
-AAFFFF Materiais necessarios para o selo:   
-AAFFFF Cora��o de Beriel(x02) + Alma do Beriel(x02)
-FFFFFF 
-FFFFFF Item da combina��o do selo: Prote��o Divina
-FFFFFF (Use com o bot�o direito, haver� uma 
-FFFFFF chance do selo ser removido.)
-FFFFFF 
-AAFFFF Combina��o do selo (2): The Devil Whisper  
-AAFFFF (Use com o bot�o direito do mouse)
 FFFFFF 
 FFFFFF 
-FFFFAA << Destrave do level 360 >>
 FFFFFF 
-FFFFFF Como destravar o personagem celestial level 360?
-FFFFFF Voc� deve destrava-lo utilizando o item 
-FFFFFF Prote��o Divina.
-FFFFFF O item Prote��o Divina pode ser 
-FFFFFF criado no NPC Dedekinto NPC Dedekinto est� 
-FFFFFF localizado no continente desconhecido.
-AAFFFF coordenadas : X: 3229 Y: 1697
-AAFFFF Materiais necessarios para o selo:   
-AAFFFF Cora��o de Beriel(x02) + Alma do Beriel(x02)
 FFFFFF 
-FFFFFF Item da combina��o do selo: Prote��o Divina
-FFFFFF (Use com o bot�o direito, haver� uma 
-FFFFFF chance do selo ser removido.)
+FFFFAA << 90级上限突破 >>
 FFFFFF 
-AAFFFF Combina��o do selo (2): The Devil Whisper  
-AAFFFF (Use com o bot�o direito do mouse)
+FFFFFF 天神角色达到90级后，前往炼金大师奥丁处
+FFFFFF 提交指定秘石与符文，解除90级等级封印。
+AAFFFF 天神等级：90 级
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFAA << 次天神觉醒 >>
+FFFFFF 
+FFFFFF 天神角色达到120级后，使用神谕石与理想之石
+FFFFFF 可开启次天神第二职业，实现双职业自由切换！
+AAFFFF 天神等级：120 级
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFAA << 200级上限突破 >>
+FFFFFF 
+FFFFFF 天神角色达到200级后，前往凯夫拉奥丁处
+FFFFFF 提交高阶秘石与远古材料解除200级封印。
+AAFFFF 天神等级：200 级
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFAA << 240级上限突破 >>
+FFFFFF 
+FFFFFF 天神角色达到240级后，前往奥丁处完成试炼
+FFFFFF 并提交突破材料以解锁240级上限。
+AAFFFF 天神等级：240 级
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFAA << 280级上限突破 >>
+FFFFFF 
+FFFFFF 天神角色达到280级后，前往奥丁处完成试炼
+FFFFFF 并提交突破材料以解锁280级上限。
+AAFFFF 天神等级：280 级
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFAA << 320级上限突破 >>
+FFFFFF 
+FFFFFF 天神角色达到320级后，前往奥丁处完成试炼
+FFFFFF 并提交突破材料以解锁320级上限。
+AAFFFF 天神等级：320 级
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFAA << 360级上限突破 >>
+FFFFFF 
+FFFFFF 天神角色达到360级后，前往奥丁处完成终极突破，
+FFFFFF 解锁最高400级巅峰境界！
+AAFFFF 天神等级：360 级
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
 FFFFFF 
 FFFFFF 

@@ -1,60 +1,60 @@
-FFFFFF      [Armia]                         Cemit�rio                     2370 2106
-FFFFFF      [Armia]                   Local do Meio_Orc               2508 2101
-FFFFFF      [Armia]                   Local do Meio_Orc               2526 2009
-FFFFFF      [Armia]                 Local do Ca�ador_Troll           2529 1882
-FFFFFF      [Azran]                  Local do Orc_Shaman           2126 1600
-FFFFFF      [Azran]                  Local do Rei_Taurus             2005 1617
-FFFFFF      [Azran]                 Local do CiclopeSangr           2241 1474
-FFFFFF      [Azran]                Local do Ciclope_Anci�o          1858 1721
-FFFFFF      [Azran]                Local do Ciclope_Anci�o          2250 1316
-FFFFFF      [Azran]                 Local do Ciclope_Sangr          1989 1755
-FFFFFF    [Dungeon 1]             Local do Troll_Zumbi               290 3799
-FFFFFF    [Dungeon 1]            Local do Cav. Caveira            724 3781
-FFFFFF    [Dungeon 1]            Local do Cav. Caveira            481 4062
-FFFFFF    [Dungeon 1]                Local do Golem                  876 4058
-FFFFFF    [Dungeon 2]           Local do Golem de Fogo           855 3922
-FFFFFF    [Dungeon 2]           Local do Golem_de_Fogo           808 3876
-FFFFFF    [Dungeon 2]           Local do Golem_de_Fogo           959 3813
-FFFFFF    [Dungeon 2]           Local do Golem_de_Fogo           926 3750
-FFFFFF    [Dungeon 2]            Local do Dragon Lich             1096 3730
-FFFFFF    [Dungeon 3]            Local do Dragon Lich             1132 3800
-FFFFFF  [Submundo 1]           Local do Aquagolem              1242 4035
-FFFFFF  [Submundo 1]           Local do Aquagolem              1264 4017
-FFFFFF  [Submundo 1]           Local do Aquagolem              1333 3994
-FFFFFF  [Submundo 1]      Local do Cavaleiro ElfoNegro      1358 4041
-FFFFFF  [Submundo 1]      Local do Cavaleiro_ElfoNegro      1462 4033
-FFFFFF  [Submundo 1]           Local do Chefe Zumbi           1326 3788
-FFFFFF  [Submundo 2]        Local do Chefe_Zumbi_Troll       1493 3777
-FFFFFF  [Submundo 2]          Local do Demo_Gorgon           1437 3741
-FFFFFF  [Submundo 2]            Local do Morlock                  1389 3740
-FFFFFF  [Submundo 2]            Local do Morlock                  1422 3810
-FFFFFF   [Deserto Kult]      Local do Verme do Freixo         1376 1722
-FFFFFF   [Deserto Kult]      Local do Verme do Freixo         1426 1686
-FFFFFF   [Deserto Kult]       Local do LugeferBroken           1381 1861
-FFFFFF   [Deserto Kult]       Local do LugeferBroken           1326 1896
-FFFFFF   [Deserto Kult]        Local do Assas._Taron            1510 1723
-FFFFFF   [Deserto Kult]            Local do Tauron                 1543 1726
-FFFFFF   [Deserto Kult]            Local do Tauron                 1580 1758
-FFFFFF   [Deserto Kult]            Local do Tauron                 1182 1714
-FFFFFF   [Deserto Kult]       Local da Aranha_Inferno           1634 1727
-FFFFFF   [Deserto Kult]       Local da Aranha_Inferno           1237 1764
-FFFFFF      [Kefra]             Local da Aranha_Dourada           2367 4024
-FFFFFF      [Kefra]             Local do Horizon_Cropper           2236 4044
-FFFFFF      [Kefra]             Local do Horizon_Cropper           2236 3993
-FFFFFF      [Kefra]             Local do Horizon_Cropper           2209 3989
-FFFFFF      [Kefra]             Local do Horizon_Cropper           2453 4067
-FFFFFF      [Kefra]             Local do Horizon_Cropper           2485 4043
-FFFFFF      [Kefra]                Local do S�mio_Bleg               2534 3897
-FFFFFF      [Kefra]                Local do S�mio_Bleg               2489 3919
-FFFFFF      [Kefra]               Local do Lich_Batama              2269 3910
-FFFFFF      [Kefra]                Local do Lich_Crunt                2202 3866
-FFFFFF   [Nippleheim]               Local do Urso_Polar              3664 3024
-FFFFFF   [Nippleheim]               Local do Troll_�rtico              3582 3007
-FFFFFF   [Nippleheim]               Local do Ent_Anci�o              3514 3008
-FFFFFF   [Nippleheim]            Local do Soldado Amon            3818 2977
-FFFFFF   [Nippleheim]           Local do Guerreiro_Amon           3517 2889
-FFFFFF   [Nippleheim]             Local do Chefe_Amon             3745 2977
-FFFFFF   [Nippleheim]           Local do Homem_Kalintz            3639 2877
-FFFFFF   [Nippleheim]            Local da Mulher_Kalintz             3650 2727
-FFFFFF   [Nippleheim]          Local da Vila_Amaldi�oada          3660 2773
-FFFFFF   [Nippleheim]           Local da Valqu�ria_Rosen           3746 2879
+FFFFFF      [阿米亚]          墓地                    2370 2106
+FFFFFF      [阿米亚]          半兽人营地              2508 2101
+FFFFFF      [阿米亚]          半兽人营地              2526 2009
+FFFFFF      [阿米亚]          巨魔猎手营地            2529 1882
+FFFFFF      [阿兹兰]          兽人萨满营地            2126 1600
+FFFFFF      [阿兹兰]          泰鲁斯王领地            2005 1617
+FFFFFF      [阿兹兰]          血腥独眼巨人            2241 1474
+FFFFFF      [阿兹兰]          远古独眼巨人            1858 1721
+FFFFFF      [阿兹兰]          远古独眼巨人            2250 1316
+FFFFFF      [阿兹兰]          血腥独眼巨人            1989 1755
+FFFFFF    [地下城1层]         僵尸巨魔区              290 3799
+FFFFFF    [地下城1层]         骷髅骑士区              724 3781
+FFFFFF    [地下城1层]         骷髅骑士区              481 4062
+FFFFFF    [地下城1层]         魔像区                  876 4058
+FFFFFF    [地下城2层]         火焰魔像区              855 3922
+FFFFFF    [地下城2层]         火焰魔像区              808 3876
+FFFFFF    [地下城2层]         火焰魔像区              959 3813
+FFFFFF    [地下城2层]         火焰魔像区              926 3750
+FFFFFF    [地下城2层]         巫妖龙巢穴              1096 3730
+FFFFFF    [地下城3层]         巫妖龙巢穴              1132 3800
+FFFFFF     [冥界1层]          水魔像区                1242 4035
+FFFFFF     [冥界1层]          水魔像区                1264 4017
+FFFFFF     [冥界1层]          水魔像区                1333 3994
+FFFFFF     [冥界1层]          暗黑精灵骑士            1358 4041
+FFFFFF     [冥界1层]          暗黑精灵骑士            1462 4033
+FFFFFF     [冥界1层]          僵尸首领区              1326 3788
+FFFFFF     [冥界2层]          僵尸巨魔首领            1493 3777
+FFFFFF     [冥界2层]          戈耳工魔巢              1437 3741
+FFFFFF     [冥界2层]          莫洛克领地              1389 3740
+FFFFFF     [冥界2层]          莫洛克领地              1422 3810
+FFFFFF    [库尔特沙漠]        灰烬沙虫区              1376 1722
+FFFFFF    [库尔特沙漠]        灰烬沙虫区              1426 1686
+FFFFFF    [库尔特沙漠]        残破卢格菲尔            1381 1861
+FFFFFF    [库尔特沙漠]        残破卢格菲尔            1326 1896
+FFFFFF    [库尔特沙漠]        塔隆刺客营地            1510 1723
+FFFFFF    [库尔特沙漠]        牛头魔领地              1543 1726
+FFFFFF    [库尔特沙漠]        牛头魔领地              1580 1758
+FFFFFF    [库尔特沙漠]        牛头魔领地              1182 1714
+FFFFFF    [库尔特沙漠]        地狱巨蛛巢穴            1634 1727
+FFFFFF    [库尔特沙漠]        地狱巨蛛巢穴            1237 1764
+FFFFFF      [凯夫拉]          黄金巨蛛巢穴            2367 4024
+FFFFFF      [凯夫拉]          地平线收割者            2236 4044
+FFFFFF      [凯夫拉]          地平线收割者            2236 3993
+FFFFFF      [凯夫拉]          地平线收割者            2209 3989
+FFFFFF      [凯夫拉]          地平线收割者            2453 4067
+FFFFFF      [凯夫拉]          地平线收割者            2485 4043
+FFFFFF      [凯夫拉]          布莱格魔猿              2534 3897
+FFFFFF      [凯夫拉]          布莱格魔猿              2489 3919
+FFFFFF      [凯夫拉]          巴塔玛巫妖              2269 3910
+FFFFFF      [凯夫拉]          克伦特巫妖              2202 3866
+FFFFFF    [尼弗尔海姆]        极地战熊区              3664 3024
+FFFFFF    [尼弗尔海姆]        极地巨魔区              3582 3007
+FFFFFF    [尼弗尔海姆]        远古树人林              3514 3008
+FFFFFF    [尼弗尔海姆]        阿蒙士兵营              3818 2977
+FFFFFF    [尼弗尔海姆]        阿蒙战士营              3517 2889
+FFFFFF    [尼弗尔海姆]        阿蒙首领殿              3745 2977
+FFFFFF    [尼弗尔海姆]        卡林茨男巫              3639 2877
+FFFFFF    [尼弗尔海姆]        卡林茨女巫              3650 2727
+FFFFFF    [尼弗尔海姆]        诅咒村庄                3660 2773
+FFFFFF    [尼弗尔海姆]        罗森女武神              3746 2879

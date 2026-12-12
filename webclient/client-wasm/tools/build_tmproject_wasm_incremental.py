@@ -286,6 +286,19 @@ def _pch_signature(
     }
 
 
+def _pch_dep_stats(source: Path, depfile: Path) -> dict[str, list[int]] | None:
+    deps = parse_depfile(depfile)
+    if not deps:
+        return None
+    stats: dict[str, list[int]] = {}
+    for dep in (source, *deps):
+        if not dep.is_file():
+            return None
+        st = dep.stat()
+        stats[str(dep)] = [st.st_size, st.st_mtime_ns]
+    return stats
+
+
 def ensure_pch(
     *,
     repo_root: Path,
@@ -298,14 +311,28 @@ def ensure_pch(
     depfile = pch_path.with_suffix(".pch.d")
     command_file = pch_path.with_suffix(".pch.command.json")
     signature = _pch_signature(repo_root, optimization_flag)
-    reason = stale_reason(
-        source,
-        pch_path,
-        depfile,
-        command_file,
-        signature,
-        force=force,
+    saved_meta = _read_json(command_file)
+    saved_sig = (
+        saved_meta.get("signature")
+        if isinstance(saved_meta, dict) and "signature" in saved_meta
+        else saved_meta
     )
+    saved_deps = (
+        saved_meta.get("dep_stats")
+        if isinstance(saved_meta, dict)
+        else None
+    )
+    reason = None
+    if force:
+        reason = "forced"
+    elif not pch_path.is_file():
+        reason = "object-missing"
+    elif saved_sig != signature:
+        reason = "compile-command-changed"
+    else:
+        current_deps = _pch_dep_stats(source, depfile)
+        if current_deps is None or saved_deps != current_deps:
+            reason = "pch-dependency-stat-changed"
     if reason is None:
         return pch_path, False, 0
 
@@ -334,7 +361,13 @@ def ensure_pch(
             raise subprocess.CalledProcessError(process.returncode, command)
         os.replace(temporary_pch, pch_path)
         os.replace(temporary_depfile, depfile)
-        _atomic_write_json(command_file, signature)
+        _atomic_write_json(
+            command_file,
+            {
+                "signature": signature,
+                "dep_stats": _pch_dep_stats(source, depfile),
+            },
+        )
     finally:
         temporary_pch.unlink(missing_ok=True)
         temporary_depfile.unlink(missing_ok=True)

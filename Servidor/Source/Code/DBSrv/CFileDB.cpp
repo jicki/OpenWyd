@@ -1872,7 +1872,8 @@ int CFileDB::ProcessMessage(char *Msg, int conn)
 			sm2.ID = m->ID;
 			sm2.Size = sizeof(MSG_DBClientMessage);
 
-			strcpy(sm2.String, "Senha definida com sucesso.");
+			// UTF-8: "二级密码设置成功。"
+			strcpy(sm2.String, "\xE4\xBA\x8C\xE7\xBA\xA7\xE5\xAF\x86\xE7\xA0\x81\xE8\xAE\xBE\xE7\xBD\xAE\xE6\x88\x90\xE5\x8A\x9F\xE3\x80\x82");
 
 			pUser[conn].cSock.SendOneMessage((char*)&sm2, sizeof(MSG_DBClientMessage));
 

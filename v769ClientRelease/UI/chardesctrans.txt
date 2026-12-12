@@ -1,9 +1,7 @@
-FFFFFF TransKnights s�o guerreiros especializados
-FFFFFF em ataques � curta dist�ncia. Possuem
-FFFFFF habilidades adquiridas atrav�s da sua f�  
-FFFFFF nas for�as da Luz e combina��o da magia
-FFFFFF com sua per�cia em diversas armas. Ap�s 
-FFFFFF um treinamento, criaram habilidades
-FFFFFF que s� podem ser usadas por guerreiros
-FFFFFF mais valorosos, pois elevam seus poderes
-FFFFFF at� o limite do corpo humano.
+FFFFFF 圣骑士是擅长近身肉搏的
+FFFFFF 精英战士。凭借对光明的
+FFFFFF 坚定信仰，将神圣魔法与
+FFFFFF 精湛兵器技艺融为一体。
+FFFFFF 历经严苛试炼后，掌握了
+FFFFFF 突破躯体极限的秘技，
+FFFFFF 兼备坚毅防线与爆发力。

@@ -1,10 +1,10 @@
-FFFFFF Escolha skill da barra de skill
-FFFFFF Comando desabilitado.
-FFFFFF Para controlar a skill no modo de Auto Atk
-FFFFFF Usar Po��o de cura
-FFFFFF Usar Po��o de mana
-FFFFFF Usar Po��o Kapa
-FFFFFF Alimentar sua montaria
-FFFFFF Usar Pergaminho de Retorno
-FFFFFF Para screen shots, salva na pasta SD
+FFFFFF 选择快捷栏中的技能
+FFFFFF 当前指令已禁用
+FFFFFF 调整自动攻击使用的技能数量
+FFFFFF 使用生命药水
+FFFFFF 使用法力药水
+FFFFFF 使用卡帕药水
+FFFFFF 为坐骑喂食饲料
+FFFFFF 使用回城卷轴
+FFFFFF 截取游戏画面并保存
 FFFFFF 

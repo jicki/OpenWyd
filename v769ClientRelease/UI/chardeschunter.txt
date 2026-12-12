@@ -1,9 +1,7 @@
-FFFFFF A Huntress possui diversas habilidades
-FFFFFF que podem ser utilizadas a grandes
-FFFFFF dist�ncias. Devido ao tempo que passam
-FFFFFF longe de vilas e cidades, desenvolveram
-FFFFFF diversas t�cnicas voltadas para
-FFFFFF negocia��es e com�rcio em geral. Apesar
-FFFFFF de n�o ser muito resistente, possui
-FFFFFF habilidades que colaboram para sua 
-FFFFFF sobreviv�ncia no campo de batalha.
+FFFFFF 女猎手擅长远距离狙杀，
+FFFFFF 拥有丰富致命的远程技能。
+FFFFFF 长年游历荒野，使她精通
+FFFFFF 生存、追踪与交易技艺。
+FFFFFF 凭借高闪避、隐身与敏捷
+FFFFFF 身法，总能在危机战场上
+FFFFFF 克敌制胜、全身而退。

@@ -1,36 +1,36 @@
-001 FFFFFF [Campo de Treino] Quest 
-040 FFAAAA [Defensor da Alma] Quest
-045 FFFFFF [Conquista do Castelo Orc] Quest 
-050 FFFFFF [Cubo da Maldade - Normal] Quest
-060 FFFFFF [Defensor da Terra M�stica] Quest
-070 FFAAAA [Ben��o de Deus] Quest
-071 FFFFFF [Sala Secreta] Quest
-075 FFFFFF [Monstro Comerciante] Quest
-085 FFFFFF [Pesadelo - Normal] Quest
-090 FFFFFF [Cubo da Maldade - M�stico] Quest
-100 FFAAAA [Formatura dos Cav. Aprendizes] Quest
-100 FFFFFF [Pedra da Troca] Quest
-116 FFAAAA [Jardim do Deus] Quest
-110 FFFFFF [Zona Elemental da �gua - Normal] Quest
-120 FFFFFF [Equil�brio da For�a] Quest
-150 FFFFFF [Sociedade do WYD - Dois Castelos] Quest
-160 FFFFFF [Cubo da Maldade - Arcano] Quest
-180 FFFFFF [Zona Elemental da �gua - M�stico] Quest
-191 FFAAAA [Ressurrei��o do Cavaleiro Negro] Quest
-200 FFFFFF [Pesadelo - M�stico] Quest
-201 FFAAAA [Molar do G�rgula] Quest
-210 FFFFFF [Portal Infernal] Quest
-220 FFAAAA [Cavaleiro do Reino] Quest
-220 FFFFFF [Guilda Mezor ] Quest
-256 FFFFFF [Tempestade Inacab�vel] Quest
-266 FFAAAA [Hidra Imortal] Quest
-275 FFFFFF [Zona Elemental da �gua - Arcano] Quest
-280 FFFFFF [� procura da Vida Eterna] Quest
-280 FFFFFF [Um novo come�o] Quest
-295 FFFFFF [Pesadelo - Arcano] Quest
-321 FFAAAA [In�cio da Infelicidade] Quest
-351 FFFFFF [Contrato dos Esp�ritos] Quest
-351 FFFFFF [Primeiro: Esp�rito da �gua] Quest
-351 FFFFFF [Segundo: Esp�rito do Vento] Quest
-351 FFFFFF [Terceiro: Esp�rito do Fogo] Quest
-351 FFFFFF [Quarto: Esp�rito do Terra] Quest
+001 FFFFFF [新手训练场] 任务
+040 FFAAAA [灵魂守护者] 任务
+045 FFFFFF [攻克兽人城堡] 任务
+050 FFFFFF [混沌魔方 - 普通] 任务
+060 FFFFFF [守护秘境之地] 任务
+070 FFAAAA [神之祝福] 任务
+071 FFFFFF [秘密大厅] 任务
+075 FFFFFF [怪物商人] 任务
+085 FFFFFF [噩梦副本 - 普通] 任务
+090 FFFFFF [混沌魔方 - 秘法] 任务
+100 FFAAAA [见习骑士毕业] 任务
+100 FFFFFF [交换之石] 任务
+116 FFAAAA [众神花园] 任务
+110 FFFFFF [水元素领域 - 普通] 任务
+120 FFFFFF [力量平衡] 任务
+150 FFFFFF [双城试炼] 任务
+160 FFFFFF [混沌魔方 - 奥术] 任务
+180 FFFFFF [水元素领域 - 秘法] 任务
+191 FFAAAA [暗黑骑士复活] 任务
+200 FFFFFF [噩梦副本 - 秘法] 任务
+201 FFAAAA [石像鬼臼齿] 任务
+210 FFFFFF [地狱之门] 任务
+220 FFAAAA [王国骑士] 任务
+220 FFFFFF [梅佐尔公会] 任务
+256 FFFFFF [无尽风暴] 任务
+266 FFAAAA [不朽九头蛇] 任务
+275 FFFFFF [水元素领域 - 奥术] 任务
+280 FFFFFF [追寻永生] 任务
+280 FFFFFF [全新起点] 任务
+295 FFFFFF [噩梦副本 - 奥术] 任务
+321 FFAAAA [灾厄之始] 任务
+351 FFFFFF [四元素契约] 任务
+351 FFFFFF [其一：水之灵] 任务
+351 FFFFFF [其二：风之灵] 任务
+351 FFFFFF [其三：火之灵] 任务
+351 FFFFFF [其四：地之灵] 任务

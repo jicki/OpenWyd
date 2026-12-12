@@ -134,7 +134,8 @@ SeasonConfig SeasonConfig::Defaults() {
     SeasonConfig cfg{};
     cfg.version = 1;
     cfg.seasonId = 1;
-    cfg.name = "Season 1: Dawn of Kersef";
+    // UTF-8: "第1赛季：觉醒" (hex-escaped because Servidor builds with -fexec-charset=WINDOWS-1252)
+    cfg.name = "\xE7\xAC\xAC" "1\xE8\xB5\x9B\xE5\xAD\xA3\xEF\xBC\x9A\xE8\xA7\x89\xE9\x86\x92";
     cfg.pointsPerTier = 100;
     cfg.maxTier = 60;
     cfg.weeklyPointsCap = 2500;

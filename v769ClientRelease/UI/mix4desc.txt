@@ -1,4 +1,4 @@
-FFFFFF Arch Ancient +9, Ancient classe D 
-FFFFFF ou E, podem ser compostos para  
-FFFFFF atribuir op��es a Arch Ancient +9.
+FFFFFF +9远古半神装备可与D级或
+FFFFFF E级远古装备进行合成，
+FFFFFF 为+9远古半神装备赋予新属性。
 FFFFFF 

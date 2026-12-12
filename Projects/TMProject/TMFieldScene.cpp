@@ -651,11 +651,11 @@ int TMFieldScene::InitializeScene()
 		m_pQuizBG->SetPos((float)g_pDevice->m_dwScreenWidth * 0.5f - m_pQuizBG->m_nWidth * 0.5f, fScale);
 	}
 
-	m_pQuizQuestion = new SText(-2, "Question", 0xFFFFFFFF, 5.0f, 104.0f, 510.0f, 16.0f, 0, 0x77777777, 1, 0);
+	m_pQuizQuestion = new SText(-2, "问题", 0xFFFFFFFF, 5.0f, 104.0f, 510.0f, 16.0f, 0, 0x77777777, 1, 0);
 	if (m_pQuizQuestion)
 		m_pQuizBG->AddChild(m_pQuizQuestion);
 
-	m_pQuizButton[0] = new SButton(-2, 5.0f, 128.0f, 125.0f, 20.0f, 0x77777777, 1, (char*)"Answer1");
+	m_pQuizButton[0] = new SButton(-2, 5.0f, 128.0f, 125.0f, 20.0f, 0x77777777, 1, (char*)"选项1");
 
 	if (m_pQuizButton[0])
 	{
@@ -668,7 +668,7 @@ int TMFieldScene::InitializeScene()
 		m_pQuizBG->AddChild(m_pQuizButton[0]);
 	}
 
-	m_pQuizButton[1] = new SButton(-2, 135.0f, 128.0f, 125.0f, 20.0f, 0x77777777, 1, (char*)"Answer2");
+	m_pQuizButton[1] = new SButton(-2, 135.0f, 128.0f, 125.0f, 20.0f, 0x77777777, 1, (char*)"选项2");
 	if (m_pQuizButton[1])
 	{
 		m_pQuizButton[1]->SetControlID(898);
@@ -680,7 +680,7 @@ int TMFieldScene::InitializeScene()
 		m_pQuizBG->AddChild(m_pQuizButton[1]);
 	}
 
-	m_pQuizButton[2] = new SButton(-2, 265.0f, 128.0f, 125.0f, 20.0f, 0x77777777, 1, (char*)"Answer3");
+	m_pQuizButton[2] = new SButton(-2, 265.0f, 128.0f, 125.0f, 20.0f, 0x77777777, 1, (char*)"选项3");
 	if (m_pQuizButton[2])
 	{
 		m_pQuizButton[2]->SetControlID(899);
@@ -692,7 +692,7 @@ int TMFieldScene::InitializeScene()
 		m_pQuizBG->AddChild(m_pQuizButton[2]);
 	}
 
-	m_pQuizButton[3] = new SButton(-2, 395.0f, 128.0f, 125.f, 20.0f, 0x77777777, 1, (char*)"Answer4");
+	m_pQuizButton[3] = new SButton(-2, 395.0f, 128.0f, 125.f, 20.0f, 0x77777777, 1, (char*)"选项4");
 	if (m_pQuizButton[3])
 	{
 		m_pQuizButton[3]->SetControlID(900);
@@ -13519,11 +13519,12 @@ void TMFieldScene::UpdateScoreUI(unsigned int unFlag)
 		if (m_pCIName)
 			m_pCIName->SetText(szNameTemp, 1);
 
-		static const char* szClass[4] = {
+		static const char* szClass[5] = {
 			g_pMessageStringTable[121],
 			g_pMessageStringTable[122],
 			g_pMessageStringTable[123],
-			g_pMessageStringTable[124]
+			g_pMessageStringTable[124],
+			"战士"
 		};
 			
 		char szValue[256]{};
@@ -13531,9 +13532,14 @@ void TMFieldScene::UpdateScoreUI(unsigned int unFlag)
 		m_pMyHuman->m_pKillLabel->SetText(szValue, 0);
 		m_pCIGuild->SetText(szValue, 0);
 		m_pCIGuild->SetTextColor(0xFFAAAAAA);
-		if (pMobData->Equip[0].sIndex >= 40)
+		if (pMobData->Equip[0].sIndex == 45 || pMobData->Class == 4)
 		{
-			m_pCIClass->SetText((char*)"Monster", 0);
+			m_pCIClass->SetText((char*)szClass[4], 0);
+			m_pCIClass2->SetText((char*)" ", 0);
+		}
+		else if (pMobData->Equip[0].sIndex >= 40)
+		{
+			m_pCIClass->SetText((char*)"怪物", 0);
 			m_pCIClass2->SetText((char*)" ", 0);
 		}
 		else if (pMobData->Equip[0].sIndex % 10 >= 6)
@@ -13895,6 +13901,15 @@ void TMFieldScene::UpdateScoreUI(unsigned int unFlag)
 			m_pSkillSec1->SetText(g_pMessageStringTable[133], 0);
 			m_pSkillSec2->SetText(g_pMessageStringTable[134], 0);
 			m_pSkillSec3->SetText(g_pMessageStringTable[135], 0);
+			break;
+		case 4:
+			m_pCISp1Caption->SetText(g_pMessageStringTable[242], 0);
+			m_pCISp2Caption->SetText((char*)"狂战士", 0);
+			m_pCISp3Caption->SetText((char*)"先锋卫", 0);
+			m_pCISp4Caption->SetText((char*)"战神统帅", 0);
+			m_pSkillSec1->SetText((char*)"狂战士", 0);
+			m_pSkillSec2->SetText((char*)"先锋卫", 0);
+			m_pSkillSec3->SetText((char*)"战神统帅", 0);
 			break;
 		}
 

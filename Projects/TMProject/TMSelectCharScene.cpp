@@ -255,7 +255,7 @@ int TMSelectCharScene::InitializeScene()
 
 		if (fp)
 		{
-			static char kWarriorCreateLabel[] = "Warrior";
+			static char kWarriorCreateLabel[] = "战士";
 			szClass[0] = g_pMessageStringTable[121];
 			szClass[1] = g_pMessageStringTable[122];
 			szClass[2] = g_pMessageStringTable[123];
@@ -1006,7 +1006,7 @@ int TMSelectCharScene::OnMouseEvent(unsigned int dwFlags, unsigned int wParam, i
 		auto pSp4 = static_cast<SText*>(m_pControlContainer->FindControl(1324u));
 		auto pGuild = static_cast<SText*>(m_pControlContainer->FindControl(1312u));
 
-		static char kWarriorClassLabel[] = "Warrior";
+		static char kWarriorClassLabel[] = "战士";
 		char* szClass[5]
 		{
 			g_pMessageStringTable[121],
@@ -1174,9 +1174,9 @@ int TMSelectCharScene::OnMouseEvent(unsigned int dwFlags, unsigned int wParam, i
 			break;
 		case 4:
 			m_pSp1Caption->SetText(g_pMessageStringTable[242], 0);
-			m_pSp2Caption->SetText((char*)"Berserker", 0);
-			m_pSp3Caption->SetText((char*)"Vanguard", 0);
-			m_pSp4Caption->SetText((char*)"Warlord", 0);
+			m_pSp2Caption->SetText((char*)"狂战士", 0);
+			m_pSp3Caption->SetText((char*)"先锋卫", 0);
+			m_pSp4Caption->SetText((char*)"战神统帅", 0);
 			break;
 		}
 
@@ -1330,16 +1330,16 @@ int TMSelectCharScene::SelectCreateClass(int nIndex)
 		if (pListBox) { pListBox->Empty(); TMScene::LoadMsgText(pListBox, (char*)"UI\\chardeschunter.txt"); }
 		break;
 	case 4:
-		if (pClassTitle) pClassTitle->SetText((char*)"Warrior", 0);
+		if (pClassTitle) pClassTitle->SetText((char*)"战士", 0);
 		if (pListBox)
 		{
 			pListBox->Empty();
 			if (!TMScene::LoadMsgText(pListBox, (char*)"UI\\chardescwarrior.txt"))
 			{
 				static const char* kWarriorDesc[] = {
-					"Warrior (WYD M 5th Class)",
-					"Frontline melee juggernaut wielding heavy greatswords.",
-					"Masteries: Berserker, Vanguard, and Warlord."
+					"战士（WYD M 第五职业）",
+					"挥舞沉重双手巨剑的前线重装猛将。",
+					"专精路线：狂战士、先锋卫、战神统帅。"
 				};
 				for (const char* line : kWarriorDesc)
 				{

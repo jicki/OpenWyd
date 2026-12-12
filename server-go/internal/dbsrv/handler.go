@@ -577,7 +577,7 @@ func (s *Server) handleAccountSecure(ctx context.Context, gc *gameConn, raw []by
 		}
 		return gc.sendRaw(protocol.EncodeDBClientMessage(protocol.DBClientMessagePacket{
 			Header: protocol.Header{Type: protocol.OpDBClientMessage, ID: pkt.Header.ID},
-			String: "Senha definida com sucesso.",
+			String: "二级密码设置成功。",
 		}))
 	}
 

@@ -1,5 +1,5 @@
-FFFFFF O dano e efeito de uma skill,
-FFFFFF depende do aprendizado, status 
-FFFFFF e itens equipados. Quanto maior 
-FFFFFF o aprendizado, maior o gasto de mana.
+FFFFFF 技能的伤害与效果取决于
+FFFFFF 专精等级、角色属性及
+FFFFFF 所穿戴的装备。
+FFFFFF 专精越高，法力消耗越高。
 FFFFFF 

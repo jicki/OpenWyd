@@ -1,5 +1,5 @@
-FFFFFF   Um item superior a +9 e 
-FFFFFF   4 unidades de Pedra_da_luz
-FFFFFF   s�o necess�rios para poder atribuir
-FFFFFF   op��es de equipamento comum para
-FFFFFF   um item Arch.
+FFFFFF 需要1件强化+9以上的装备
+FFFFFF 以及4颗光辉之石，
+FFFFFF 方可将普通装备的附加属性
+FFFFFF 继承至半神装备上。
+FFFFFF 

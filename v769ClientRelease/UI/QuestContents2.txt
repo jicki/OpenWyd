@@ -1,316 +1,155 @@
-FFFFAA << Cubo da Maldade - Normal >>  
+FFFFAA << 混沌魔方 - 普通 >>
 FFFFFF 
-FFFFFF Arnold, o ferreiro, est� tramando uma coisa
-FFFFFF interessante. Ele est� vendendo convites, isso �
-FFFFFF estranho. Bom... Com o convite que ele vende v�  
-FFFFFF at� onde ele trabalha na entrada de Azran. Estou
-FFFFFF muito curioso, ele � uma pessoa s�ria e n�o sei
-FFFFFF o porque de vender convites.
-FFFFFF Voc� poderia matar minha curiosidade?
+FFFFFF 阿兹兰入口铁匠阿诺德出售混沌魔方入场券。
+FFFFFF 携带入场券前往混沌魔方入口参与多轮生存挑战，
+FFFFFF 通关可获得海量经验与金币奖励。
+AAFFFF 适合等级：50 级以上（普通难度）
 FFFFFF 
-AAFFFF Comece pela Quest Normal primeiro. 
 FFFFFF 
 FFFFFF 
-AAFFFF 
 FFFFFF 
 FFFFFF 
 FFFFFF 
 FFFFFF 
 FFFFFF 
 FFFFFF 
-FFFFAA << C�rculo Divino >>  
 FFFFFF 
-FFFFFF Eu ouvi uns boatos sobre a reconstru��o do c�rculo
-FFFFFF divino.
 FFFFFF 
-FFFFFF As tribos de trolls e dread Tauros est�o com
-FFFFFF os peda�os dos c�rculos divinos que j� est�o
-FFFFFF contaminados pela maldade dos monstros.
 FFFFFF 
-FFFFFF Se levar os peda�os ao alquimista e uma pequena
-FFFFFF quantia de GOLD ele pode purificar
-FFFFFF novamente o c�rculo divino.
-FFFFFF Levando os peda�os purificados ao Sacerdote, 
-FFFFFF voc� poder� redefinir suas capacidades.
 FFFFFF 
-AAFFFF Voc� n�o quer redistribuir a sua capacidade?
-FFFFFF
-AAFFFF 
 FFFFFF 
+FFFFAA << 神圣圆环 >>
 FFFFFF 
-FFFFAA << Sala Secreta >>
-FFFFFF   
-FFFFFF Estarei agradecido para sempre.
-FFFFFF Espero que voc� tamb�m saiba disso.
+FFFFFF 收集纯净神圣圆环可在技能导师处重置
+FFFFFF 已分配的职业专精与技能点数。
+AAFFFF 功能任务：技能与专精重置
 FFFFFF 
-FFFFFF Se voc� quer ficar nessa terra, ent�o pegue
-FFFFFF o papel de desafiante que deve estar com voc�,
-FFFFFF v� ao castelo de Noatun e use a carta de duelo
-FFFFFF sobre o altar. Se conseguir resolver o mist�rio
-FFFFFF que esta escondido no quarto
-FFFFFF voc� poder� ganhar muita experi�ncia.
 FFFFFF 
-FFFFFF Se voc� tiver em m�os o s�mbolo de coragem, 
-FFFFFF poder� obter a "Pedra da Luz Sagrada"
-FFFFFF e a "Pedra Espiritual".
 FFFFFF 
-AAFFFF Est� preparado para desvendar o mist�rio?
 FFFFFF 
 FFFFFF 
 FFFFFF 
-FFFFAA << Monstro Comerciante >>
-FFFFAA   
-FFFFFF Vi algo h� muito tempo atr�s,
-FFFFFF Um monstro vendendo itens, isso n�o � estranho?
 FFFFFF 
-FFFFFF N�o � s� porque todos os monstros s�o maldosos
-FFFFFF que esse n�o pode ser bondoso. 
-FFFFFF Humanos tamb�m podem ser maldosos.
 FFFFFF 
-FFFFFF Ele � muito r�pido, por isso n�o vai ser 
-FFFFFF f�cil comprar algo dele.
-FFFFFF Mas ele comercializa coisas surpreendentes,
-FFFFFF ser� uma sorte encontra-lo.
 FFFFFF 
 FFFFFF 
-AAFFFF Teste a sua sorte tamb�m.
 FFFFFF 
-AAFFFF 
 FFFFFF 
 FFFFFF 
-FFFFAA << Rastros al�m do c�u >> 
 FFFFFF 
-FFFFFF Como se sente em descobrir os segredos celeste?
-FFFFFF Junte 7 cristais que foram usados al�m do c�u,
-FFFFFF e leve-os para o Drag�o Dourado de Armia.
 FFFFFF 
-FFFFFF Ele ir� atribuir poderes especiais em sua arma.
-FFFFFF Mas lembre-se, isso pode ser bom ou ruim.
+FFFFAA << 秘密大厅 >>
 FFFFFF 
-AAFFFF Espero que os deuses o ajudem.
+FFFFFF 集结队伍前往隐秘大厅挑战限时首领，
+FFFFFF 击败怪物赢取珍稀强化材料。
+AAFFFF 适合等级：71 级以上
 FFFFFF 
-AAFFFF 
 FFFFFF 
-AAFFFF 
-AAFFFF 
 FFFFFF 
 FFFFFF 
 FFFFFF 
 FFFFFF 
 FFFFFF 
-FFFFAA << Pesadelo - Normal >>  
 FFFFFF 
-FFFFFF Recentemente nos reinos de Armia, Azran e Erion
-FFFFFF est�o acontecendo coisas misteriosas.
-FFFFFF N�o h� nada explicando sobre essas coisas,
-FFFFFF Queria que voc� investigasse sobre esse fato 
-FFFFFF Por favor, investigue em Erion primeiro.
-FFFFFF As pessoas de Erion precisam da sua ajuda.
-FFFFFF Sabemos que esse fenomeno � chamado
-FFFFFF de Pesadelo, pois as pessoas morrem enquanto
-FFFFFF dormem....em seus sonhos.
 FFFFFF 
 FFFFFF 
-AAFFFF O pesadelo pode ser muito real!
 FFFFFF 
 FFFFFF 
 FFFFFF 
 FFFFFF 
 FFFFFF 
-FFFFFF
-FFFFAA << Cubo da Maldade - M�stico >>  
+FFFFAA << 怪物商人 >>
 FFFFFF 
-FFFFFF O Ferreiro de Azran Arnold est� tramando alguma
-FFFFFF coisa. Ele est� vendendo convites, isso �
-FFFFFF estranho. Bom... Com o convite que ele vende v�  
-FFFFFF at� onde ele trabalha na entrada de Azran. Estou
-FFFFFF muito curioso, ele � uma pessoa s�ria e n�o sei
-FFFFFF o porque de vender convites.
-FFFFFF Voc� poderia matar minha curiosidade?
+FFFFFF 搜集特定魔物掉落的战利品，
+FFFFFF 与神秘的怪物商人交换稀有道具。
+AAFFFF 适合等级：75 级以上
 FFFFFF 
-AAFFFF Agora � a hora de solucionar a parte m�stica.  
 FFFFFF 
 FFFFFF 
-AAFFFF 
 FFFFFF 
 FFFFFF 
-AAFFFF 
 FFFFFF 
 FFFFFF 
 FFFFFF 
-FFFFAA << Pedra da Troca >>  
 FFFFFF 
-FFFFFF Ei! Porque est� t�o desanimado?
 FFFFFF 
-FFFFFF N�o gostou do seu nome? Voc� pode mudar!
 FFFFFF 
-FFFFFF A comerciante Berdes, de Akelonia est� vendendo
-FFFFFF pedras especiais. Compre a Pedra da Troca Maior.
-FFFFFF Para a trocar, voc� tamb�m precisar� da Pedra
-FFFFFF da Troca Menor, vendida pela Redmiron, 
-FFFFFF em Hekalotia. Com as duas pedras m�gicas,
-FFFFFF voc� ter� um nome digno de um guerreiro
-FFFFFF do seu nivel e poder.
-AAFFFF Agora � hora de trocar nomes...
 FFFFFF 
 FFFFFF 
 FFFFFF 
 FFFFFF 
+FFFFAA << 天外踪迹 >>
 FFFFFF 
+FFFFFF 探索散布在原野中的神秘星辰印记，
+FFFFFF 揭开克塞夫大陆尘封的古老传说。
+AAFFFF 适合等级：80 级以上
 FFFFFF 
-FFFFAA << Zona Elemental da �gua - Normal >> 
 FFFFFF 
-FFFFFF S�o 8 quartos que formam a Zona da �gua. 
-FFFFFF Voc�, que passou por todas com o Pergaminho,
-FFFFFF sabe que a recompensa � o "Tomo do Mago".
-FFFFFF Se voc� estiver realmente com sorte,
-FFFFFF poder� at� obter a "Fada Guardi�".
-FFFFFF Essa quest est� dividida em Normal, M�stico
-FFFFFF e Arcano, e cada n�vel possui monstros 
-FFFFFF mais fortes.
-FFFFFF Acho que o seu n�vel � normal mesmo.
-FFFFFF Ent�o...espero q tenha sorte.
 FFFFFF 
-AAFFFF E lembre-se, a �gua � o elemento da vida.
 FFFFFF 
-AAFFFF 
 FFFFFF 
 FFFFFF 
 FFFFFF 
 FFFFFF 
-FFFFAA << Sociedade do WYD - Dois Castelos >>  
 FFFFFF 
-FFFFFF J� ouviu dizer sobre o castelo de Yanus, que
-FFFFFF fica a leste das terras em liberdade?
 FFFFFF 
-FFFFFF Este lugar possui caracter�sticas muito diferentes.
-FFFFFF H� uma simetria exata entre os lados do castelo,
-FFFFFF por isso voc� vai poder� escolher apenas um dos
-FFFFFF lados para explorar..
 FFFFFF 
-FFFFFF No centro do castelo, se tiver sorte, voc� 
-FFFFFF encontrar� o Lorde Zakum, e poder� obter o Imp
-FFFFFF que � evocado por ele.
 FFFFFF 
 FFFFFF 
-AAFFFF O Imp pode ser um bom aliado ou um temivel inimigo.
 FFFFFF 
 FFFFFF 
+FFFFAA << 噩梦副本 - 普通 >>
 FFFFFF 
+FFFFFF 每日18:00至24:00开放噩梦副本挑战。
+FFFFFF 携带噩梦入场券组队守卫祭坛，
+FFFFFF 抵御源源不断的魔物浪潮赢取高额经验。
+AAFFFF 适合等级：85 级以上（普通难度）
 FFFFFF 
-FFFFAA << Cubo da Maldade - Arcano >>  
 FFFFFF 
-FFFFFF O Ferreiro de Azran Arnold est� tramando alguma
-FFFFFF coisa. Ele est� vendendo convites, isso �
-FFFFFF estranho. Bom... Com o convite que ele vende v�  
-FFFFFF at� onde ele trabalha na entrada de Azran. Estou
-FFFFFF muito curioso, ele � uma pessoa s�ria e n�o sei
-FFFFFF o porque de vender convites.
-FFFFFF Voc� poderia matar minha curiosidade?
 FFFFFF 
-FFFFFF S� falta a parte Arcana. 
-AAFFFF Essa � a mais dificil, ser� que voc�
-AAFFFF conseguir� sair dessa com vida?
-AAFFFF 
 FFFFFF 
 FFFFFF 
-AAFFFF 
-AAFFFF 
 FFFFFF 
 FFFFFF 
-FFFFFF
-FFFFAA << Zona Elemental da �gua - M�stico >> 
 FFFFFF 
-FFFFFF S�o 8 quartos que formam a Zona da �gua. 
-FFFFFF Voc�, que passou por todas com o Pergaminho,
-FFFFFF sabe que a recompensa � o "Tomo do Mago".
-FFFFFF Se voc� estiver realmente com sorte,
-FFFFFF poder� at� obter a "Fada Guardi�".
-FFFFFF Essa quest est� dividida em Normal, M�stico
-FFFFFF e Arcano, e cada n�vel possui monstros 
-FFFFFF mais fortes.
-FFFFFF Pra voc� o nivel m�stico � o ideal.
-FFFFFF Ent�o...espero q tenha sorte.
 FFFFFF 
-AAFFFF E lembre-se, a �gua � o elemento da vida.
 FFFFFF 
-AAFFFF 
 FFFFFF 
-AAFFFF 
 FFFFFF 
-FFFFAA << Coliseu - Normal >>
 FFFFFF 
-FFFFFF Por acaso voc� quer se tornar rico? Se sim, 
-FFFFFF ou�a com aten��o o que vou falar agora. Voc� 
-FFFFFF sabe que o continente onde voc� est� agora,
-FFFFFF o continente KerSerf, � formado por dois reinos. 
-FFFFFF E ambos disputam entre si para ver quem tem os
-FFFFFF melhores guerreiros.
-FFFFFF Para isso foi criado um coliseu na cidade de Azran,
-FFFFFF e eles deixam monstros soltos ali... quem tiver o
-FFFFFF melhor desempenho recebe pr�mios.
-FFFFFF Se quiser ganhar fama e GOLD, v� ao coliseu.
 FFFFFF 
-AAFFFF Nesse nivel, acho melhor voc� ir �s 8 horas da noite.
-FFAAFF 
+FFFFAA << 混沌魔方 - 秘法 >>
 FFFFFF 
+FFFFFF 更高难度的混沌魔方试炼，
+FFFFFF 需要秘法级别入场券进入，奖励更加丰厚。
+AAFFFF 适合等级：100 级以上（秘法难度）
 FFFFFF 
 FFFFFF 
 FFFFFF 
-FFFFFF
-FFFFAA < Pesadelo - M�stico >  
 FFFFFF 
-FFFFFF Recentemente nos reinos de Armia, Azran e Erion
-FFFFFF est�o acontecendo coisas misteriosas.
-FFFFFF N�o h� nada explicando sobre essas coisas,
-FFFFFF Queria que voc� investigasse sobre esse fato 
-FFFFFF Por favor, investigue em Erion primeiro.
-FFFFFF As pessoas de Erion precisam da sua ajuda
-FFFFFF Sabemos que esse fenomeno � chamado
-FFFFFF de Pesadelo, pois as pessoas morrem enquanto
-FFFFFF dormem....em seus sonhos.
 FFFFFF 
-AAFFFF Agora � a vez de ajudar a cidade de Armia.
 FFFFFF 
-AAFFFF O pesadelo pode ser muito real!
 FFFFFF 
 FFFFFF 
 FFFFFF 
 FFFFFF 
 FFFFFF 
-FFFFAA << Port�o Infernal >>  
 FFFFFF 
-FFFFFF Voc� ouviu boatos sobre o Port�o do Inferno?
 FFFFFF 
-FFFFFF O reino todo est� s� falando sobre este assunto,
-FFFFFF Todos os guerreiros chamam esse local assim
-FFFFFF Voc� tamb�m n�o est� curioso? 
 FFFFFF 
-FFFFFF Para entrar, � necess�rio um "ticket"...
-FFFFFF Mas o resto � por sua conta e risco. 
-FFFFFF Dizem que nesse port�o existem lindas mulheres...
-FFFFFF  
 FFFFFF 
-AAFFFF Ou � esse o boato criado por monstros?
+FFFFAA << 交换之石 >>
 FFFFFF 
+FFFFFF 使用交换之石与指定NPC兑换各类实用消耗品
+FFFFFF 及装备强化素材。
+AAFFFF 适合等级：100 级以上
 FFFFFF 
 FFFFFF 
-AAFFFF 
 FFFFFF 
 FFFFFF 
-FFFFAA << Medalha do Reino >>  
 FFFFFF 
-FFFFFF Vi o Or�culo fazendo magias bem interessantes.
-FFFFFF Junte 10 Safiras e,
-FFFFFF junto ao seu Mestre da guilda,
-FFFFFF d� ao Or�culo, assim a sua medalha de Guilda
-FFFFFF vira uma medalha de Reino e voc� poder�
-FFFFFF transferir a medalha para algu�m da sua guilda.
-FFFFFF N�o � interessante? 
 FFFFFF 
-FFFFFF Isso vai agilizar as tarefas da sua guilda.
 FFFFFF 
-AAFFFF Lembre-se, uma guilda unida � mais forte.
 FFFFFF 
 FFFFFF 
 FFFFFF 
@@ -318,137 +157,324 @@ FFFFFF
 FFFFFF 
 FFFFFF 
 FFFFFF 
-FFFFFF
-FFFFAA << Tempestade Inacab�vel >>  
 FFFFFF 
-FFFFFF Est� na hora de mostrar a sua lealdade e sua
-FFFFFF coragem para todo o reino.
-FFFFFF Estamos com dificuldades no Castelo Noatun 
-FFFFFF porque os inimigos est�o cada vez mais fortes.
-FFFFFF Se derrotar o rei do reino oponente, voc� poder� 
-FFFFFF obter o s�mbolo da coragem.
-FFFFFF Esse s�mbolo serve tamb�m para desvendar 
-FFFFFF o mist�rio do quarto secreto.
-FFFFFF Estarei esperando por sua coragem!
+FFFFAA << 水元素领域 - 普通 >>
 FFFFFF 
-AAFFFF Mas j� vou avisando, a guerra n�o � lugar para
-AAFFFF quem n�o possuem bravura no cora��o.
+FFFFFF 携带普通水之卷轴前往水元素领域入口，
+FFFFFF 按房间顺序清除水魔像与守卫首领。
+AAFFFF 适合等级：110 级以上（需水之卷轴）
 FFFFFF 
 FFFFFF 
 FFFFFF 
-FFFFFF
-FFFFFF
-FFFFFF
-FFFFAA << Coliseu - M�stico >>  
 FFFFFF 
-FFFFFF Por acaso voc� quer se tornar rico? Se sim,  
-FFFFFF ou�a com aten��o o que vou falar agora. Voc�
-FFFFFF sabe que o continente onde voc� est� agora,
-FFFFFF o continente KerSerf, � formado por dois reinos.
-FFFFFF E ambos disputam entre si para ver quem tem
-FFFFFF os melhores guerreiros.
-FFFFFF Para isso foi criado um coliseu na cidade de Azran,
-FFFFFF e eles deixam monstros soltos ali... quem tiver o
-FFFFFF melhor desempenho recebe premios.
-FFFFFF Se quiser ganhar fama e GOLD, v� ao coliseu.
-AAFFFF 
-AAFFFF Nesse nivel, acho melhor voc� ir �s 9 horas da noite.
-FFFFFF
 FFFFFF 
 FFFFFF 
 FFFFFF 
-FFAAFF 
-FFFFAA << Zona Elemental da �gua - Arcano >>  
 FFFFFF 
-FFFFFF S�o 8 quartos que formam a Zona da �gua. 
-FFFFFF Voc�, que passou por todas com o Pergaminho,
-FFFFFF sabe que a recompensa � o "Tomo do Mago".
-FFFFFF Se voc� estiver realmente com sorte,
-FFFFFF poder� at� obter a "Fada Guardi�".
-FFFFFF Essa quest est� dividida em Normal, M�stico
-FFFFFF e Arcano, e cada n�vel possui monstros 
-FFFFFF mais fortes.
-FFFFFF Agora s� resta o n�vel Arcano... 
-FFFFFF Sei que voc� est� querendo descansar um pouco,
-FFFFFF mas o caminho � o mais longo e perigoso.
-AAFFFF 
-AAFFFF E lembre-se, a �gua � o elemento da vida.
 FFFFFF 
 FFFFFF 
 FFFFFF 
 FFFFFF 
 FFFFFF 
-FFFFAA << � procura da Vida Eterna >>  
 FFFFFF 
-FFFFFF Passou-se muito tempo que estamos juntos...
 FFFFFF 
-FFFFFF Voc� deve ter ouvido entre os 
-FFFFFF aventureiros... Sobre o poder que surge 
-FFFFFF quando algu�m junta todas as almas 
-FFFFFF escondidas na �poca da Guerra Lend�ria.
+FFFFAA << 双城试炼 >>
 FFFFFF 
-FFFFFF Junte as Almas da F�nix e Unic�rnio
-FFFFFF e entregue-as para o Or�culo.
+FFFFFF 前往双城战场击败扎库姆领主，
+FFFFFF 全队成员均可获得巨额经验与金币奖励。
+AAFFFF 适合等级：150 级以上（双城）
 FFFFFF 
-FFFFFF Esse � o primeiro passo para se tornar um Arch.
 FFFFFF 
-AAFFFF Vamos! For�a!
 FFFFFF 
 FFFFFF 
 FFFFFF 
 FFFFFF 
 FFFFFF 
-FFFFAA << Um novo come�o >>  
 FFFFFF 
-FFFFFF Faz um longo tempo...
-FFFFFF Estive observando o seu crescimento e 
-FFFFFF estou feliz com o que vi.
-FFFFFF voc� conseguiu a pedra da imortalidade!
-FFFFFF Mas agora � s� o come�o.
 FFFFFF 
-FFFFFF Vou te contar o segredo da Sephira. Junte os 8 
-FFFFFF elementos de Sephira mais o GOLD necess�rio
-FFFFFF e v� para o Mestre de Skill de Armia.
 FFFFFF 
-FFFFFF Ele ir� produzir o Sephirot para voc�.
-FFFFFF Leve o Sephirot e a pedra da
-FFFFFF imortalidade ao seu rei, e se tornar� um Arch! 
 FFFFFF 
-AAFFFF Que a gl�ria do Sephira esteja com voc�!
-AAFFFF 
 FFFFFF 
 FFFFFF 
-FFFFAA << Pesadelo - Arcano >>  
 FFFFFF 
-FFFFFF Recentemente nos reinos de Armia, Azran e Erion
-FFFFFF est�o acontecendo coisas misteriosas.
-FFFFFF N�o h� nada explicando sobre essas coisas,
-FFFFFF Queria que voc� investigasse sobre esse fato 
-FFFFFF Por favor, investigue em Erion primeiro.
-FFFFFF As pessoas de Erion precisam da sua ajuda
-FFFFFF  Sabemos que esse fenomeno � chamado
-FFFFFF de Pesadelo, pois as pessoas morrem enquanto
-FFFFFF dormem....em seus sonhos.
 FFFFFF 
-FFFFFF Voc� j� � um her�i do reino... N�o est� 
-FFFFFF percebendo a sua fama?
+FFFFAA << 混沌魔方 - 奥术 >>
 FFFFFF 
-AAFFFF Agora s� falta a cidade de Azran!
+FFFFFF 奥术级别的混沌魔方终极挑战，
+FFFFFF 考验团队配合与极限输出。
+AAFFFF 适合等级：150 级以上（奥术难度）
 FFFFFF 
 FFFFFF 
 FFFFFF 
 FFFFFF 
-FFFFAA << Coliseu - Arcano >>  
 FFFFFF 
-FFFFFF Por acaso voc� quer se tornar rico? Se sim,  
-FFFFFF ou�a com aten��o o que vou falar agora. Voc�
-FFFFFF sabe que o continente onde voc� est� agora,
-FFFFFF o continente KerSerf, � formado por dois reinos.
-FFFFFF E ambos disputam entre si para ver quem tem
-FFFFFF os melhores guerreiros.
-FFFFFF Para isso foi criado um coliseu na cidade de Azran,
-FFFFFF e eles deixam monstros soltos ali... quem tiver o
-FFFFFF melhor desempenho recebe premios.
-FFFFFF Se quiser ganhar fama e GOLD, v� ao coliseu.
-AAFFFF 
-AAFFFF Voc� j� est� bem forte, pode ir �s 10 horas da noite.
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFAA << 水元素领域 - 秘法 >>
+FFFFFF 
+FFFFFF 携带秘法水之卷轴挑战进阶水元素领域，
+FFFFFF 掉落高阶强化粉末与稀有饰品。
+AAFFFF 适合等级：180 级以上
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFAA << 斗兽场 - 普通 >>
+FFFFFF 
+FFFFFF 在阿兹兰斗兽场报名参与定时开启的皇家大逃杀，
+FFFFFF 击败对手夺取祭坛终极宝藏！
+AAFFFF 适合等级：190 级以上
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFAA << 噩梦副本 - 秘法 >>
+FFFFFF 
+FFFFFF 携带秘法噩梦入场券进入进阶噩梦战场，
+FFFFFF 与队友协作坚守防线获取海量经验。
+AAFFFF 适合等级：200 级以上
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFAA << 地狱之门 >>
+FFFFFF 
+FFFFFF 整点开启地狱之门挑战，深入炼狱击败魔将，
+FFFFFF 通关后可在地狱秘宝商人处选购顶级装备。
+AAFFFF 适合等级：210 级以上
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFAA << 王国徽章 >>
+FFFFFF 
+FFFFFF 参与王国战与据点战积累功勋，
+FFFFFF 兑换象征荣耀的王国徽章。
+AAFFFF 适合等级：220 级以上
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFAA << 无尽风暴 >>
+FFFFFF 
+FFFFFF 前往冰封与沙漠边境迎战风暴魔群，
+FFFFFF 收集稀有符文与合成材料。
+AAFFFF 适合等级：256 级以上
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFAA << 斗兽场 - 秘法 >>
+FFFFFF 
+FFFFFF 进阶级别的斗兽场团队竞技，
+FFFFFF 检验高阶装备与技能连招实力。
+AAFFFF 适合等级：260 级以上
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFAA << 水元素领域 - 奥术 >>
+FFFFFF 
+FFFFFF 最高难度的水元素领域试炼，
+FFFFFF 适合高阶队伍刷取顶级经验与掉落。
+AAFFFF 适合等级：275 级以上
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFAA << 追寻永生 >>
+FFFFFF 
+FFFFFF 集齐不朽之石与神谕石，
+FFFFFF 前往拜见王国国王，踏上觉醒半神的道路！
+AAFFFF 适合等级：280 ~ 400 级（半神前置）
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFAA << 全新起点 >>
+FFFFFF 
+FFFFFF 觉醒成为半神后，你将获得全新的属性成长
+FFFFFF 与跨职业技能搭配，开启更广阔的征途。
+AAFFFF 半神专属成长指引
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFAA << 噩梦副本 - 奥术 >>
+FFFFFF 
+FFFFFF 最高难度的奥术噩梦副本，
+FFFFFF 提供全服顶尖的练级经验效率。
+AAFFFF 适合等级：295 级以上
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFAA << 斗兽场 - 奥术 >>
+FFFFFF 
+FFFFFF 顶级强者云集的奥术斗兽场，
+FFFFFF 决出全服最强战队！
+AAFFFF 适合等级：300 级以上
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFAA << 混沌魔方 - 终极 >>
+FFFFFF 
+FFFFFF 面向301级以上强者的终极魔方挑战。
+AAFFFF 适合等级：301 级以上
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 

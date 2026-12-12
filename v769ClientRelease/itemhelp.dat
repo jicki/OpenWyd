@@ -1,177 +1,197 @@
 410
-FFFFFFFF Ao_ser_utilizado_no_campo,
-FFFFFFFF o_personagem_retorna_�_cidade.
+FFFFFFFF 在野外使用后可立即返回城镇。
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Atalho: Tecla F11
+FFFFFFFF 
+FFFF0000 快捷键：F11
 FFFFFFFF 
 411
-FFFFFFFF Ao_ser_utilizado_no_campo,
-FFFFFFFF o_personagem_retorna_�_cidade.
-FFFFFFFF 
-FFFFFFFF
+FFFFFFFF 在野外使用后可立即返回城镇。
+FFFFFFFF （绑定物品，不可交易）
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Atalho:_Tecla_F11
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 快捷键：F11
 FFFFFFFF 
 412
-FFFF00FF [Material_para_Refina��o]
+FFFF00FF [装备强化材料]
 FFFFFFFF 
-FFFFFFFF Atrav�s_da_refina��o_�_poss�vel_fortificar
-FFFFFFFF items_no_m�ximo_at�_seis_n�veis_(+6)
+FFFFFFFF 可将武器或防具强化至最高 +6。
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Para_refinar,_basta_colocar_a_poeira_sobre
-FFFF0000 o_item_que_desejar_refinar. 
+FFFFFFFF 
+FFFF0000 使用方法：点击粉末后再点击目标装备。
+FFFFFFFF 
 FFFFFFFF 
 413
-FFFF00FF [Material_para_Refina��o]
+FFFF00FF [高阶强化材料]
 FFFFFFFF 
-FFFFFFFF Atrav�s_da_refina��o_�_poss�vel_fortificar
-FFFFFFFF items_no_m�ximo_at�_nove_n�veis_(+9)
+FFFFFFFF 可将武器或防具强化至最高 +9，
+FFFFFFFF 强化成功率高于奥利哈刚粉末。
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Para_refinar,_basta_colocar_a_poeira_sobre
-FFFF0000 o_item_que_desejar_refinar.
+FFFF0000 使用方法：点击粉末后再点击目标装备。
+FFFFFFFF 
+FFFFFFFF 
+418
+FFFF00FF [王国与洗点宝石]
+FFFFFFFF 用于加入或脱离王国、重置属性点
+FFFFFFFF 以及多种高阶装备合成。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
 FFFFFFFF 
 419
-FFFF00FF [Item_Composto]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Usado_para_produzir_Poeira_de_Oriharucon.
-FFFFFFFF Junte_10_e_leve_ao_Alquimista_Jeffi_em
-FFFFFFFF Azram._Custa_1_milh�o_de_GOLD_em_m�o_de
-FFFFFFFF obra.
-FFFFFFFF
+FFFFFFFF 用于奥利哈刚粉末.
+FFFFFFFF 10
+FFFFFFFF 1 金币
+FFFFFFFF 
+FFFFFFFF 
 FFFF0000 
 FFFFFFFF 
 420
-FFFF00FF [Item_Composto]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Usado_para_produzir_Poeira_de_Lactolerium.
-FFFFFFFF Junte_10_e_leve_ao_Alquimista_Jeffi_em
-FFFFFFFF Azram._Custa_1_milh�o_de_GOLD_em_m�o_de
-FFFFFFFF obra.
-FFFFFFFF
+FFFFFFFF 用于拉克托粉末.
+FFFFFFFF 10
+FFFFFFFF 1 金币
+FFFFFFFF 
+FFFFFFFF 
 FFFF0000 
 FFFFFFFF 
 421
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Existem_7_tipos._Junte_os_7_e_leve 
-FFFFFFFF ao_Drag�o_Dourado_em_Armia._O_Drag�o
-FFFFFFFF Dourado_ir�_atribuir_op��es_extras
-FFFFFFFF na_sua_arma_de_forma_aleat�ria.
+FFFFFFFF 7 . 7
+FFFFFFFF 阿米亚.
+FFFFFFFF 属性
+FFFFFFFF 武器随机.
 FFFFFFFF 
-FFFF0000 Apenas_para_armas_sem_nenhum_refinamento.
+FFFF0000 仅限用于武器无需 .
 FFFFFFFF 
 422
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Existem_7_tipos._Junte_os_7_e_leve 
-FFFFFFFF ao_Drag�o_Dourado_em_Armia._O_Drag�o
-FFFFFFFF Dourado_ir�_atribuir_op��es_extras
-FFFFFFFF na_sua_arma_de_forma_aleat�ria.
+FFFFFFFF 7 . 7
+FFFFFFFF 阿米亚.
+FFFFFFFF 属性
+FFFFFFFF 武器随机.
 FFFFFFFF 
-FFFF0000 Apenas_para_armas_sem_nenhum_refinamento.
+FFFF0000 仅限用于武器无需 .
 FFFFFFFF 
 423
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Existem_7_tipos._Junte_os_7_e_leve 
-FFFFFFFF ao_Drag�o_Dourado_em_Armia._O_Drag�o
-FFFFFFFF Dourado_ir�_atribuir_op��es_extras
-FFFFFFFF na_sua_arma_de_forma_aleat�ria.
+FFFFFFFF 7 . 7
+FFFFFFFF 阿米亚.
+FFFFFFFF 属性
+FFFFFFFF 武器随机.
 FFFFFFFF 
-FFFF0000 Apenas_para_armas_sem_nenhum_refinamento. 
+FFFF0000 仅限用于武器无需 .
 FFFFFFFF 
 424
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Existem_7_tipos._Junte_os_7_e_leve 
-FFFFFFFF ao_Drag�o_Dourado_em_Armia._O_Drag�o
-FFFFFFFF Dourado_ir�_atribuir_op��es_extras
-FFFFFFFF na_sua_arma_de_forma_aleat�ria.
+FFFFFFFF 7 . 7
+FFFFFFFF 阿米亚.
+FFFFFFFF 属性
+FFFFFFFF 武器随机.
 FFFFFFFF 
-FFFF0000 Apenas_para_armas_sem_nenhum_refinamento.
+FFFF0000 仅限用于武器无需 .
 FFFFFFFF 
 425
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Existem_7_tipos._Junte_os_7_e_leve 
-FFFFFFFF ao_Drag�o_Dourado_em_Armia._O_Drag�o
-FFFFFFFF Dourado_ir�_atribuir_op��es_extras
-FFFFFFFF na_sua_arma_de_forma_aleat�ria.
+FFFFFFFF 7 . 7
+FFFFFFFF 阿米亚.
+FFFFFFFF 属性
+FFFFFFFF 武器随机.
 FFFFFFFF 
-FFFF0000 Apenas_para_armas_sem_nenhum_refinamento.
+FFFF0000 仅限用于武器无需 .
 FFFFFFFF 
 426
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Existem_7_tipos._Junte_os_7_e_leve 
-FFFFFFFF ao_Drag�o_Dourado_em_Armia._O_Drag�o
-FFFFFFFF Dourado_ir�_atribuir_op��es_extras
-FFFFFFFF na_sua_arma_de_forma_aleat�ria.
+FFFFFFFF 7 . 7
+FFFFFFFF 阿米亚.
+FFFFFFFF 属性
+FFFFFFFF 武器随机.
 FFFFFFFF 
-FFFF0000 Apenas_para_armas_sem_nenhum_refinamento.
+FFFF0000 仅限用于武器无需 .
 FFFFFFFF 
 427
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Existem_7_tipos._Junte_os_7_e_leve 
-FFFFFFFF ao_Drag�o_Dourado_em_Armia._O_Drag�o
-FFFFFFFF Dourado_ir�_atribuir_op��es_extras
-FFFFFFFF na_sua_arma_de_forma_aleat�ria.
+FFFFFFFF 7 . 7
+FFFFFFFF 阿米亚.
+FFFFFFFF 属性
+FFFFFFFF 武器随机.
 FFFFFFFF 
-FFFF0000 Apenas_para_armas_sem_nenhum_refinamento.
+FFFF0000 仅限用于武器无需 .
 FFFFFFFF 
 447
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Procure_Alquimista_Jeffi_em_Azran.
-FFFFFFFF Com_1_milh�o_de_Gold_voc�_recebe_a
-FFFFFFFF purifica��o_do_C�rculo_Divino_Puro.
+FFFFFFFF 阿兹兰.
+FFFFFFFF 配合 1 金币获得
+FFFFFFFF 神圣 .
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 448
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Reinicializa_aprendizagens_do_tipo
-FFFFFFFF Confian�a/Magia_Sagrada/Elemental/Sobreviv�ncia.
-FFFFFFFF Recebe_de_volta_at�_50_pontos
-FFFFFFFF de_cada_tipo_de_aprendizagem.
-FFFF0000 Obs._Usa-se_no_Shaman_em_Azran.
-FFFF0000 Uso_�nico.
+FFFFFFFF 
+FFFFFFFF 魔法 //.
+FFFFFFFF 获得最高 50 点数
+FFFFFFFF 
+FFFF0000 阿兹兰.
+FFFF0000 
 FFFFFFFF 
 449
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Reinicializa_aprendizagens_do_tipo
-FFFFFFFF Trans/Magia_Negra/Evoca��o/Troca.
-FFFFFFFF Recebe_de_volta_at�_50_pontos
-FFFFFFFF de_cada_tipo_de_aprendizagem.
-FFFF0000 Obs._Usa-se_no_Shaman_em_Azran.
-FFFF0000 Uso_�nico.
+FFFFFFFF 
+FFFFFFFF 魔法 //交易.
+FFFFFFFF 获得最高 50 点数
+FFFFFFFF 
+FFFF0000 阿兹兰.
+FFFF0000 
 FFFFFFFF 
 450
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Reinicializa_aprendizagens_do_tipo
-FFFFFFFF Espada_M�gica/Magia_Especial/Natureza/Captura.
-FFFFFFFF Recebe_de_volta_at�_50_pontos
-FFFFFFFF de_cada_tipo_de_aprendizagem.
-FFFF0000 Obs._Usa-se_no_Shaman_em_Azran.
-FFFF0000 Uso_�nico.
+FFFFFFFF 
+FFFFFFFF 长剑 /魔法特殊//.
+FFFFFFFF 获得最高 50 点数
+FFFFFFFF 
+FFFF0000 阿兹兰.
+FFFF0000 
+FFFFFFFF 
+473
+FFFFFFFF 
+FFFF00FF [物品 ]
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 礼盒物品.
+FFFFFFFF 
+FFFF00FF [右键点击使用]
+FFFFFFFF 
 FFFFFFFF 
 477
-FFFF00FF [Item_de_Evento]
+FFFF00FF [物品活动]
 FFFFFFFF 
-FFFFFFFF Mais informa��o em nosso site
+FFFFFFFF 更多
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
@@ -179,9 +199,9 @@ FFFF0000
 FFFF0000 
 FFFFFFFF 
 478
-FFFF00FF [Item_de_Evento]
+FFFF00FF [物品活动]
 FFFFFFFF 
-FFFFFFFF Mais informa��o em nosso site
+FFFFFFFF 更多
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
@@ -189,9 +209,9 @@ FFFF0000
 FFFF0000 
 FFFFFFFF 
 479
-FFFF00FF [Item_de_Evento]
+FFFF00FF [物品活动]
 FFFFFFFF 
-FFFFFFFF Mais informa��o em nosso site
+FFFFFFFF 更多
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
@@ -199,9 +219,9 @@ FFFF0000
 FFFF0000 
 FFFFFFFF 
 480
-FFFF00FF [Item_de_Evento]
+FFFF00FF [物品活动]
 FFFFFFFF 
-FFFFFFFF Mais informa��o em nosso site
+FFFFFFFF 更多
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
@@ -209,9 +229,9 @@ FFFF0000
 FFFF0000 
 FFFFFFFF 
 481
-FFFF00FF [Item_de_Evento]
+FFFF00FF [物品活动]
 FFFFFFFF 
-FFFFFFFF Mais informa��o em nosso site
+FFFFFFFF 更多
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
@@ -219,9 +239,9 @@ FFFF0000
 FFFF0000 
 FFFFFFFF 
 482
-FFFF00FF [Item_de_Evento]
+FFFF00FF [物品活动]
 FFFFFFFF 
-FFFFFFFF Mais informa��o em nosso site
+FFFFFFFF 更多
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
@@ -229,9 +249,9 @@ FFFF0000
 FFFF0000 
 FFFFFFFF 
 483
-FFFF00FF [Item_de_Evento]
+FFFF00FF [物品活动]
 FFFFFFFF 
-FFFFFFFF Mais informa��o em nosso site
+FFFFFFFF 更多
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
@@ -239,349 +259,369 @@ FFFF0000
 FFFF0000 
 FFFFFFFF 
 484
-FFFF00FF [Item_de_Evento]
+FFFF00FF [物品活动]
 FFFFFFFF 
-FFFFFFFF Item_v�lido_da_promo��o_"Feliz_2019".
-FFFFFFFF Realize_a_troca_no_NPC_Virada,_no
-FFFFFFFF Drag�o_de_Armia.
+FFFFFFFF 物品 " 2019".
+FFFFFFFF 交易 NPC
+FFFFFFFF 阿米亚.
 FFFFFFFF 
-FFFF0000 Para_mais_informa��es,_acesse:
-FFFF0000 kersef.com/r/feliz2019
+FFFF0000 用于更多 , :
+FFFF0000 配合/r/2019
 FFFFFFFF 
 485
-FFFF00FF [Item_de_Evento]
+FFFF00FF [物品活动]
 FFFFFFFF 
-FFFFFFFF Item_v�lido_da_promo��o_"Feliz_2019".
-FFFFFFFF Realize_a_troca_no_NPC_Virada,_no
-FFFFFFFF Drag�o_de_Armia.
+FFFFFFFF 物品 " 2019".
+FFFFFFFF 交易 NPC
+FFFFFFFF 阿米亚.
 FFFFFFFF 
-FFFF0000 Para_mais_informa��es,_acesse:
-FFFF0000 ersef.com/r/feliz2019
+FFFF0000 用于更多 , :
+FFFF0000 配合/r/2019
+FFFFFFFF 
+524
+FFFF00FF [物品任务]
+FFFFFFFF 
+FFFFFFFF 物品 NPC
+FFFFFFFF 新手训练场用于
+FFFFFFFF 获得奖励.
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 仅限 .
 FFFFFFFF 
 575
-FFFF00FF [Pedra_Lend�ria]
-FFFFFFFF 
-FFFFFFFF Transformar_items_abaixo_em_Lend�rios.
-FFFFFFFF Peitoral_de_Metal,_Armadura_de_A�o,
-FFFFFFFF Chap�u_Sombrio,_Elmo_de_�guia.
+FFFF00FF [宝石 ]
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Somente_nas_partes_citadas.
+FFFFFFFF 胸甲 , 防具
+FFFFFFFF 头盔 .
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 仅限 .
 FFFFFFFF 
 576
-FFFF00FF [Pedra_Lend�ria]
+FFFF00FF [宝石 ]
 FFFFFFFF 
-FFFFFFFF Transforma_os_items_abaixo_em_Lend�rios.
-FFFFFFFF Peitoral_de_Metal,_Armadura_de_A�o,
-FFFFFFFF Chap�u_Sombrio,_Elmo_de_�guia,_Armadura_Dourada,
-FFFFFFFF Concha,_Armadura_de_Osso,_Peitoral_de_Combate.
 FFFFFFFF 
-FFFF0000 Obs._Somente_nas_partes_citadas.
+FFFFFFFF 胸甲 , 防具
+FFFFFFFF 头盔 , 防具
+FFFFFFFF 防具 , 胸甲 .
+FFFFFFFF 
+FFFF0000 仅限 .
 FFFFFFFF 
 577
-FFFF00FF [Pedra_Lend�ria]
-FFFFFFFF 
-FFFFFFFF Transforma_os_items_abaixo_em_Lend�rios.
-FFFFFFFF Armadura_An�,_Conjurador,
-FFFFFFFF Armadura_Aeon,_Peitoral_da_Natureza.
+FFFF00FF [宝石 ]
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Somente_nas_partes_citadas.
+FFFFFFFF 防具
+FFFFFFFF 防具 , 胸甲 .
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 仅限 .
 FFFFFFFF 
 578
-FFFF00FF [Pedra_Lend�ria]
-FFFFFFFF 
-FFFFFFFF Transforma_os_items_abaixo_em_Lend�rios.
-FFFFFFFF Mytril,_Armadura_Embutida,_Armadura_Elemental,
-FFFFFFFF Peitoral_de_Teia.
+FFFF00FF [宝石 ]
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Somente_nas_partes_citadas.
+FFFFFFFF 防具 , 防具
+FFFFFFFF 胸甲 .
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 仅限 .
 FFFFFFFF 
 646
-FFFFFFFF Voc�_ganhar�_+500_de_ataque_por_um 
-FFFFFFFF determinado_tempo_ap�s_utiliz�-lo.
+FFFFFFFF +500 攻击
+FFFFFFFF 时间之后 -.
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 O_bonus_�_aplicado_apenas_em 
-FFFF0000 monstros,_e_n�o_em_outros_usu�rios
-FFFF0000 durante_o_modo_PvP.
-FFFF0000 Dispon�vel_a_partir_do_level_255.
+FFFF0000 é 仅限
+FFFF0000 怪物
+FFFF0000 持续 PvP.
+FFFF0000 等级 255.
 FFFFFFFF 
 647
-FFFFFFFF Voc�_ganhar�_+2000_de_ataque_por_um 
-FFFFFFFF determinado_tempo_ap�s_utiliz�-lo.
+FFFFFFFF +1000 攻击
+FFFFFFFF 时间之后 -.
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 O_bonus_�_aplicado_apenas_em 
-FFFF0000 monstros,_e_n�o_em_outros_usu�rios
-FFFF0000 durante_o_modo_PvP.
-FFFF0000 Dispon�vel_a_partir_do_level_255
+FFFF0000 é 仅限
+FFFF0000 怪物
+FFFF0000 持续 PvP.
+FFFF0000 
 FFFFFFFF 
+679
+FFFFFFFF 使用物品用于
+FFFFFFFF 角色天神 / -天神.
+FFFFFFFF 
+FFFFFFFF 200, 240, 280, 320, 360.
+FFFFFFFF 物品灵魂
+FFFFFFFF 
+FFFFFFFF 任务天神冰霜.
+FFFF0000 等级, 几率
+FFFF0000 失败.
 692
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF V�_at�_o_Alquimista_Jeffi_em_Azran.
-FFFFFFFF Com_5_milh�es_de_Gold_voc�_recebe
-FFFFFFFF a_purifica��o_do_C�rculo_Divino_Comp_Puro.
+FFFFFFFF 最高阿兹兰.
+FFFFFFFF 配合 5 金币获得
+FFFFFFFF 神圣 .
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 693
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Reinicializa_aprendizagens_do_tipo
-FFFFFFFF Confian�a/Magia_sagrada/Sobreviv�ncia/Elemental.
-FFFFFFFF Recebe_de_volta_at�_100_pontos
-FFFFFFFF de_cada_tipo_de_aprendizagem.
 FFFFFFFF 
-FFFF0000 Obs._Usa-se_no_Shaman_em_Azran.
+FFFFFFFF 魔法 //.
+FFFFFFFF 获得最高 100 点数
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 阿兹兰.
 FFFFFFFF 
 694
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Reinicializa_aprendizagens_do_tipo
-FFFFFFFF Trans/Magia_Negra/Evoca��o/Troca.
-FFFFFFFF Recebe_de_volta_at�_100_pontos
-FFFFFFFF de_cada_tipo_de_aprendizagem.
 FFFFFFFF 
-FFFF0000 Obs._Usa-se_no_Shaman_em_Azran.
+FFFFFFFF 魔法 //交易.
+FFFFFFFF 获得最高 100 点数
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 阿兹兰.
 FFFFFFFF 
 695
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Reinicializa_aprendizagens_do_tipo
-FFFFFFFF Espada_M�gica/Magia Especial/Natureza/Captura
-FFFFFFFF Recebe_de_volta_at�_100_pontos
-FFFFFFFF de_cada_tipo_de_aprendizagem.
 FFFFFFFF 
-FFFF0000 Obs._Usa-se_no_Shaman_em_Azran.
+FFFFFFFF 长剑 /魔法特殊
+FFFFFFFF 获得最高 100 点数
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 阿兹兰.
 FFFFFFFF 
 697
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Item_utilizado_em_diversas_QUESTs.
+FFFFFFFF 物品 .
 FFFFFFFF 
-FFFFFFFF Quando_utilizado_no_Mestre_de_habilidade
-FFFFFFFF retorna_100_pontos_de_cada_atributo_para
-FFFFFFFF ser_redistribuido_(precisa_de_10)
+FFFFFFFF 当技能
+FFFFFFFF 100 点数属性用于
+FFFFFFFF ( 10)
 FFFFFFFF 
-FFFFFFFF Mestre_Haby_fica_em_2148_2070
+FFFFFFFF 2148 2070
 699
-FFFFFFFF Teleporta_para_o_local_onde_foi 
-FFFFFFFF armazenado_usando_a_Gema_Estelar.
+FFFFFFFF 用于地点
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs. Necess�rio_local_armazenado.
-FFFF0000 Obs. Bot�o_direto_do_mouse_para_usar.
+FFFFFFFF 
+FFFF0000 需要地点 .
+FFFF0000 用于使用.
 FFFFFFFF 
 700
-FFFFFFFF Armazena_o_local_e_desaparece._Usando 
-FFFFFFFF o_pergaminho_de_Teleporte_�_poss�vel
-FFFFFFFF teleportar_para_o_local_armazenado.
-FFFFFFFF O_local_armazenado_fica_guardado_at�
-FFFFFFFF que_seja_armazenado_um_novo_local.
+FFFFFFFF 地点 .
+FFFFFFFF 卷轴 é 可以
+FFFFFFFF 用于地点 .
+FFFFFFFF 地点最高
+FFFFFFFF 地点.
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 751
-FFFF00FF [Item_premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Chave_para_entrar_em_Dois_Castelos.
-FFFFFFFF 
-FFFFFFFF 
+FFFFFFFF 钥匙用于 .
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Relacionado_com_a_Quest.
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 配合任务.
 FFFFFFFF 
 752
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Chave_interna_da_primeira_parte_do_castelo.
-FFFFFFFF 
-FFFFFFFF 
+FFFFFFFF 钥匙 .
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Uso_somente_em_Quest.
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 仅限任务.
 FFFFFFFF 
 753
-FFFF00FF [_Familiar_]
+FFFF00FF [ ]
 FFFFFFFF 
-FFFFFFFF Equipa-se_em_frente_�_medalha_de_Guilda.
-FFFFFFFF Auxilia_o_ataque.
+FFFFFFFF 徽章公会.
+FFFFFFFF 攻击.
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Relacionado_com_Quest_Dois_Castelos.
+FFFF0000 配合任务 .
 FFFFFFFF 
 754
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Chave_interna_da_segunda_parte_do_castelo.
-FFFFFFFF 
-FFFFFFFF 
+FFFFFFFF 钥匙 .
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Uso_somente_em_Quest.
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 仅限任务.
 FFFFFFFF 
 755
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Chave_interna_da_terceira_parte_do
-FFFFFFFF castelo.
-FFFFFFFF 
+FFFFFFFF 钥匙
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Uso_somente_em_Quest.
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 仅限任务.
 FFFFFFFF 
 756
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Chave_interna_da_quarta_parte_do
-FFFFFFFF castelo.
-FFFFFFFF 
+FFFFFFFF 钥匙
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Uso_somente_em_Quest.
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 仅限任务.
 FFFFFFFF 
 769
-FFFF00FF [_Familiar_]
+FFFF00FF [ ]
 FFFFFFFF 
-FFFFFFFF Equipa-se_em_frente_�_Medalha_de
-FFFFFFFF _Guilda._Auxilia_o_ataque.
+FFFFFFFF 徽章
+FFFFFFFF 公会. 攻击.
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Relacionado_com_QUEST.
+FFFF0000 配合任务.
 FFFFFFFF 
 774
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Serve_para_mudar_o_nome_do_personagem
-FFFFFFFF Precisa_ser_usado_junto_com_Pedra_da_Troca_Menor.
+FFFFFFFF 用于角色
+FFFFFFFF 配合宝石交易 .
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Relacionado_com_QUEST.
+FFFF0000 配合任务.
 FFFFFFFF 
 775
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Serve_para_mudar_o_nome_do_personagem
-FFFFFFFF Precisa_ser_usado_junto_com_Pedra_da_
-FFFFFFFF Troca_Maior.
+FFFFFFFF 用于角色
+FFFFFFFF 配合宝石
+FFFFFFFF 交易 .
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Relacionado_com_QUEST.
+FFFF0000 配合任务.
 FFFFFFFF 
 776
-FFFFFFFF Teleporta_para_o_local_onde_foi 
-FFFFFFFF armazenado_usando_a_Gema_Estelar.
+FFFFFFFF 用于地点
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Necess�rio_ter_armazenado_local.
-FFFF0000 Obs._Bot�o_direto_do_mouse_pra_uso.
+FFFFFFFF 
+FFFF0000 需要地点.
+FFFF0000 
 FFFFFFFF 
 777
-FFFF00FF [Item_premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Teleporta_todo_o_grupo_para_Elemental
-FFFFFFFF da_�gua_Level_1_(m�stico).
+FFFFFFFF 队伍用于
+FFFFFFFF 等级 1 ().
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Use-o_nas_coordenadas_X:1965_Y:1770 
-FFFF0000 Obs._Relacionado_com_Quest.
+FFFF0000 X:1965 Y:1770
+FFFF0000 配合任务.
 FFFFFFFF 
 778
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Teleporta_todo_o_grupo_para_Elemental
-FFFFFFFF da_�gua_level_2_(m�stico).
+FFFFFFFF 队伍用于
+FFFFFFFF 等级 2 ().
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Use-o_nas_coordenadas_X:1965_Y:1770 
-FFFF0000 Obs._Relacionado_com_Quest 
+FFFF0000 X:1965 Y:1770
+FFFF0000 配合任务
 FFFFFFFF 
 779
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Teleporta_todo_o_grupo_para_Elemental
-FFFFFFFF da_�gua_level_3_(m�stico).
+FFFFFFFF 队伍用于
+FFFFFFFF 等级 3 ().
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Use-o_nas_coordenadas_X:1965_Y:1770 
-FFFF0000 Obs._Relacionado_com_Quest.
+FFFF0000 X:1965 Y:1770
+FFFF0000 配合任务.
 FFFFFFFF 
 780
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Teleporta_todo_o_grupo_para_Elemental
-FFFFFFFF da_�gua_level_4_(m�stico).
+FFFFFFFF 队伍用于
+FFFFFFFF 等级 4 ().
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Use-o_nas_coordenadas_X:1965_Y:1770 
-FFFF0000 Obs._Relacionado_com_Quest.
+FFFF0000 X:1965 Y:1770
+FFFF0000 配合任务.
 FFFFFFFF 
 781
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Teleporta_todo_o_grupo_para_Elemental
-FFFFFFFF da_�gualevel_5_(m�sticoo).
+FFFFFFFF 队伍用于
+FFFFFFFF 5 ().
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Use-o_nas_coordenadas_X:1965_Y:1770 
-FFFF0000 Obs._Relacionado_com_Quest.
+FFFF0000 X:1965 Y:1770
+FFFF0000 配合任务.
 FFFFFFFF 
 782
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Teleporta_todo_o_grupo_para_Elemental
-FFFFFFFF da_�gua_level_6_(m�stico).
+FFFFFFFF 队伍用于
+FFFFFFFF 等级 6 ().
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Use-o_nas_coordenadas_X:1965_Y:1770 
-FFFF0000 Obs._Relacionado_com_Quest.
+FFFF0000 X:1965 Y:1770
+FFFF0000 配合任务.
 FFFFFFFF 
 783
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Teleporta_todo_o_grupo_para_Elemental
-FFFFFFFF da_�gua_level_7_(m�stico).
+FFFFFFFF 队伍用于
+FFFFFFFF 等级 7 ().
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Use-o_nas_coordenadas_X:1965_Y:1770 
-FFFF0000 Obs._Relacionado_com_Quest�
+FFFF0000 X:1965 Y:1770
+FFFF0000 配合任务¸
 FFFFFFFF 
 784
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Teleporta_todo_o_grupo_para_Elemental
-FFFFFFFF da_�gua_level_8_(m�stico).
+FFFFFFFF 队伍用于
+FFFFFFFF 等级 8 ().
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Use-o_nas_coordenadas_X:1965_Y:1770 
-FFFF0000 Obs._Relacionado_com_Quest�
+FFFF0000 X:1965 Y:1770
+FFFF0000 配合任务¸
 FFFFFFFF 
 785
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Teleporta_todo_o_grupo_para_Elemental
-FFFFFFFF da_�gua_level_final_(m�stico).
+FFFFFFFF 队伍用于
+FFFFFFFF 等级 ().
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Use-o_nas_coordenadas_X:1965_Y:1770 
-FFFF0000 Obs._Relacionado_com_Quest.
-FFFFFFFF
+FFFF0000 X:1965 Y:1770
+FFFF0000 配合任务.
+FFFFFFFF 
 1721
-FFFF00FF [Item_composto]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Ingrediente para produzir a Griupan.
+FFFFFFFF 用于 .
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
@@ -589,9 +629,9 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 1722
-FFFF00FF [Item_composto]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Ingrediente para produzir a Griupan.
+FFFFFFFF 用于 .
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
@@ -599,9 +639,9 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 1723
-FFFF00FF [Item_composto]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Ingrediente para produzir a Griupan.
+FFFFFFFF 用于 .
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
@@ -609,9 +649,9 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 1724
-FFFF00FF [Item_composto]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Ingrediente para produzir a Griupan.
+FFFFFFFF 用于 .
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
@@ -619,9 +659,9 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 1725
-FFFF00FF [Item_composto]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Ingrediente para produzir a Griupan.
+FFFFFFFF 用于 .
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
@@ -629,81 +669,91 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 1726
-FFFF00FF [_Familiar_]
+FFFF00FF [ ]
 FFFFFFFF 
-FFFFFFFF Equipa_em_frente_�_Medalha_de_Guilda
-FFFFFFFF Auxilia_o_ataque.
+FFFFFFFF 徽章公会
+FFFFFFFF 攻击.
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 1731
-FFFF00FF [Item_premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Necess�rio_para_entrar_no_Quarto_Secreto.
-FFFFFFFF Quest_Arcana,_teste_sua_habilidade.
-FFFFFFFF O_grupo_todo_poder�_entrar_e_s�_o_l�der 
-FFFFFFFF precisa_ter_a_entrada.
+FFFFFFFF 用于 .
+FFFFFFFF 任务 , 技能.
+FFFFFFFF 队伍队长
+FFFFFFFF 入口.
 FFFFFFFF 
-FFFF0000 Obs._Relacionado_com_Quest:_Quarto_Secreto.
+FFFF0000 配合任务: .
 FFFFFFFF 
 1732
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Item_que_permite_acesso_�_�ltima_parte
-FFFFFFFF da_quest_Quarto_Secreto.
+FFFFFFFF 物品可以
+FFFFFFFF 任务 .
 FFFFFFFF 
-FFFF0000 Obs._Pode_obter_derrotando_o_rei_do
-FFFF0000 reino_oponente._Relacionado_com_Quests:
-FFFF0000 Quarto_Secreto,_Tempestade_Inacab�vel.
+FFFF0000 获得
+FFFF0000 王国目标. 配合 :
+FFFF0000 
+FFFFFFFF 
+1739
+FFFFFFFF 
+FFFF00FF [物品活动]
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 物品活动天 .
+FFFFFFFF 
+FFFFFFFF 幸运 , .
+FFFFFFFF 
 FFFFFFFF 
 1772
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Usado_para_entrar_nos_25_n�veis_da  
-FFFFFFFF Quest_Cubo_da_Maldade.
+FFFFFFFF 用于 25
+FFFFFFFF 任务混沌魔方.
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Use_nas_coordenadas,_X:2391_Y:1735.
+FFFF0000 X:2391 Y:1735.
 FFFFFFFF 
 2441
-FFFF00FF [J�ia_para_composi��o]
+FFFF00FF [宝石用于合成]
 FFFFFFFF 
-FFFFFFFF Comp�e_com_item_refinado_at�_+9.
-FFFFFFFF Op��o_de_aumentar_a_porcentagem 
-FFFFFFFF de_drop.
+FFFFFFFF 配合物品最高 +9.
+FFFFFFFF 属性
+FFFFFFFF 掉落.
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 2442
-FFFF00FF [J�ia_para_composi��o]
+FFFF00FF [宝石用于合成]
 FFFFFFFF 
-FFFFFFFF Comp�e_com_item_refinado_at�_+9
-FFFFFFFF Poder�_obter_op��o_de_dano_m�ximo.
+FFFFFFFF 配合物品最高 +9
+FFFFFFFF 获得属性伤害最大.
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 2443
-FFFF00FF [J�ia_para_composi��o]
+FFFF00FF [宝石用于合成]
 FFFFFFFF 
-FFFFFFFF Comp�e_com_item_refinado_at�_+9.
-FFFFFFFF Poder�_obter_op��o_de_extra_EXP.
+FFFFFFFF 配合物品最高 +9.
+FFFFFFFF 获得属性经验.
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 2444
-FFFF00FF [J�ia_para_composi��o]
+FFFF00FF [宝石用于合成]
 FFFFFFFF 
-FFFFFFFF Comp�e_com_item_refinado_at�_+9.
-FFFFFFFF Poder�_obter_op��o_de_minimizar
-FFFFFFFF dano.
+FFFFFFFF 配合物品最高 +9.
+FFFFFFFF 获得属性
+FFFFFFFF 伤害.
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
@@ -712,2362 +762,2512 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF00FF [Item_de_Redefini��o]
-FFFFFFFF Item_quem_cont�m_uma_redefini��o_de_armaduras.
-FFFFFFFF Quando_clicado_com_bot�o_direito,_esta_op��o
-FFFFFFFF ser�_adicionada_ao_Elmo_de_mesmo_n�vel.
-FFFF0000 Uso_para_Elmos_equipados_e_abaixo_de_+9.
+FFFF00FF [物品 ]
+FFFFFFFF 物品 .
+FFFFFFFF 当配合 , 属性
+FFFFFFFF 头盔等级.
+FFFF0000 用于 +9.
 FFFF0000 
 3022
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF00FF [Item_de_Redefini��o]
-FFFFFFFF Item_quem_cont�m_uma_redefini��o_de_armaduras.
-FFFFFFFF Quando_clicado_com_bot�o_direito,_esta_op��o
-FFFFFFFF ser�_adicionada_�_Armadura_de_mesmo_n�vel.
-FFFF0000 Uso_para_Armaduras_equipadas_e_abaixo_de_+9.
-FFFF0000
+FFFF00FF [物品 ]
+FFFFFFFF 物品 .
+FFFFFFFF 当配合 , 属性
+FFFFFFFF 防具等级.
+FFFF0000 用于 +9.
+FFFF0000 
 3023
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF00FF [Item_de_Redefini��o]
-FFFFFFFF Item_quem_cont�m_uma_redefini��o_de_armaduras.
-FFFFFFFF Quando_clicado_com_bot�o_direito,_esta_op��o
-FFFFFFFF ser�_adicionada_�_Cal�a_de_mesmo_n�vel.
-FFFF0000 Uso_para_Cal�as_equipadas_e_abaixo_de_+9.
+FFFF00FF [物品 ]
+FFFFFFFF 物品 .
+FFFFFFFF 当配合 , 属性
+FFFFFFFF 护腿等级.
+FFFF0000 用于 +9.
 FFFF0000 
 3024
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF00FF [Item_de_Redefini��o]
-FFFFFFFF Item_quem_cont�m_uma_redefini��o_de_armaduras.
-FFFFFFFF Quando_clicado_com_bot�o_direito,_esta_op��o
-FFFFFFFF ser�_adicionada_�s_Luvas_de_mesmo_n�vel.
-FFFF0000 Uso_para_Luvas_equipadas_e_abaixo_de_+9.
+FFFF00FF [物品 ]
+FFFFFFFF 物品 .
+FFFFFFFF 当配合 , 属性
+FFFFFFFF 手套等级.
+FFFF0000 用于手套 +9.
 FFFF0000 
 3025
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF00FF [Item_de_Redefini��o]
-FFFFFFFF Item_quem_cont�m_uma_redefini��o_de_armaduras.
-FFFFFFFF Quando_clicado_com_bot�o_direito,_esta_op��o
-FFFFFFFF ser�_adicionada_�s_Botas_de_mesmo_n�vel.
-FFFF0000 Uso_para_Botas_equipadas_e_abaixo_de_+9
+FFFF00FF [物品 ]
+FFFFFFFF 物品 .
+FFFFFFFF 当配合 , 属性
+FFFFFFFF 战靴等级.
+FFFF0000 用于战靴 +9
 FFFF0000 
+3140
+FFFF00FF [神圣合成素材]
+FFFFFFFF 用于半神装备合成、披风进阶及
+FFFFFFFF 高阶强化保护的重要珍稀宝石。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
 3160
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Utilize para alterar
-FFFFFFFF a cor de seu Reino
+FFFFFFFF 使用用于
+FFFFFFFF 王国
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Uso apenas sem Guilda.
+FFFF0000 仅限无需公会.
 FFFF0000 
 FFFFFFFF 
 3161
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Utilize para alterar
-FFFFFFFF a cor de seu Reino
+FFFFFFFF 使用用于
+FFFFFFFF 王国
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Apenas o l�der usa.
-FFFF0000 Obs2. uso permitido apenas 
-FFFFFFFF na segunda ou ter�a-feira.
+FFFF0000 仅限队长 .
+FFFF0000 2. 仅限
+FFFFFFFF 
 3170
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Entrada_para_teste:
-FFFFFFFF Monstros_compostos.
+FFFFFFFF 入口用于 :
+FFFFFFFF 怪物 .
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Usa-se_no_Coliseu_em_Azran.
-FFFF0000 Obs._Quando?_10h_PM_dentro_do_jogo.
+FFFF0000 阿兹兰.
+FFFF0000 当? 10h 内部 .
 FFFFFFFF 
 3171
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Item_necess�rio_para_testar_a_sua 
-FFFFFFFF bravura_no_Quarto_Secreto_(M�stico).
-FFFFFFFF Gasta_apenas_1_item_mesmo_entrando 
-FFFFFFFF com_o_grupo.
-FFFF0000 Use_nas_coordenadas:_X: 1046_Y:1690 
-FFFF0000 Obs._Relacionado_QUEST
+FFFFFFFF 物品用于
+FFFFFFFF ().
+FFFFFFFF 仅限 1 物品
+FFFFFFFF 配合队伍.
+FFFF0000 X: 1046 Y:1690
+FFFF0000 任务
 FFFFFFFF 
 3172
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Item_necess�rio_para_testar_a_sua 
-FFFFFFFF bravura_no_Quarto_Secreto_(Normal).
-FFFFFFFF Gasta_apenas_1_item_mesmo_entrando 
-FFFFFFFF com_o_grupo.
-FFFF0000 Use_nas_coordenadas:_X: 1046_Y:1690  
-FFFF0000 Obs._Relacionado_QUEST.
+FFFFFFFF 物品用于
+FFFFFFFF (普通).
+FFFFFFFF 仅限 1 物品
+FFFFFFFF 配合队伍.
+FFFF0000 X: 1046 Y:1690
+FFFF0000 任务.
 FFFFFFFF 
 3173
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Transporta_todos_os_membros_do_grupo 
-FFFFFFFF para_Zona_Elemental_de_�gua_(normal) 
-FFFFFFFF Level_1.
+FFFFFFFF 全部队伍
+FFFFFFFF 用于区域 (普通)
+FFFFFFFF 等级 1.
 FFFFFFFF 
-FFFF0000 Use-o_nas_coordenadas_X:1965_Y:1770
-FFFF0000 Obs._Relacionado_QUEST.
+FFFF0000 X:1965 Y:1770
+FFFF0000 任务.
 FFFFFFFF 
 3174
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Transporta_todos_os_membros_do_grupo 
-FFFFFFFF para_Zona_Elemental_de_�gua_(normal) 
-FFFFFFFF Level_2.
+FFFFFFFF 全部队伍
+FFFFFFFF 用于区域 (普通)
+FFFFFFFF 等级 2.
 FFFFFFFF 
-FFFF0000 Use-o_nas_coordenadas_X:1965_Y:1770 
-FFFF0000 Obs._Relacionado_QUEST.
+FFFF0000 X:1965 Y:1770
+FFFF0000 任务.
 FFFFFFFF 
 3175
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Transporta_todos_os_membros_do_grupo 
-FFFFFFFF para_Zona_Elemental_de_�gua_(normal) 
-FFFFFFFF Level_3.
+FFFFFFFF 全部队伍
+FFFFFFFF 用于区域 (普通)
+FFFFFFFF 等级 3.
 FFFFFFFF 
-FFFF0000 Use-o_nas_coordenadas_X:1965_Y:1770 
-FFFF0000 Obs._Relacionado_QUEST.
+FFFF0000 X:1965 Y:1770
+FFFF0000 任务.
 FFFFFFFF 
 3176
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Transporta_todos_os_membros_do_grupo
-FFFFFFFF para_Zona_Elemental_de_�gua_(normal)
-FFFFFFFF Level_4.
+FFFFFFFF 全部队伍
+FFFFFFFF 用于区域 (普通)
+FFFFFFFF 等级 4.
 FFFFFFFF 
-FFFF0000 Use-o_nas_coordenadas_X:1965_Y:1770
-FFFF0000 Obs._Relacionado_QUEST.
+FFFF0000 X:1965 Y:1770
+FFFF0000 任务.
 FFFFFFFF 
 3177
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Transporta_todos_os_membros_do_grupo
-FFFFFFFF para_Zona_Elemental_de_�gua_(normal)
-FFFFFFFF Level_5.
+FFFFFFFF 全部队伍
+FFFFFFFF 用于区域 (普通)
+FFFFFFFF 等级 5.
 FFFFFFFF 
-FFFF0000 Use-o_nas_coordenadas_X:1965_Y:1770
-FFFF0000 Obs._Relacionado_QUEST.
+FFFF0000 X:1965 Y:1770
+FFFF0000 任务.
 FFFFFFFF 
 3178
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Transporta_todos_os_membros_do_grupo
-FFFFFFFF para_Zona_Elemental_de_�gua_(normal)
-FFFFFFFF Level_6.
+FFFFFFFF 全部队伍
+FFFFFFFF 用于区域 (普通)
+FFFFFFFF 等级 6.
 FFFFFFFF 
-FFFF0000 Use-o_nas_coordenadas_X:1965_Y:1770
-FFFF0000 Obs._Relacionado_QUEST.
+FFFF0000 X:1965 Y:1770
+FFFF0000 任务.
 FFFFFFFF 
 3179
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Transporta_todos_os_membros_do_grupo
-FFFFFFFF para_Zona_Elemental_de_�gua_(normal)
-FFFFFFFF Level_7.
+FFFFFFFF 全部队伍
+FFFFFFFF 用于区域 (普通)
+FFFFFFFF 等级 7.
 FFFFFFFF 
-FFFF0000 Use-o_nas_coordenadas_X:1965_Y:1770
-FFFF0000 Obs._Relacionado_QUEST.
+FFFF0000 X:1965 Y:1770
+FFFF0000 任务.
 FFFFFFFF 
 3180
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Transporta_todos_os_membros_do_grupo
-FFFFFFFF para_Zona_Elemental_de_�gua_(normal)
-FFFFFFFF Level_8.
+FFFFFFFF 全部队伍
+FFFFFFFF 用于区域 (普通)
+FFFFFFFF 等级 8.
 FFFFFFFF 
-FFFF0000 Use-o_nas_coordenadas_X:1965_Y:1770
-FFFF0000 Obs._Relacionado_QUEST.
+FFFF0000 X:1965 Y:1770
+FFFF0000 任务.
 FFFFFFFF 
 3181
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Transporta_todos_os_membros_do_grupo
-FFFFFFFF para_Zona_Elemental_de_�gua_(normal)
-FFFFFFFF Level_Final.
+FFFFFFFF 全部队伍
+FFFFFFFF 用于区域 (普通)
+FFFFFFFF 等级 .
 FFFFFFFF 
-FFFF0000 Use-o_nas_coordenadas_X:1965_Y:1770
-FFFF0000 Obs._Relacionado_QUEST. 
+FFFF0000 X:1965 Y:1770
+FFFF0000 任务.
 FFFFFFFF 
 3182
-FFFF00FF [Item_premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Transporta_todos_os_membros_do_grupo
-FFFFFFFF para_Zona_Elemental_de_�gua_(Arcano)
-FFFFFFFF Level_1.
+FFFFFFFF 全部队伍
+FFFFFFFF 用于区域 ()
+FFFFFFFF 等级 1.
 FFFFFFFF 
-FFFF0000 Use-o_nas_coordenadas_X:1965_Y:1770
-FFFF0000 Obs._Relacionado_QUEST.
+FFFF0000 X:1965 Y:1770
+FFFF0000 任务.
 FFFFFFFF 
 3183
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Transporta_todos_os_membros_do_grupo
-FFFFFFFF para_Zona_Elemental_de_�gua_(Arcano)
-FFFFFFFF Level_2.
+FFFFFFFF 全部队伍
+FFFFFFFF 用于区域 ()
+FFFFFFFF 等级 2.
 FFFFFFFF 
-FFFF0000 Use-o_nas_coordenadas_X:1965_Y:1770
-FFFF0000 Obs._Relacionado_QUEST�
+FFFF0000 X:1965 Y:1770
+FFFF0000 任务¸
 FFFFFFFF 
 3184
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Transporta_todos_os_membros_do_grupo
-FFFFFFFF para_Zona_Elemental_de_�gua_(Arcain)
-FFFFFFFF Level_3.
+FFFFFFFF 全部队伍
+FFFFFFFF 用于区域 ()
+FFFFFFFF 等级 3.
 FFFFFFFF 
-FFFF0000 Use-o_nas_coordenadas_X:1965_Y:1770
-FFFF0000 Obs._Relacionado_QUEST�
+FFFF0000 X:1965 Y:1770
+FFFF0000 任务¸
 FFFFFFFF 
 3185
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Transporta_todos_os_membros_do_grupo
-FFFFFFFF para_Zona_Elemental_de_�gua_(Arcano)
-FFFFFFFF Level_4.
+FFFFFFFF 全部队伍
+FFFFFFFF 用于区域 ()
+FFFFFFFF 等级 4.
 FFFFFFFF 
-FFFF0000 Use-o_nas_coordenadas_X:1965_Y:1770
-FFFF0000 Obs._Relacionado_QUEST.
+FFFF0000 X:1965 Y:1770
+FFFF0000 任务.
 FFFFFFFF 
 3186
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Transporta_todos_os_membros_do_grupo
-FFFFFFFF para_Zona_Elemental_de_�gua_(Arcano)
-FFFFFFFF Level_5.
+FFFFFFFF 全部队伍
+FFFFFFFF 用于区域 ()
+FFFFFFFF 等级 5.
 FFFFFFFF 
-FFFF0000 Use-o_nas_coordenadas_X:1965_Y:1770
-FFFF0000 Obs._Relacionado_QUEST.
+FFFF0000 X:1965 Y:1770
+FFFF0000 任务.
 FFFFFFFF 
 3187
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Transporta_todos_os_membros_do_grupo
-FFFFFFFF para_Zona_Elemental_de_�gua_(Arcano)
-FFFFFFFF Level_6.
+FFFFFFFF 全部队伍
+FFFFFFFF 用于区域 ()
+FFFFFFFF 等级 6.
 FFFFFFFF 
-FFFF0000 Use-o_nas_coordenadas_X:1965_Y:1770
-FFFF0000 Obs._Relacionado_QUEST.
+FFFF0000 X:1965 Y:1770
+FFFF0000 任务.
 FFFFFFFF 
 3188
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Transporta_todos_os_membros_do_grupo
-FFFFFFFF para_Zona_Elemental_de_�gua_(Arcano)
-FFFFFFFF Level_7.
+FFFFFFFF 全部队伍
+FFFFFFFF 用于区域 ()
+FFFFFFFF 等级 7.
 FFFFFFFF 
-FFFF0000 Use-o_nas_coordenadas_X:1965_Y:1770
-FFFF0000 Obs._Relacionado_QUEST.
+FFFF0000 X:1965 Y:1770
+FFFF0000 任务.
 FFFFFFFF 
 3189
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Transporta_todos_os_membros_do_grupo
-FFFFFFFF para_Zona_Elemental_de_�gua_(Arcano)
-FFFFFFFF Level_8.
+FFFFFFFF 全部队伍
+FFFFFFFF 用于区域 ()
+FFFFFFFF 等级 8.
 FFFFFFFF 
-FFFF0000 Use-o_nas_coordenadas_X:1965_Y:1770
-FFFF0000 Obs._Relacionado_QUEST.
+FFFF0000 X:1965 Y:1770
+FFFF0000 任务.
 FFFFFFFF 
 3190
-FFFF00FF [Item_de_QUEST]
+FFFF00FF [物品任务]
 FFFFFFFF 
-FFFFFFFF Transporta_todos_os_membros_do_grupo
-FFFFFFFF para_Zona_Elemental_de_�gua_(Arcano)
-FFFFFFFF Level_Final.
+FFFFFFFF 全部队伍
+FFFFFFFF 用于区域 ()
+FFFFFFFF 等级 .
 FFFFFFFF 
-FFFF0000 Use-o_nas_coordenadas_X:1965_Y:1770
-FFFF0000 Obs._Relacionado_QUEST.
+FFFF0000 X:1965 Y:1770
+FFFF0000 任务.
 FFFFFFFF 
 3200
-FFFF00FF [Alquimia_Avan�ada]
+FFFF00FF [ ]
 FFFFFFFF 
-FFFFFFFF Reduz_o_tempo_de_recupera��o
-FFFFFFFF das T�cnicas_em_1_segundo.
+FFFFFFFF 降低时间
+FFFFFFFF 1 秒.
 FFFFFFFF 
-FFFF0000 Concede_um_encantamento
-FFFF0000 por_tempo_limitado.
-FFFF0000 Clique_para_usar.
+FFFF0000 赋予
+FFFF0000 时间 .
+FFFF0000 用于使用.
 FFFFFFFF 
 3201
-FFFF00FF [Alquimia_Avan�ada]
+FFFF00FF [ ]
 FFFFFFFF 
-FFFFFFFF Aumenta_25_pontos_de
-FFFFFFFF todas_as_resist�ncias
+FFFFFFFF 提升 25 点数
+FFFFFFFF 全部
 FFFFFFFF 
-FFFF0000 Concede_um_encantamento
-FFFF0000 por_tempo_limitado.
-FFFF0000 Clique_para_usar.
-FFFFFFFF  
+FFFF0000 赋予
+FFFF0000 时间 .
+FFFF0000 用于使用.
+FFFFFFFF 
 3202
-FFFF00FF [Alquimia_Avan�ada]
+FFFF00FF [ ]
 FFFFFFFF 
-FFFFFFFF Detecta_personagens
-FFFFFFFF invis�veis.
+FFFFFFFF 角色
 FFFFFFFF 
-FFFF0000 Concede_um_encantamento
-FFFF0000 por_tempo_limitado.
-FFFF0000 Clique_para_usar.
+FFFFFFFF 
+FFFF0000 赋予
+FFFF0000 时间 .
+FFFF0000 用于使用.
 FFFFFFFF 
 3203
-FFFF00FF [Alquimia_Avan�ada]
+FFFF00FF [ ]
 FFFFFFFF 
-FFFFFFFF Remove_a_penalidade
-FFFFFFFF causada_por_cancelamento.
 FFFFFFFF 
-FFFF0000 Concede_um_encantamento
-FFFF0000 por_tempo_limitado.
-FFFF0000 Clique_para_usar.
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 赋予
+FFFF0000 时间 .
+FFFF0000 用于使用.
 FFFFFFFF 
 3204
-FFFF00FF [Alquimia_Avan�ada]
+FFFF00FF [ ]
 FFFFFFFF 
-FFFFFFFF Absorve_o_HP_do_alvo
-FFFFFFFF durante_os_ataques.
+FFFFFFFF HP 目标
+FFFFFFFF 持续 .
 FFFFFFFF 
-FFFF0000 Concede_um_encantamento
-FFFF0000 por_tempo_limitado.
-FFFF0000 Clique_para_usar.
+FFFF0000 赋予
+FFFF0000 时间 .
+FFFF0000 用于使用.
 FFFFFFFF 
 3205
-FFFF00FF [Alquimia_Avan�ada]
+FFFF00FF [ ]
 FFFFFFFF 
-FFFFFFFF Aumenta_o_HP_m�ximo
-FFFFFFFF e_defesa_do_personagem.
+FFFFFFFF 提升 HP 最大
+FFFFFFFF 防御角色.
 FFFFFFFF 
-FFFF0000 Concede_um_encantamento
-FFFF0000 por_tempo_limitado.
-FFFF0000 Clique_para_usar.
+FFFF0000 赋予
+FFFF0000 时间 .
+FFFF0000 用于使用.
 FFFFFFFF 
 3206
-FFFF00FF [Alquimia_Avan�ada]
+FFFF00FF [ ]
 FFFFFFFF 
-FFFFFFFF Aumenta_o_HP_m�ximo
-FFFFFFFF e_ataque_do_personagem.
+FFFFFFFF 提升 HP 最大
+FFFFFFFF 攻击角色.
 FFFFFFFF 
-FFFF0000 Concede_um_encantamento
-FFFF0000 por_tempo_limitado.
-FFFF0000 Clique_para_usar.
+FFFF0000 赋予
+FFFF0000 时间 .
+FFFF0000 用于使用.
 FFFFFFFF 
 3207
-FFFF00FF [Alquimia_Avan�ada]
+FFFF00FF [ ]
 FFFFFFFF 
-FFFFFFFF Permite_abrir_o_dep�sito
-FFFFFFFF em_qualquer_local_do_jogo.
+FFFFFFFF 可以
+FFFFFFFF 地点 .
 FFFFFFFF 
-FFFF0000 Uso_�nico.
-FFFF0000 Clique_para_usar.
+FFFF0000 
+FFFF0000 用于使用.
 FFFF0000 
 FFFFFFFF 
 3208
-FFFF00FF [Alquimia_Avan�ada]
+FFFF00FF [ ]
 FFFFFFFF 
-FFFFFFFF Aumenta_a_precis�o_de
-FFFFFFFF ataque_do_personagem.
+FFFFFFFF 提升命中
+FFFFFFFF 攻击角色.
 FFFFFFFF 
-FFFF0000 Concede_um_encantamento
-FFFF0000 por_tempo_limitado.
-FFFF0000 Clique_para_usar.
-FFFFFFFF
-3209 
-FFFF00FF [Alquimia_Avan�ada]
+FFFF0000 赋予
+FFFF0000 时间 .
+FFFF0000 用于使用.
 FFFFFFFF 
-FFFFFFFF Converte_metade_do
-FFFFFFFF MP_em_HP.
+3209
+FFFF00FF [ ]
 FFFFFFFF 
-FFFF0000 Concede_um_encantamento
-FFFF0000 por_tempo_limitado.
-FFFF0000 Clique_para_usar.
-FFFFFFFF
-3463
-FFFF00FF [Ressurrei��o]
 FFFFFFFF 
-FFFFFFFF Ao_morrer,_n�o_retornar�
-FFFFFFFF para_a_cidade,_reviver�
-FFFFFFFF no_mesmo_local.
-FFFF0000 
-FFFF0000 
-FFFF0000 
-FFFF0000
+FFFFFFFF MP HP.
+FFFFFFFF 
+FFFF0000 赋予
+FFFF0000 时间 .
+FFFF0000 用于使用.
+FFFFFFFF 
+3210
+FFFFFFFF 
+FFFF00FF [物品活动]
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 物品用于幸运活动.
+FFFFFFFF 
+FFFFFFFF 
+FFFF00FF 最高阿米亚
+FFFF0000 [ 交易]
+3211
+FFFFFFFF 
+FFFF00FF [物品活动]
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 物品用于幸运活动.
+FFFFFFFF 
+FFFFFFFF 
+FFFF00FF 最高阿米亚
+FFFF0000 [ 交易]
+3212
+FFFFFFFF 
+FFFF00FF [物品活动]
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 物品用于幸运活动.
+FFFFFFFF 
+FFFFFFFF 
+FFFF00FF 最高阿米亚
+FFFF0000 [ 交易]
+3213
+FFFFFFFF 
+FFFF00FF [物品活动]
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 物品用于幸运活动.
+FFFFFFFF 
+FFFFFFFF 
+FFFF00FF 最高阿米亚
+FFFF0000 [ 交易
 3310
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Po��o_que_aumenta_o_poder_de_ataque.
+FFFFFFFF 药水提升力量攻击.
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Atalho_tecla_E._Aumenta_um_pouco
-FFFF0000 o_poder_de_ataque_e_o_movimento_+2.
-FFFF0000 Durabilidade:_30_minutos/po��o.
+FFFF0000 提升
+FFFF0000 力量攻击 +2.
+FFFF0000 30 分钟/药水.
 FFFFFFFF 
 3311
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Po��o_que_aumenta_o_poder_de_ataque.
+FFFFFFFF 药水提升力量攻击.
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Atalho_tecla_E.
-FFFF0000 Efeito:_Aumenta_poder_de_ataque.
-FFFF0000 Durabilidade:_60_minutos/po��o.
+FFFF0000 
+FFFF0000 效果： 提升力量攻击.
+FFFF0000 60 分钟/药水.
 FFFFFFFF 
 3312
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Po��o_que_aumenta_o_poder_de_ataque.
+FFFFFFFF 药水提升力量攻击.
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Atalho_tecla_E._Efeito:_Aumenta
-FFFF0000 muito_o_poder_de_ataque.
-FFFF0000 Durabilidade:_60_minutos/po��o.
+FFFF0000 效果： 提升
+FFFF0000 力量攻击.
+FFFF0000 60 分钟/药水.
 FFFFFFFF 
 3313
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Po��o_que_aumenta_o_limite_m�ximo_de
-FFFFFFFF mana_e_HP.
+FFFFFFFF 药水提升上限最大
+FFFFFFFF 法力 HP.
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Aumenta_10%.
-FFFF0000 Dura��o:_1_hora.
+FFFF0000 提升 10%.
+FFFF0000 持续时间： 1 小时.
 FFFFFFFF 
 3314
-FFFF00FF [Item_Premium]
-FFFFFFFF 
-FFFFFFFF Um_suculento_frango_assado._Melhora_a
-FFFFFFFF condi��o_do_personagem_atrav�s_da_comida.
+FFFF00FF [物品 ]
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Efeito:_aumenta_o_ataque_contra_monstros.
-FFFF0000 Dura��o:_4_horas._Efeito_n�o_cumulativo.
+FFFFFFFF 角色 .
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 效果： 提升攻击怪物.
+FFFF0000 持续时间： 4 小时. 效果 .
 FFFFFFFF 
 3315
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Aumenta_a_vida_�til_de_Montarias
-FFFFFFFF tipo_cavalo._Aumenta_+1_de_vida_�til.
+FFFFFFFF 提升生命坐骑
+FFFFFFFF 提升 +1 生命 .
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Limite_de_vida_�til_�_at�_60.
+FFFF0000 上限生命 é 最高 60.
 FFFFFFFF 
 3319
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Po��o_que_aumenta_o_poder_de_ataque.
+FFFFFFFF 药水提升力量攻击.
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Atalho_tecla_E._Efeito:_Aumenta
-FFFF0000 pouco_o_poder_de_ataque_e_+2_em_movimento.
-FFFF0000 Durabilidade:_20_horas/po��o.
+FFFF0000 效果： 提升
+FFFF0000 力量攻击 +2 .
+FFFF0000 20 小时/药水.
 FFFFFFFF 
 3320
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Po��o_que_aumenta_o_poder_de_ataque.
+FFFFFFFF 药水提升力量攻击.
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Atalho_tecla_E.
-FFFF0000 Efeito:_Aumenta_poder_de_ataque.
-FFFF0000 Durabilidade:_20_horas/po��o.
+FFFF0000 
+FFFF0000 效果： 提升力量攻击.
+FFFF0000 20 小时/药水.
 FFFFFFFF 
 3321
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Po��o_que_aumenta_o_poder_de_ataque.
+FFFFFFFF 药水提升力量攻击.
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Atalho_tecla_E.
-FFFF0000 Aumenta_bastante_o_poder_de_ataque.
-FFFF0000 Durabilidade:_20_horas/po��o.
+FFFF0000 
+FFFF0000 提升力量攻击.
+FFFF0000 20 小时/药水.
 FFFFFFFF 
 3322
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Recupera_500_de_HP.
+FFFFFFFF 恢复 500 HP.
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Atalho:_Tecla_Q.
-FFFF0000 Efeito: +500 HP.
+FFFF0000 快捷键： Q.
+FFFF0000 效果： +500 HP.
 FFFFFFFF 
 3323
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Recupera_500_de_Mana.
+FFFFFFFF 恢复 500 法力.
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Atalho:_Tecla_W.
-FFFF0000 Efeito: +500 MP.
+FFFF0000 快捷键： W.
+FFFF0000 效果： +500 MP.
 FFFFFFFF 
 3324
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Transfere_o_grupo_todo_para_a_zona
-FFFFFFFF de_Pesadelo_(normal).
+FFFFFFFF 队伍用于区域
+FFFFFFFF 噩梦 (普通).
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Usar_no_reino_de_Erion.
+FFFF0000 使用王国艾里翁.
 FFFFFFFF 
 3325
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Transfere_o_grupo_todo_para_a_zona
-FFFFFFFF de_Pesadelo_(Mistico).
+FFFFFFFF 队伍用于区域
+FFFFFFFF 噩梦 ().
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Usar_no_reino_de_Armia.
+FFFF0000 使用王国阿米亚.
 FFFFFFFF 
 3326
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Transfere_o_grupo_todo_para_a_zona
-FFFFFFFF de_Pesadelo_(Arcano).
+FFFFFFFF 队伍用于区域
+FFFFFFFF 噩梦 ().
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Usar_no_reino_de_Azran.
+FFFF0000 使用王国阿兹兰.
 FFFFFFFF 
 3327
-FFFF00FF [Item_composto]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF �_parte_da_entrada_do_Quest_Pesadelo.
-FFFFFFFF Junte_3_e_v�_at�_ao_Alquimista_Jeffi
-FFFFFFFF +_1_milh�o_de_GOLD.
-FFFFFFFF Jeffi_transformar�_em_entrada.
+FFFFFFFF É 入口任务噩梦.
+FFFFFFFF 3 最高
+FFFFFFFF + 1 金币.
+FFFFFFFF 入口.
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 3328
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Entrada_pessoal_para_Zona_Port�o_do
-FFFFFFFF Inferno.
+FFFFFFFF 入口用于区域
+FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 3329
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Entrada_do_todo_grupo_para_Zona
-FFFFFFFF Port�o_do_Inferno.
-FFFFFFFF 
+FFFFFFFF 入口队伍用于区域
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
 FFFFFFFF 
 3330
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Quando_voc�_digitar_o_comando_/canais,
-FFFFFFFF poder�_ver_o_chat_de_todos_os_canais_do
-FFFFFFFF servidor.
+FFFFFFFF 当
+FFFFFFFF 全部
 FFFFFFFF 
-FFFF0000 �_nescess�rio_que_o_item_esteja_no_invent�rio 
-FFFFFFFF
+FFFFFFFF 
+FFFF0000 É 物品背包
+FFFFFFFF 
 FFFFFFFF 
 3331
-FFFF00FF [Item_de_entrada]
+FFFF00FF [物品入口]
 FFFFFFFF 
-FFFFFFFF Item_que_possibilita_a_entrada_para_a
-FFFFFFFF Cidade_da_Felicidade.
+FFFFFFFF 物品入口用于
+FFFFFFFF 城镇 .
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs.Proibida_para_menores_de_18_anos.
-FFFF0000 Obs._Use_bot�o_direito_do_mouse.
+FFFF0000 用于 18 .
+FFFF0000 鼠标右键.
 FFFFFFFF 
 3332
-FFFF00FF [Item_Premium]
-FFFFFFFF 
-FFFFFFFF Transforme-se_em_Javali_Selvagem.
+FFFF00FF [物品 ]
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Imposs�vel_de_usar_Montaria.
-FFFF0000 Dura��o_900_segundos.
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 无法使用坐骑.
+FFFF0000 900 秒.
 FFFFFFFF 
 3333
-FFFF00FF [Item_Premium]
-FFFFFFFF 
-FFFFFFFF Transforme-se_em_Lobo.
+FFFF00FF [物品 ]
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Imposs�vel_de_usar_Montaria.
-FFFF0000 Dura��o_900_segundos.
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 无法使用坐骑.
+FFFF0000 900 秒.
 FFFFFFFF 
 3334
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Transforme-se_em_Golem_de_Fogo.
+FFFFFFFF 火焰.
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Imposs�vel_de_usar_Montaria.
-FFFF0000 Dura��o_900_segundos.
+FFFF0000 无法使用坐骑.
+FFFF0000 900 秒.
 FFFFFFFF 
 3335
-FFFF00FF [Item_Premium]
-FFFFFFFF 
-FFFFFFFF Desativar_a_transforma��o.
+FFFF00FF [物品 ]
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Uso_somente_quando_estiver
-FFFF0000 transformado.
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 仅限当
+FFFF0000 
 FFFFFFFF 
 3336
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Devolve_100_de_cada_status_atribuidos
-FFFFFFFF em_For�a,_Mente,_Agilidade_e_Stamina.
+FFFFFFFF 100 属性
+FFFFFFFF 力量, , .
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Uso_atrav�s_do_Mestre_de_Habilidade.
-FFFF0000 Poss�vel_de_usar_com_item_equipado.
-FFFFFFFF
+FFFF0000 技能.
+FFFF0000 可以使用配合物品 .
+FFFFFFFF 
 3338
-FFFF00FF [Item_Premium]
-FFFFFFFF Utilize_este_item_no_lugar_da_Pedra_Secreta
-FFFFFFFF para_diminuir_a_chance_de_quebra_durante
-FFFFFFFF a_combina��o_de_itens_acima_do_n�vel_+12.
-FFFFFFFF A_combina��o_deve_ser_feita_no_Alquimista Odin.
+FFFF00FF [物品 ]
+FFFFFFFF 使用物品秘银之石
+FFFFFFFF 用于几率持续
+FFFFFFFF 合成物品等级 +12.
+FFFFFFFF 合成 .
 FFFFFFFF 
-FFFF0000 Obs._A probabilidade_de_quebrar_ser�_menor
-FFFF0000 conforme_o_n�mero_de_itens_equipados.
-FFFFFFFF  
+FFFF0000 
+FFFF0000 物品 .
+FFFFFFFF 
 3343
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Dispensa_os_pontos_ca�ticos_de_-50
-FFFFFFFF para_0.
+FFFFFFFF 点数 -50
+FFFFFFFF 用于 0.
 FFFFFFFF 
-FFFF0000 Obs._Condi��o_de_ponto_ca�tico
-FFFF0000 superior_a_-49._Clique_com_bot�o
-FFFF0000 direito_do_mouse_pra_uso.
+FFFF0000 点数
+FFFF0000 49. 配合
+FFFF0000 
 FFFFFFFF 
 3344
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF De_filhote_para_adulto_dos_seguintes:
-FFFFFFFF Dente_de_Sabre,_Drag�o_Menor_e_Urso_Dom�stico
+FFFFFFFF 用于 :
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Uso_somente_para_montarias
-FFFF0000 mencionadas.
+FFFFFFFF 
+FFFF0000 仅限用于坐骑
+FFFF0000 
 FFFFFFFF 
 3345
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF De_filhote_para_adulto_dos_seguintes:
-FFFFFFFF Cavalo_Leve,_Garanh�o_Negro_e_Cavalo.
+FFFFFFFF 用于 :
 FFFFFFFF 
-FFFF0000 Obs._Uso_p/_Cavalos_Negros/Brancos.
-FFFF0000 Obs._Uso_somente_para_montarias
-FFFF0000 mencionadas.
+FFFFFFFF 
+FFFF0000 p/ /.
+FFFF0000 仅限用于坐骑
+FFFF0000 
 FFFFFFFF 
 3346
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF De_filhote_para_adulto_dos_seguintes:
-FFFFFFFF Cavalo_de_Guerra,_Cavalo_Selado.
+FFFFFFFF 用于 :
 FFFFFFFF 
-FFFF0000 Obs._Uso_p/_Cavalos_Negros(N)_e 
-FFFF0000 Brancos(B)._Uso_somente_para_
-FFFF0000 montarias_mencionadas.
+FFFFFFFF 
+FFFF0000 p/ (N)
+FFFF0000 (B). 仅限用于
+FFFF0000 坐骑 .
 FFFFFFFF 
 3347
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF De_filhote_para_adulto_dos_seguintes:
-FFFFFFFF Drag�o,_Grande_Fenrir_e_Fenrir.
+FFFFFFFF 用于 :
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Uso_somente_para_montarias
-FFFF0000 mencionadas. 
+FFFFFFFF 
+FFFF0000 仅限用于坐骑
+FFFF0000 
 FFFFFFFF 
 3348
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF De_filhote_para_adulto_dos_seguintes:
-FFFFFFFF Unisus,_Pegasus,_Unic�rnio.
+FFFFFFFF 用于 :
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Uso_somente_para_montarias
-FFFF0000 mencionadas.
+FFFFFFFF 
+FFFF0000 仅限用于坐骑
+FFFF0000 
 FFFFFFFF 
 3349
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF De_filhote_para_adulto_dos_seguintes:
-FFFFFFFF Grifo_Sangrento,_HHipogrifo_e_Grifon
+FFFFFFFF 用于 :
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Uso_somente_para_montarias
-FFFF0000 mencionadas.
+FFFFFFFF 
+FFFF0000 仅限用于坐骑
+FFFF0000 
 FFFFFFFF 
 3350
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF De_filhote_para_adulto_dos_seguintes:
-FFFFFFFF Drag�o_Vermelho_e_Tigre_de_Fogo
+FFFFFFFF 用于 :
+FFFFFFFF 火焰
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Uso_somente_para_montarias
-FFFF0000 mencionadas.
+FFFF0000 仅限用于坐骑
+FFFF0000 
 FFFFFFFF 
 3351
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Aumenta_de_forma_rand�mica_a_vida
-FFFFFFFF �til_de_1_a_3._Dente_de_Sabre,_Drag�o_Menor,
-FFFFFFFF Urso_Dom�stico.
+FFFFFFFF 提升生命
+FFFFFFFF 1 3.
 FFFFFFFF 
-FFFF0000 Obs._Vida_�til_m�ximo_�_de_60._Uso
-FFFF0000 somente_para_montarias_mencionadas.
+FFFFFFFF 
+FFFF0000 生命最大 é 60.
+FFFF0000 仅限用于坐骑 .
 FFFFFFFF 
 3352
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Aumenta_de_forma_rand�mica_a_vida
-FFFFFFFF �til_de_1_a_3._Cavalo_Leve,_Garanh�o,
-FFFFFFFF Cavalo.
-FFFF0000 Obs._Vida_�til_m�ximo_�_de_60._Uso_p/
-FFFF0000 _Cavalos_Negros/Brancos,_somente_p/
-FFFF0000 montarias_mencionadas.
+FFFFFFFF 提升生命
+FFFFFFFF 1 3.
+FFFFFFFF 
+FFFF0000 生命最大 é 60. p
+FFFF0000 仅限 p
+FFFF0000 坐骑 .
 FFFFFFFF 
 3353
-FFFF00FF [Item_Premium]
-FFFFFFFF Aumenta_de_forma_rand�mica_a_vida
-FFFFFFFF �til_de_1_a_3._Cavalo_de_Guerra,
-FFFFFFFF Cavalo_Selado.
+FFFF00FF [物品 ]
+FFFFFFFF 提升生命
+FFFFFFFF 1 3.
 FFFFFFFF 
-FFFF0000 Obs._Vida_�til_m�ximo_�_de_60._Uso_p/
-FFFF0000 _Cavalos_Negros/Brancos,_somente_p/
-FFFF0000 montarias_mencionadas.
+FFFFFFFF 
+FFFF0000 生命最大 é 60. p
+FFFF0000 仅限 p
+FFFF0000 坐骑 .
 FFFFFFFF 
 3354
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Aumenta_de_forma_rand�mica_a_vida
-FFFFFFFF �til_de_1_a_3._Drag�o,_Grande_Fenrir,
-FFFFFFFF Fenrir.
+FFFFFFFF 提升生命
+FFFFFFFF 1 3.
 FFFFFFFF 
-FFFF0000 Obs._Vida_�til_m�ximo_�_de_60._Uso
-FFFF0000 somente_para_montarias_mencionadas.
+FFFFFFFF 
+FFFF0000 生命最大 é 60.
+FFFF0000 仅限用于坐骑 .
 FFFFFFFF 
 3355
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Aumenta_de_forma_rand�mica_a_vida
-FFFFFFFF �til_de_1_a_3._Unisus,_Pegasus,
-FFFFFFFF Unic�rnio.
+FFFFFFFF 提升生命
+FFFFFFFF 1 3.
 FFFFFFFF 
-FFFF0000 Obs._Vida_�til_m�ximo_�_de_60._Uso
-FFFF0000 somente_para_montarias_mencionadas.
+FFFFFFFF 
+FFFF0000 生命最大 é 60.
+FFFF0000 仅限用于坐骑 .
 FFFFFFFF 
 3356
-FFFF00FF [Item_Premium]
-FFFFFFFF Aumenta_de_forma_rand�mica_a_vida
-FFFFFFFF �til_de_1_a_3._Grifo_Sangrento,
-FFFFFFFF Hipogrifo,_Grifon
+FFFF00FF [物品 ]
+FFFFFFFF 提升生命
+FFFFFFFF 1 3.
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Vida_�til_m�ximo_�_de_60._Uso
-FFFF0000 somente_para_montarias_mencionadas.
+FFFFFFFF 
+FFFF0000 生命最大 é 60.
+FFFF0000 仅限用于坐骑 .
 FFFFFFFF 
 3357
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Aumenta_de_forma_rand�mica_a_vida
-FFFFFFFF �til_de_1_a_3._Drag�o_Vermelho,_Tigre_de_Fogo.
+FFFFFFFF 提升生命
+FFFFFFFF 1 3. , 火焰.
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Vida_�til_m�ximo_�_de_60._Uso
-FFFF0000 somente_para_montarias_mencionadas.
+FFFF0000 生命最大 é 60.
+FFFF0000 仅限用于坐骑 .
 FFFFFFFF 
 3358
-FFFF00FF [Item_Premium]
-FFFFFFFF 
-FFFFFFFF Comida_que_mant�m_a_condi��o.
+FFFF00FF [物品 ]
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Efeito:_at�_5%_em_ataque_e_defesa.
-FFFF0000 Dura��o:_7_dias_(1_unid.).
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 效果： 最高 5% 攻击防御.
+FFFF0000 持续时间： 7 天 (1 .).
 FFFFFFFF 
 3359
-FFFF00FF [Item_Premium]
-FFFFFFFF 
-FFFFFFFF Comida_que_mant�m_a_condi��o.
+FFFF00FF [物品 ]
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Efeito:_at�_5%_em_ataque_e_defesa.
-FFFF0000 Dura��o:_15_dias_(1_unid.).
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 效果： 最高 5% 攻击防御.
+FFFF0000 持续时间： 15 天 (1 .).
 FFFFFFFF 
 3360
-FFFF00FF [Item_Premium]
-FFFFFFFF Comida_que_mant�m_a_condi��o.
+FFFF00FF [物品 ]
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Efeito:_at�_5%_em_ataque_e_defesa.
-FFFF0000 Dura��o:_30_dias_(1_unid.).
+FFFFFFFF 
+FFFF0000 效果： 最高 5% 攻击防御.
+FFFF0000 持续时间： 30 天 (1 .).
 FFFFFFFF 
 3361
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Po��o_poderosa_que_aumenta_em
-FFFFFFFF abund�ncia_o_poder_de_ataque.
+FFFFFFFF 药水提升
+FFFFFFFF 力量攻击.
 FFFFFFFF 
-"FFFF0000 Atalho_tecla_""E"""
-FFFF0000 Dura��o:_7dias_/_po��o.
+FFFFFFFF """""
+FFFF0000 持续时间： 7天 / 药水.
 FFFF0000 
 FFFFFFFF 
 3362
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Po��o_poderosa_que_aumenta_em
-FFFFFFFF abundancia_o_poder_de_ataque.
+FFFFFFFF 药水提升
+FFFFFFFF 力量攻击.
 FFFFFFFF 
-"FFFF0000 Atalho_tecla_""E""."
-FFFF0000 Dura��o:_15dias_/_po��o.
+FFFFFFFF """"."
+FFFF0000 持续时间： 15天 / 药水.
 FFFF0000 
 FFFFFFFF 
 3363
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Po��o_poderosa_que_aumenta_em
-FFFFFFFF abundancia_o_poder_de_ataque.
+FFFFFFFF 药水提升
+FFFFFFFF 力量攻击.
 FFFFFFFF 
-"FFFF0000 Atalho_tecla_""E""."
-FFFF0000 Dura��o:_30_dias_/_po��o.
+FFFFFFFF """"."
+FFFF0000 持续时间： 30 天 / 药水.
 FFFF0000 
 FFFFFFFF 
 3364
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Po��o_de_alta_qualidade_que_aumenta
-FFFFFFFF o_limite_m�ximo_de_mana_e_HP.
+FFFFFFFF 药水提升
+FFFFFFFF 上限最大法力 HP.
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Efeito:_Aumento_de_20%_do_limite
-FFFF0000 m�ximo_(HP+MP)._Dura_7_dias/po��o.
+FFFF0000 效果： 20% 上限
+FFFF0000 最大 (HP+MP). 7 天/药水.
 FFFFFFFF 
 3365
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Po��o_de_alta_qualidade_que_aumenta
-FFFFFFFF o_limite_m�ximo_de_mana_e_HP.
+FFFFFFFF 药水提升
+FFFFFFFF 上限最大法力 HP.
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Efeito:_Aumento_de_20%_do_limite
-FFFF0000 m�ximo_(HP+MP)._Dura_15_dias/po��o.
+FFFF0000 效果： 20% 上限
+FFFF0000 最大 (HP+MP). 15 天/药水.
 FFFFFFFF 
 3366
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Po��o_de_alta_qualidade_que_aumenta
-FFFFFFFF o_limite_m�ximo_de_mana_e_HP.
+FFFFFFFF 药水提升
+FFFFFFFF 上限最大法力 HP.
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Efeito:_Aumento_de_20%_do_limite
-FFFF0000 m�ximo_(HP+MP).Dura_30_dias/po��o.
+FFFF0000 效果： 20% 上限
+FFFF0000 最大 (HP+MP). 30 天/药水.
 FFFFFFFF 
 3367
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Aumenta_refina��o_de_item_familiar
-FFFFFFFF de_superior_at�_+4.
+FFFFFFFF 提升强化物品
+FFFFFFFF 最高 +4.
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._M�ximo_at�_+6.
+FFFF0000 最大最高 +6.
 FFFFFFFF 
 3390
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Entrada_pessoal_de_Pesadelo_(Normal).
-FFFFFFFF 
-FFFFFFFF 
+FFFFFFFF 入口噩梦 (普通).
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Usar_no_reino_de_Erion.
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 使用王国艾里翁.
 FFFFFFFF 
 3391
-FFFF00FF [Item_Premium]
-FFFFFFFF Entrada_pessoal_de_Pesadelo_(Mistico).
+FFFF00FF [物品 ]
+FFFFFFFF 入口噩梦 ().
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Usar_no_reino_de_Armia.
+FFFF0000 使用王国阿米亚.
 FFFFFFFF 
 3392
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Entrada_pessoal_de_Pesadelo_(Arkain).
-FFFFFFFF 
-FFFFFFFF 
+FFFFFFFF 入口噩梦 ().
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Usar_no_reino_de_Azran.
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 使用王国阿兹兰.
 FFFFFFFF 
 3393
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Item_que_pode_ser_trocado_por
-FFFFFFFF 200_Cash.
+FFFFFFFF 物品
+FFFFFFFF 200 .
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Ganhe_200_CASH,_clique_bot�o
-FFFF0000 direito_do_mouse_para_usar.
+FFFF0000 200
+FFFF0000 用于使用.
 FFFFFFFF 
 3394
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Item_que_pode_ser_trocado_por
-FFFFFFFF 1000_CASH.
+FFFFFFFF 物品
+FFFFFFFF 1000 .
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Ganhe_1000_CASH,_clique_bot�o
-FFFF0000 direito_do_mouse_para_usar.
+FFFF0000 1000
+FFFF0000 用于使用.
 FFFFFFFF 
 3395
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Item_que_pode_ser_trocado_por
-FFFFFFFF 3000_CASH.
+FFFFFFFF 物品
+FFFFFFFF 3000 .
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Ganhe_3000_CASH,_clique_bot�o
-FFFF0000 direito_do_mouse_para_usar.
+FFFF0000 3000
+FFFF0000 用于使用.
 FFFFFFFF 
 3396
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Item_que_pode_ser_trocado_por
-FFFFFFFF 5000_CASH.
+FFFFFFFF 物品
+FFFFFFFF 5000 .
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Ganhe_5000_CASH,_clique_bot�o
-FFFF0000 direito_do_mouse_para_usar.
+FFFF0000 5000
+FFFF0000 用于使用.
 FFFFFFFF 
 3397
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Garrafinha_de_vidro_que_serve_para
-FFFFFFFF criar_o_Feij�o_M�gico(Azul).
+FFFFFFFF 用于
+FFFFFFFF 魔法().
 FFFFFFFF 
-FFFF0000 Como_refinar
-FFFF0000 1._No_slot_familiar_equipe_a_tintura
-FFFF0000 2._Refine_com_Poeira_de_Oriharucon.
+FFFF0000 
+FFFF0000 1.
+FFFF0000 2. 配合奥利哈刚粉末.
 FFFFFFFF 
 3398
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Garrafinha_de_vidro_que_serve_para
-FFFFFFFF criar_o_Feij�o_M�gico(Vermelho).
+FFFFFFFF 用于
+FFFFFFFF 魔法().
 FFFFFFFF 
-FFFF0000 Como_refinar
-FFFF0000 1._No_slot_familiar_equipe_a_tintura
-FFFF0000 2._Refine_com_Poeira_de_Oriharucon.
+FFFF0000 
+FFFF0000 1.
+FFFF0000 2. 配合奥利哈刚粉末.
 FFFFFFFF 
 3399
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Garrafinha_de_vidro_que_serve_para
-FFFFFFFF criar_o_Feij�o_M�gico(Verde).
+FFFFFFFF 用于
+FFFFFFFF 魔法().
 FFFFFFFF 
-FFFF0000 Como_refinar
-FFFF0000 1._No_slot_familiar_equipe_a_tintura
-FFFF0000 2._Refine_com_Poeira_de_Oriharucon
+FFFF0000 
+FFFF0000 1.
+FFFF0000 2. 配合奥利哈刚粉末
 FFFFFFFF 
 3400
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Garrafinha_de_vidro_que_serve_para
-FFFFFFFF criar_o_Feij�o_M�gico(Prateado).
+FFFFFFFF 用于
+FFFFFFFF 魔法().
 FFFFFFFF 
-FFFF0000 Como_refinar
-FFFF0000 1._No_slot_familiar_equipe_a_tintura
-FFFF0000 2._Refine_com_Poeira_de_Oriharucon.
+FFFF0000 
+FFFF0000 1.
+FFFF0000 2. 配合奥利哈刚粉末.
 FFFFFFFF 
 3401
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Garrafinha_de_vidro_que_serve_para
-FFFFFFFF criar_o_Feij�o_M�gico(Preto).
+FFFFFFFF 用于
+FFFFFFFF 魔法().
 FFFFFFFF 
-FFFF0000 Como_refinar
-FFFF0000 1._No_slot_familiar_equipe_a_tintura
-FFFF0000 2._Refine_com_Poeira_de_Oriharucon.
+FFFF0000 
+FFFF0000 1.
+FFFF0000 2. 配合奥利哈刚粉末.
 FFFFFFFF 
 3402
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Garrafinha_de_vidro_que_serve_para
-FFFFFFFF criar_o_Feij�o_M�gico(Roxo).
+FFFFFFFF 用于
+FFFFFFFF 魔法().
 FFFFFFFF 
-FFFF0000 Como_refinar
-FFFF0000 1._No_slot_familiar_equipe_tintura
-FFFF0000 2._Refine_com_Poeira_de_Oriharucon.
+FFFF0000 
+FFFF0000 1.
+FFFF0000 2. 配合奥利哈刚粉末.
 FFFFFFFF 
 3403
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Garrafinha_de_vidro_que_serve_para
-FFFFFFFF criar_o_Feij�o_M�gico(Marrom).
+FFFFFFFF 用于
+FFFFFFFF 魔法().
 FFFFFFFF 
-FFFF0000 Como_refinar
-FFFF0000 1._No_slot_familiar_equipe_a_tintura
-FFFF0000 2._Refine_com_Poeira_de_Oriharucon.
+FFFF0000 
+FFFF0000 1.
+FFFF0000 2. 配合奥利哈刚粉末.
 FFFFFFFF 
 3404
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Garrafinha_de_vidro_que_serve_para
-FFFFFFFF criar_o_Feij�o_M�gico(Violeta).
+FFFFFFFF 用于
+FFFFFFFF 魔法().
 FFFFFFFF 
-FFFF0000 Como_refinar
-FFFF0000 1._No_slot_familiar_equipe_a_tintura
-FFFF0000 2._Refine_com_Poeira_de_Oriharucon.
+FFFF0000 
+FFFF0000 1.
+FFFF0000 2. 配合奥利哈刚粉末.
 FFFFFFFF 
 3405
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Garrafinha_de_vidro_que_serve_para
-FFFFFFFF criar_o_Feij�o_M�gico(Amarelo).
+FFFFFFFF 用于
+FFFFFFFF 魔法().
 FFFFFFFF 
-FFFF0000 Como_refinar
-FFFF0000 1._No_slot_familiar_equipe_a_tintura
-FFFF0000 2._Refine_com_Poeira_de_Oriharucon.
+FFFF0000 
+FFFF0000 1.
+FFFF0000 2. 配合奥利哈刚粉末.
 FFFFFFFF 
 3406
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Garrafinha_de_vidro_que_serve_para
-FFFFFFFF criar_o_Feij�o_M�gico(Azul_Claro).
+FFFFFFFF 用于
+FFFFFFFF 魔法( ).
 FFFFFFFF 
-FFFF0000 Como_refinar
-FFFF0000 1._No_slot_familiar_equipe_a_tintura
-FFFF0000 2._Refine_com_Poeira_de_Oriharucon.
+FFFF0000 
+FFFF0000 1.
+FFFF0000 2. 配合奥利哈刚粉末.
 FFFFFFFF 
 3407
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Feij�o_M�gico_que_possibilita
-FFFFFFFF pintar_de_azul.
+FFFFFFFF 魔法
 FFFFFFFF 
-FFFF0000 Como_usar:_Mesma_forma_de_refinar.
-FFFF0000 Obs._Aplic�vel_somente_em
-FFFF0000 equipamentos_de_defesa.
+FFFFFFFF 
+FFFF0000 使用: .
+FFFF0000 仅限
+FFFF0000 装备防御.
 FFFFFFFF 
 3408
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Feij�o_M�gico_que_possibilita
-FFFFFFFF pintar_de_vermelho.
+FFFFFFFF 魔法
 FFFFFFFF 
-FFFF0000 Como_usar:_Mesma_forma_de_refinar.
-FFFF0000 Obs._Aplic�vel_somente_em
-FFFF0000 equipamentos_de_defesa.
+FFFFFFFF 
+FFFF0000 使用: .
+FFFF0000 仅限
+FFFF0000 装备防御.
 FFFFFFFF 
 3409
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Feij�o_M�gico_que_possibilita
-FFFFFFFF pintar_de_verde.
+FFFFFFFF 魔法
 FFFFFFFF 
-FFFF0000 Como_usar:_Mesma_forma_de_refinar.
-FFFF0000 Obs._Aplic�vel_somente_em
-FFFF0000 equipamentos_de_defesa.
+FFFFFFFF 
+FFFF0000 使用: .
+FFFF0000 仅限
+FFFF0000 装备防御.
 FFFFFFFF 
 3410
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Feij�o_M�gico_que_possibilita
-FFFFFFFF pintar_de_prata.
+FFFFFFFF 魔法
 FFFFFFFF 
-FFFF0000 Como_usar:_Mesma_forma_de_refinar.
-FFFF0000 Obs._Aplic�vel_somente_em
-FFFF0000 equipamentos_de_defesa.
+FFFFFFFF 
+FFFF0000 使用: .
+FFFF0000 仅限
+FFFF0000 装备防御.
 FFFFFFFF 
 3411
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Feij�o_M�gico_que_possibilita
-FFFFFFFF pintar_de_preto.
+FFFFFFFF 魔法
 FFFFFFFF 
-FFFF0000 Como_usar:_Mesma_forma_de_refinar.
-FFFF0000 Obs._Aplic�vel_somente_em
-FFFF0000 equipamentos_de_defesa.
+FFFFFFFF 
+FFFF0000 使用: .
+FFFF0000 仅限
+FFFF0000 装备防御.
 FFFFFFFF 
 3412
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Feij�o_M�gico_que_possibilita
-FFFFFFFF pintar_de_roxo.
+FFFFFFFF 魔法
 FFFFFFFF 
-FFFF0000 Como_usar:_Mesma_forma_de_refinar.
-FFFF0000 Obs._Aplic�vel_somente_em
-FFFF0000 equipamentos_de_defesa.
+FFFFFFFF 
+FFFF0000 使用: .
+FFFF0000 仅限
+FFFF0000 装备防御.
 FFFFFFFF 
 3413
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Feij�o_M�gico_que_possibilita
-FFFFFFFF pintar_de_marrom.
+FFFFFFFF 魔法
 FFFFFFFF 
-FFFF0000 Como_usar:_Mesma_forma_de_refinar.
-FFFF0000 Obs._Aplic�vel_somente_em
-FFFF0000 equipamentos_de_defesa.
+FFFFFFFF 
+FFFF0000 使用: .
+FFFF0000 仅限
+FFFF0000 装备防御.
 FFFFFFFF 
 3414
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Feij�o_M�gico_que_possibilita
-FFFFFFFF pintar_de_violeta.
+FFFFFFFF 魔法
 FFFFFFFF 
-FFFF0000 Como_usar:_Mesma_forma_de_refinar.
-FFFF0000 Obs._Aplic�vel_somente_em
-FFFF0000 equipamentos_de_defesa.
+FFFFFFFF 
+FFFF0000 使用: .
+FFFF0000 仅限
+FFFF0000 装备防御.
 FFFFFFFF 
 3415
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Feij�o_M�gico_que_possibilita
-FFFFFFFF pintar_de_amarela.
+FFFFFFFF 魔法
 FFFFFFFF 
-FFFF0000 Como_usar:_Mesma_forma_de_refinar.
-FFFF0000 Obs._Aplic�vel_somente_em
-FFFF0000 equipamentos_de_defesa.
+FFFFFFFF 
+FFFF0000 使用: .
+FFFF0000 仅限
+FFFF0000 装备防御.
 FFFFFFFF 
 3416
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Feij�o_M�gico_que_possibilita
-FFFFFFFF pintar_de_azul_claro.
+FFFFFFFF 魔法
 FFFFFFFF 
-FFFF0000 Como_usar:_Mesma_forma_de_refinar.
-FFFF0000 Obs._Aplic�vel_somente_em
-FFFF0000 equipamentos_de_defesa.
+FFFFFFFF 
+FFFF0000 使用: .
+FFFF0000 仅限
+FFFF0000 装备防御.
 FFFFFFFF 
 3417
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Apagar_a_cor_que_foi_aplicada_no_item.
+FFFFFFFF 物品.
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Como_usar:_Mesma_forma_de_refinar.
-FFFF0000 Obs._Aplicavel_somente_em_equipamentos
-FFFF0000 que_foram_repintados.
+FFFF0000 使用: .
+FFFF0000 仅限装备
+FFFF0000 
 FFFFFFFF 
 3418
-FFFF00FF [Item_Premium]
-FFFFFFFF 
-FFFFFFFF Transforme-se_em_Javali_Selvagem.
+FFFF00FF [物品 ]
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Imposs�vel_de_equipar_montaria,
-FFFF0000 ovo,_filhote,_adulto.Dura��o:_1_hora.
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 无法坐骑
+FFFF0000 宠物蛋, , .持续时间： 1 小时.
 FFFFFFFF 
 3419
-FFFF00FF [Item_Premium]
-FFFFFFFF 
-FFFFFFFF Transforme-se_em_Lobo.
+FFFF00FF [物品 ]
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Imposs�vel_de_equipar_montaria,
-FFFF0000 ovo,_filhote,_adulto.Dura��o:_1_hora.
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 无法坐骑
+FFFF0000 宠物蛋, , .持续时间： 1 小时.
 FFFFFFFF 
 3420
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Transforme-se_em_Golem_de_fogo.
+FFFFFFFF 火焰.
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Imposs�vel_de_equipar_montaria,
-FFFF0000 ovo,_filhote,_adulto.Dura��o:_1_hora.
-FFFFFFFF  
+FFFF0000 无法坐骑
+FFFF0000 宠物蛋, , .持续时间： 1 小时.
+FFFFFFFF 
 3421
-FFFF00FF [Item_Premium]
-FFFFFFFF 
-FFFFFFFF Transforme-se_em_Imp.
+FFFF00FF [物品 ]
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Imposs�vel_de_equipar_montaria,
-FFFF0000 ovo,_filhote,_adulto.Dura��o:_1_hora.
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 无法坐骑
+FFFF0000 宠物蛋, , .持续时间： 1 小时.
 FFFFFFFF 
 3422
-FFFF00FF [Item_Premium]
-FFFFFFFF 
-FFFFFFFF Transforme-se_em_Orc_Arqueiro.
+FFFF00FF [物品 ]
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Imposs�vel_de_equipar_montaria,
-FFFF0000 ovo,_filhote,_adulto.Dura��o:_1_hora.
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 无法坐骑
+FFFF0000 宠物蛋, , .持续时间： 1 小时.
 FFFFFFFF 
 3423
-FFFF00FF [Item_Premium]
-FFFFFFFF 
-FFFFFFFF Transforme-se_em_Troll.
+FFFF00FF [物品 ]
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Imposs�vel_de_equipar_montaria,
-FFFF0000 ovo,_filhote,_adulto.Dura��o:_1_hora.
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 无法坐骑
+FFFF0000 宠物蛋, , .持续时间： 1 小时.
 FFFFFFFF 
 3424
-FFFF00FF [Item_Premium]
-FFFFFFFF 
-FFFFFFFF Transforme-se_em_Carbuncle.
+FFFF00FF [物品 ]
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Imposs�vel_de_equipar_montaria,
-FFFF0000 ovo,_filhote,_adulto.Dura��o:_1_hora.
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 无法坐骑
+FFFF0000 宠物蛋, , .持续时间： 1 小时.
 FFFFFFFF 
 3425
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Transforme-se_em_Chefe_Ghoul.
+FFFFFFFF 首领 .
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Imposs�vel_de_equipar_montaria,
-FFFF0000 ovo,_filhote,_adulto.Dura��o:_1_hora.
+FFFF0000 无法坐骑
+FFFF0000 宠物蛋, , .持续时间： 1 小时.
 FFFFFFFF 
 3431
 FFFFFFFF 
 FFFFFFFF 
-FFF00FFF [Item_Premium]
-FFFFFFFF Po��o_de_alta_qualidade_que_recupera
-FFFFFFFF HP_e_mana_(HP_+_MP).
-FFFFFFFF
-"FFFF0000 Atalho_tecla_""Q""._N�o_vend�vel."
-FFFF0000 Efeito:_HP_1000_MP_1000.
+FFF00FFF [物品 ]
+FFFFFFFF 药水恢复
+FFFFFFFF HP 法力 (HP + MP).
+FFFFFFFF 
+FFFFFFFF ""Q"". ."
+FFFF0000 效果： HP 1000 MP 1000.
 FFFFFFFF 
 3432
 FFFFFFFF 
 FFFFFFFF 
-FFF00FFF [Item_Premium]
-FFFFFFFF Pergaminho_que_permite_teleportar
-FFFFFFFF para_locais_interessantes_de_ca�a
-FFFFFFFF em_cidade_de_Azran_e_Armia.
-FFFF0000 Obs._Existe_limite_de_uso.
+FFF00FFF [物品 ]
+FFFFFFFF 卷轴可凭此传送
+FFFFFFFF 用于
+FFFFFFFF 城镇阿兹兰阿米亚.
+FFFF0000 上限 .
 FFFFFFFF 
 FFFFFFFF 
 3433
 FFFFFFFF 
 FFFFFFFF 
-FFF00FFF [Item_Premium]
-FFFFFFFF Teleporta_para_local_de_ca�a_na_
-FFFFFFFF Dungeon_Negra.
+FFF00FFF [物品 ]
+FFFFFFFF 用于地点
 FFFFFFFF 
-FFFF0000 Obs._Existe_limite_de_uso.
+FFFFFFFF 
+FFFF0000 上限 .
 FFFFFFFF 
 FFFFFFFF 
 3434
 FFFFFFFF 
 FFFFFFFF 
-FFF00FFF [Item_Premium]
-FFFFFFFF Teleporta_para_local_de_ca�a_em
-FFFFFFFF UnderWorld.
+FFF00FFF [物品 ]
+FFFFFFFF 用于地点
 FFFFFFFF 
-FFFF0000 Obs._Existe_limite_de_uso.
+FFFFFFFF 
+FFFF0000 上限 .
 FFFFFFFF 
 FFFFFFFF 
 3435
 FFFFFFFF 
 FFFFFFFF 
-FFF00FFF [Item_Premium]
-FFFFFFFF Teleporta_para_local_de_ca�a_no
-FFFFFFFF Deserto_de_Noatun.
+FFF00FFF [物品 ]
+FFFFFFFF 用于地点
+FFFFFFFF 沙漠诺亚顿.
 FFFFFFFF 
-FFFF0000 Obs._Existe_limite_de_uso.
+FFFF0000 上限 .
 FFFFFFFF 
 FFFFFFFF 
 3436
 FFFFFFFF 
 FFFFFFFF 
-FFF00FFF [Item_Premium]
-FFFFFFFF Teleporta_para_local_de_ca�a_em
-FFFFFFFF Kefra.
+FFF00FFF [物品 ]
+FFFFFFFF 用于地点
+FFFFFFFF 凯夫拉.
 FFFFFFFF 
-FFFF0000 Obs._Existe_limite_de_uso.
+FFFF0000 上限 .
 FFFFFFFF 
 FFFFFFFF 
 3437
 FFFFFFFF 
 FFFFFFFF 
-FFF00FFF [Item_Premium]
-FFFFFFFF Teleporta_para_local_de_ca�a_em
-FFFFFFFF Nipleheim.
+FFF00FFF [物品 ]
+FFFFFFFF 用于地点
+FFFFFFFF 尼弗尔海姆.
 FFFFFFFF 
-FFFF0000 Obs._Existe_limite_de_uso.
+FFFF0000 上限 .
 FFFFFFFF 
 FFFFFFFF 
 3438
 FFFFFFFF 
 FFFFFFFF 
-FFF00FFF [Item_Premium]
-FFFFFFFF Aumenta_o_valor_da_refina��o_em
-FFFFFFFF +1_independente_da_previs�o_do
-FFFFFFFF nascimento_da_montaria..
+FFF00FFF [物品 ]
+FFFFFFFF 提升数值强化
+FFFFFFFF +1
+FFFFFFFF 坐骑..
 FFFFFFFF 
-FFFF0000 Aplic�vel_a_todos_ovos_de_montaria.
+FFFF0000 全部坐骑.
 FFFFFFFF 
 3442
-FFFF00FF Item Especial
+FFFF00FF 物品特殊
 FFFFFFFF 
-FFFFFFFF O item que voc� pode desenhar
-FFFFFFFF qualquer forma e usar em seguida
+FFFFFFFF 物品
+FFFFFFFF 使用
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 > Para usar, clique com o bot�o direito
+FFFF0000 > 用于使用, 右键点击使用
 FFFFFFFF 
 FFFFFFFF 
 3445
-FFFFFFFF Voc�_poder�_juntar_v�rias_Poeiras_de_Oriharucon
-FFFFFFFF do_invent�rio_e_transformar_em_Oriharucon.
-FFFFFFFF Apenas_10_poeiras_de_oriharucon_de_cada_vez.
-FFFFFFFF
-FFFFFFFF
-FFFFFFFF
-FFFFFFFF
-FFFF0000 Utilize_com_o_bot�o_direito_do_mouse
-FFFFFFFF
+FFFFFFFF 
+FFFFFFFF 背包 .
+FFFFFFFF 仅限 10 .
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 使用配合鼠标右键
+FFFFFFFF 
 3446
-FFFFFFFF Voc�_poder�_juntar_v�rias_Poeiras_de_Lactoleruim
-FFFFFFFF do_invent�rio_e_transformar_em_Lactoleruim.
-FFFFFFFF Apenas_10_poeiras_de_Lactoleruim_de_cada_vez.
 FFFFFFFF 
-FFFFFFFF
-FFFFFFFF
-FFFFFFFF
-FFFF0000 Utilize_com_o_bot�o_direito_do_mouse
-FFFFFFFF
+FFFFFFFF 背包 .
+FFFFFFFF 仅限 10 .
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 使用配合鼠标右键
+FFFFFFFF 
 3447
-FFFFFFFF Ap�s_o_uso,_ser�_gerada_a_quantidade_de_poeiras
-FFFFFFFF de_Oriharucon_exibida.
-FFFFFFFF As_poeiras_geradas_apenas_poder�o_ser_fundidas
-FFFFFFFF novamente_atrav�s_da_escritura_de_Oriharucon.
-FFFFFFFF
-FFFFFFFF
+FFFFFFFF 之后
 FFFFFFFF 
-FFFF0000 Utilize_com_o_bot�o_direito_do_mouse
-FFFFFFFF
+FFFFFFFF 仅限
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 使用配合鼠标右键
+FFFFFFFF 
 3448
-FFFFFFFF Ap�s_o_uso,_ser�_gerada_a_quantidade_de_poeiras
-FFFFFFFF de_Lactoleruim_exibida.
-FFFFFFFF As_poeiras_geradas_apenas_poder�o_ser_fundidas
-FFFFFFFF novamente_atrav�s_da_escritura_de_Lactolerium.
-FFFFFFFF
-FFFFFFFF
+FFFFFFFF 之后
 FFFFFFFF 
-FFFF0000 Utilize_com_o_bot�o_direito_do_mouse
-FFFFFFFF
+FFFFFFFF 仅限
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 使用配合鼠标右键
+FFFFFFFF 
 3451
-FFFFFFFF Ao_utilizar_esse_item_com_a_fada_vermelha
-FFFFFFFF equipada_no_respectivo_slot,_ela_se
-FFFFFFFF transformar�_na_Fada_Prateada.
+FFFFFFFF 使用物品配合
 FFFFFFFF 
-FFFFFFFF
-FFFFFFFF
 FFFFFFFF 
-FFFF0000
-FFFFFFFF
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 
+FFFFFFFF 
 3452
-FFFFFFFF Ao_utilizar_esse_item_com_a_fada_vermelha
-FFFFFFFF equipada_no_respectivo_slot,_ela_se
-FFFFFFFF transformar�_na_Fada_Dourada.
+FFFFFFFF 使用物品配合
 FFFFFFFF 
-FFFFFFFF
-FFFFFFFF
 FFFFFFFF 
-FFFF0000
-FFFFFFFF
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 
+FFFFFFFF 
 3453
-FFFFFFFF Com esse item voc� poder� reviver 
-FFFFFFFF instantaneamente uma montaria morta,
-FFFFFFFF sem precisar ir ao M. de Montaria.
+FFFFFFFF 配合物品
+FFFFFFFF 坐骑
+FFFFFFFF 无需 M. 坐骑.
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 - O custo para reviver a montaria � o mesmo 
-FFFF0000 cobrado pelo M. de Montaria e tem os mesmos efeitos
-FFFFFFFF
-FFFFFFFF
+FFFF0000 费用用于坐骑 é
+FFFF0000 M. 坐骑
+FFFFFFFF 
+FFFFFFFF 
 3454
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Com esse item voc� poder� reviver 
-FFFFFFFF instantaneamente uma montaria morta,
-FFFFFFFF sem precisar ir ao M. de Montaria.
+FFFFFFFF 配合物品
+FFFFFFFF 坐骑
+FFFFFFFF 无需 M. 坐骑.
 FFFFFFFF 
-FFFF0000 - O custo para reviver a montaria � o mesmo 
-FFFF0000 cobrado pelo M. de Montaria e tem os mesmos efeitos
-FFFFFFFF  
+FFFF0000 费用用于坐骑 é
+FFFF0000 M. 坐骑
+FFFFFFFF 
+3461
+FFFFFFFF 
+FFFF00FF [物品 ]
+FFFFFFFF 
+FFFFFFFF 物品用于坐骑.
+FFFFFFFF 强化, 几率
+FFFFFFFF 获得成功坐骑.
+FFFFFFFF 
+FFFF00FF 
+FFFF0000 
+3463
+FFFF00FF []
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 用于城镇
+FFFFFFFF 地点.
+FFFF0000 
+FFFF0000 
+FFFF0000 
+FFFF0000 
 3900
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Equipe_em_slot_familiar_para_obter
-FFFFFFFF um_aumento_na_porcentagem_de_ganho_da
-FFFFFFFF exp_em_at�_16%.
+FFFFFFFF 用于获得
 FFFFFFFF 
-FFFF0000 Obs._N�o_gasta_caso_n�o_esteja_equipado.
+FFFFFFFF 经验最高 16%.
+FFFFFFFF 
+FFFF0000 
 FFFFFFFF 
 FFFFFFFF 
 3901
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Equipe_em_slot_familiar_para_obter
-FFFFFFFF um_aumento_na_porcentagem_de_drop_em
-FFFFFFFF at�_32%.
+FFFFFFFF 用于获得
+FFFFFFFF 掉落
+FFFFFFFF 最高 32%.
 FFFFFFFF 
-FFFF0000 Obs._N�o_gasta_caso_n�o_esteja_equipado.
+FFFF0000 
 FFFFFFFF 
 FFFFFFFF 
 3902
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Equipe_em_slot_familiar_para_obter
-FFFFFFFF um_aumento_na_porcentagem_em:
-FFFFFFFF Drop_de_16%_at�_32%_na_Exp.
+FFFFFFFF 用于获得
 FFFFFFFF 
-FFFF0000 Obs._N�o_gasta_caso_n�o_esteja_equipado.
+FFFFFFFF 掉落 16% 最高 32% 经验.
+FFFFFFFF 
+FFFF0000 
 FFFFFFFF 
 FFFFFFFF 
 3903
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Equipe_em_slot_familiar_para_obter
-FFFFFFFF um_aumento_na_porcentagem_de_ganho_na
-FFFFFFFF exp_em_at�_16%.
+FFFFFFFF 用于获得
 FFFFFFFF 
-FFFF0000 Obs._N�o_gasta_caso_n�o_esteja_equipado.
+FFFFFFFF 经验最高 16%.
+FFFFFFFF 
+FFFF0000 
 FFFFFFFF 
 FFFFFFFF 
 3904
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Equipe_em_slot_familiar_para_obter
-FFFFFFFF um_aumento_na_porcentagem_de_drop_em
-FFFFFFFF at�_32%.
+FFFFFFFF 用于获得
+FFFFFFFF 掉落
+FFFFFFFF 最高 32%.
 FFFFFFFF 
-FFFF0000 Obs._N�o_gasta_caso_n�o_esteja_equipado.
+FFFF0000 
 FFFFFFFF 
 FFFFFFFF 
 3905
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Equipe_em_slot_familiar_para_obter
-FFFFFFFF um_aumento_na_porcentagem:
-FFFFFFFF 32%_no Drop_e_16%_na Exp.
+FFFFFFFF 用于获得
 FFFFFFFF 
-FFFF0000 Obs._N�o_gasta_caso_n�o_esteja_equipado.
+FFFFFFFF 32% 掉落 16% 经验.
+FFFFFFFF 
+FFFF0000 
 FFFFFFFF 
 FFFFFFFF 
 3906
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Equipe_em_slot_familiar_para_obter
-FFFFFFFF um_aumento_na_porcentagem_de_ganho_na
-FFFFFFFF exp_em_at�_16%.
+FFFFFFFF 用于获得
 FFFFFFFF 
-FFFF0000 Obs._N�o_gasta_caso_n�o_este_equipado.
+FFFFFFFF 经验最高 16%.
+FFFFFFFF 
+FFFF0000 
 FFFFFFFF 
 FFFFFFFF 
 3907
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Equipe_em_slot_familiar_para_obter
-FFFFFFFF um_aumento_na_porcentagem_de_drop_em
-FFFFFFFF at�_32%.
+FFFFFFFF 用于获得
+FFFFFFFF 掉落
+FFFFFFFF 最高 32%.
 FFFFFFFF 
-FFFF0000 Obs._N�o_gasta_caso_n�o_esteja_equipado.
+FFFF0000 
 FFFFFFFF 
 FFFFFFFF 
 3908
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Equipe_em_slot_familiar_para_obter
-FFFFFFFF um_aumento_na_porcentagem:
-FFFFFFFF 32%_no Drop_e_16%_na Exp.
+FFFFFFFF 用于获得
 FFFFFFFF 
-FFFF0000 Obs._N�o_gasta_caso_n�o_esteja_equipado.
+FFFFFFFF 32% 掉落 16% 经验.
+FFFFFFFF 
+FFFF0000 
 FFFFFFFF 
 FFFFFFFF 
 3909
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Item_que_permite_a_entrada_para
-FFFFFFFF �rea_mal_assombrada_escondida_dentro
-FFFFFFFF da_Dungeon_em_Kefra.
-FFFFFFFF Dura��o:24_hs._Coordenadas:X:2549_Y:1741
-FFFF0000 Obs._Clique_com_bot�o_direito_do
-FFFF0000 mouse_para_usar._Poss�vel_de_usar_a
-FFFF0000 J�ia_da_Memoria._COmando_/kt
+FFFFFFFF 物品可以入口用于
+FFFFFFFF 区域内部
+FFFFFFFF 凯夫拉.
+FFFFFFFF 持续时间：24 . :X:2549 Y:1741
+FFFF0000 配合
+FFFF0000 用于使用. 可以使用
+FFFF0000 宝石 .
 3910
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Item_que_permite_a_entrada_para_�rea
-FFFFFFFF mal_assombrada_escondida_dentro_da
-FFFFFFFF Dungeon_em_Kefra.
-FFFFFFFF Dura��o:_7_dias._Coordenadas:_X:2549_Y:1741
-FFFF0000 Poss�vel_de_usar_a_J�ia_da_Memoria.
-FFFF0000 Para_saber_o_tempo_restante,_use_o
-FFFF0000 comando_/kt
+FFFFFFFF 物品可以入口用于区域
+FFFFFFFF 内部
+FFFFFFFF 凯夫拉.
+FFFFFFFF 持续时间： 7 天. : X:2549 Y:1741
+FFFF0000 可以使用宝石 .
+FFFF0000 用于时间
+FFFF0000 
 3914
-FFFF00FF [Item Premium]
-FFFFFFFF
-FFFFFFFF Equipe_o_item_no_slot_correspondente.
-FFFFFFFF Ao_equipar_esse_item_voc�_receber�_um_aumento
-FFFFFFFF de_16%_na_taxa_de_experi�ncia_e_32%_no_drop.
-FFFFFFFF
-FFFF0000 Consome_apenas_quando_equipado 
-ffff0000 Quando_equipado,_�_poss�vel_vender_o_item
-ffff0000 utilizando_Shift_+_bot�o_direito_do_mouse.
+FFFF00FF [物品 ]
+FFFFFFFF 
+FFFFFFFF 物品 .
+FFFFFFFF 物品
+FFFFFFFF 16% 几率经验值 32% 掉落.
+FFFFFFFF 
+FFFF0000 仅限当
+ffff0000 当 , é 可以物品
+ffff0000 + 鼠标右键.
 3915
-FFFF00FF [Item Premium]
-FFFFFFFF
-FFFFFFFF Equipe_o_item_no_slot_correspondente.
-FFFFFFFF Ao_equipar_esse_item_voc�_receber�_um_aumento
-FFFFFFFF de_18%_na_taxa_de_experi�ncia_e_50%_no_drop.
-FFFFFFFF
-FFFF0000 Consome_apenas_quando_equipado. 
-ffff0000 Quando_equipado,_�_poss�vel_vender_o_item
-ffff0000 utilizando_Shift_+_bot�o_direito_do_mouse.
+FFFF00FF [物品 ]
+FFFFFFFF 
+FFFFFFFF 物品 .
+FFFFFFFF 物品
+FFFFFFFF 18% 几率经验值 50% 掉落.
+FFFFFFFF 
+FFFF0000 仅限当 .
+ffff0000 当 , é 可以物品
+ffff0000 + 鼠标右键.
 3916
-FFFF00FF [Item Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Equipe_no_slot_Familiar_para_obter
-FFFFFFFF acesso_ao_Vale_Escondido.
+FFFFFFFF 用于获得
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Consome_apenas_quando_equipado.
+FFFFFFFF 
+FFFF0000 仅限当 .
 FFFFFFFF 
 FFFFFFFF 
 3980
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF Montaria_que_n�o_necessita_de_cuidados.
-FFFFFFFF Item_im�vel.
-FFFF0000 Dura��o_de_3_dias_ap�s_equipado.
-FFFF0000 Consumo cont�nuo,_mesmo_n�o_equipado.
-FFFF0000 Some_automaticamente_ap�s_a_dura��o.
+FFFFFFFF 坐骑 .
+FFFFFFFF 物品 .
+FFFF0000 持续时间： 3 天之后 .
+FFFF0000 
+FFFF0000 之后 .
 3981
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF Montaria_que_n�o_necessita_de_cuidados.
-FFFFFFFF Item_im�vel.
-FFFF0000 Dura��o_de_3_dias_ap�s_equipado.
-FFFF0000 Consumo cont�nuo,_mesmo_n�o_equipado.
-FFFF0000 Some_automaticamente_ap�s_a_dura��o.
+FFFFFFFF 坐骑 .
+FFFFFFFF 物品 .
+FFFF0000 持续时间： 3 天之后 .
+FFFF0000 
+FFFF0000 之后 .
 3982
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF
-FFFFFFFF Montaria_que_n�o_necessita_de_cuidados.
-FFFFFFFF Item_im�vel.
-FFFF0000 Dura��o_de_3_dias_ap�s_equipado.
-FFFF0000 Consumo cont�nuo,_mesmo_n�o_equipado.
-FFFF0000 Some_automaticamente_ap�s_a_dura��o.
+FFFFFFFF 
+FFFFFFFF 坐骑 .
+FFFFFFFF 物品 .
+FFFF0000 持续时间： 3 天之后 .
+FFFF0000 
+FFFF0000 之后 .
 3983
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF
-FFFFFFFF Montaria_que_n�o_necessita_de_cuidados.
-FFFFFFFF Item_im�vel.
-FFFF0000 Dura��o_de_15_dias_ap�s_equipado.
-FFFF0000 Consumo cont�nuo,_mesmo_n�o_equipado.
-FFFF0000 Some_automaticamente_ap�s_a_dura��o.
+FFFFFFFF 
+FFFFFFFF 坐骑 .
+FFFFFFFF 物品 .
+FFFF0000 持续时间： 15 天之后 .
+FFFF0000 
+FFFF0000 之后 .
 3984
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF
-FFFFFFFF Montaria_que_n�o_necessita_de_cuidados.
-FFFFFFFF Item_im�vel.
-FFFF0000 Dura��o_de_15_dias_ap�s_equipado.
-FFFF0000 Consumo cont�nuo,_mesmo_n�o_equipado.
-FFFF0000 Some_automaticamente_ap�s_a_dura��o.
+FFFFFFFF 
+FFFFFFFF 坐骑 .
+FFFFFFFF 物品 .
+FFFF0000 持续时间： 15 天之后 .
+FFFF0000 
+FFFF0000 之后 .
 3985
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF
-FFFFFFFF Montaria_que_n�o_necessita_de_cuidados.
-FFFFFFFF Item_im�vel.
-FFFF0000 Dura��o_de_15_dias_ap�s_equipado.
-FFFF0000 Consumo cont�nuo,_mesmo_n�o_equipado.
-FFFF0000 Some_automaticamente_ap�s_a_dura��o.
+FFFFFFFF 
+FFFFFFFF 坐骑 .
+FFFFFFFF 物品 .
+FFFF0000 持续时间： 15 天之后 .
+FFFF0000 
+FFFF0000 之后 .
 3986
-FFFF00FF [Item_Premium] 
+FFFF00FF [物品 ]
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF
-FFFFFFFF Montaria_que_n�o_necessita_de_cuidados.
-FFFFFFFF Item_im�vel.
-FFFF0000 Dura��o_de_30_dias_ap�s_equipado.
-FFFF0000 Consumo cont�nuo,_mesmo_n�o_equipado.
-FFFF0000 Some_automaticamente_ap�s_a_dura��o.
+FFFFFFFF 
+FFFFFFFF 坐骑 .
+FFFFFFFF 物品 .
+FFFF0000 持续时间： 30 天之后 .
+FFFF0000 
+FFFF0000 之后 .
 3987
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF
-FFFFFFFF Montaria_que_n�o_necessita_de_cuidados.
-FFFFFFFF Item_im�vel.
-FFFF0000 Dura��o_de_30_dias_ap�s_equipado.
-FFFF0000 Consumo cont�nuo,_mesmo_n�o_equipado.
-FFFF0000 Some_automaticamente_ap�s_a_dura��o.
+FFFFFFFF 
+FFFFFFFF 坐骑 .
+FFFFFFFF 物品 .
+FFFF0000 持续时间： 30 天之后 .
+FFFF0000 
+FFFF0000 之后 .
 3988
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF
-FFFFFFFF Montaria_que_n�o_necessita_de_cuidados.
-FFFFFFFF Item_im�vel.
-FFFF0000 Dura��o_de_30_dias_ap�s_equipado.
-FFFF0000 Consumo cont�nuo,_mesmo_n�o_equipado.
-FFFF0000 Some_automaticamente_ap�s_a_dura��o.
+FFFFFFFF 
+FFFFFFFF 坐骑 .
+FFFFFFFF 物品 .
+FFFF0000 持续时间： 30 天之后 .
+FFFF0000 
+FFFF0000 之后 .
 4000
-FFFF00FF [_Item_de_Quest_]
+FFFF00FF [ 物品任务 ]
 FFFFFFFF 
-FFFFFFFF Necess�rio_para_poder_entra_na_regi�o
-FFFFFFFF do_Cubo_da_Maldade(M�stico).
+FFFFFFFF 用于力量
+FFFFFFFF 混沌魔方().
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Use_nas_coordenadas,_X:2391_Y:1735.
-FFFFFFFF
-FFFFFFFF
+FFFF0000 X:2391 Y:1735.
+FFFFFFFF 
+FFFFFFFF 
 4001
-FFFF00FF [_Item_de_Quest_]
+FFFF00FF [ 物品任务 ]
 FFFFFFFF 
-FFFFFFFF Necess�rio_para_poder_entra_na_regi�o_do_Cubo
-FFFFFFFF da_maldade(M�stico).
+FFFFFFFF 用于力量
+FFFFFFFF ().
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs._Use_nas_coordenadas:_X:2391_Y:1735.
-FFFFFFFF
+FFFF0000 X:2391 Y:1735.
+FFFFFFFF 
 4010
 FFFFFFFF 
-FFFFFFFF Item_que_�_poss�vel_trocar_por
-FFFFFFFF 100_milh�es_de_GOLD.
+FFFFFFFF 物品 é 可以
+FFFFFFFF 100 金币.
 FFFFFFFF 
-FFFFFFFF
-FFFF0000 Use_clicando_com_bot�o_direito
-FFFF0000 do_mouse._Acumula_100_milh�es_de
-FFFF0000 gold_no_seu_invent�rio.
+FFFFFFFF 
+FFFF0000 配合
+FFFF0000 100
+FFFF0000 金币背包.
 FFFF0000 
 4011
 FFFFFFFF 
-FFFFFFFF Item_que_�_poss�vel_trocar_por_1
-FFFFFFFF bilh�o_de_GOLD.
+FFFFFFFF 物品 é 可以 1
+FFFFFFFF 金币.
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Use_clicando_com_bot�o_direito
-FFFF0000 do_mouse._Acumula_1_bilh�o_de_gold
-FFFF0000 no_seu_invent�rio.
+FFFF0000 配合
+FFFF0000 1 金币
+FFFF0000 背包.
 FFFFFFFF 
 4013
-FFFF00FF [_Item_de_evento_]
+FFFF00FF [ 物品活动 ]
 FFFFFFFF 
-FFFFFFFF Item_que_pode_ser_obtido_pelo_monstro
-FFFFFFFF Kefra_na_Dungeon._O_Guilda_Master
-FFFFFFFF deve_juntar_15_destes_e_contatar_a
-FFFFFFFF equipe_de_GM`s_para_poder_ser
-FFFFFFFF premiado_de_acordo_com_o_rank.
-FFFF0000 Obs._Uso_somente_em_per�odo_de_evento.
-FFFF0000 Consulte_website_para_mais_informa��es.
+FFFFFFFF 
+FFFFFFFF 用于
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 仅限活动.
+FFFF0000 用于更多 .
 4014
-FFFF00FF [_Item_de_b�nus_]
+FFFF00FF [ 物品加成 ]
 FFFFFFFF 
-FFFFFFFF Juntando_v�rios_�_poss�vel_de_trocar
-FFFFFFFF por_items_de_evento.
+FFFFFFFF é 可以
+FFFFFFFF 活动.
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Obs.Uso_somente_em_per�odo_de_evento.
-FFFF0000 Mais_informa��es_no_website.
+FFFF0000 仅限活动.
+FFFF0000 更多 .
 FFFFFFFF 
 4016
-FFFF00FF [Material_para_Refina��o]
+FFFF00FF [装备强化材料]
 FFFFFFFF 
-FFFFFFFF Mudar_a_op��o_adicional_do_item_de
-FFFFFFFF forma_aleat�ria.
-FFFFFFFF Uso_somente_em_equipamento_de_defesa
-FFFF0000 Imposs�vel_de_usar_em_items_
-FFFF0000 superiores_a_+4._Item_pode_ser
-FFFF0000 destruido_caso_n�o_tenha_sucesso.
+FFFFFFFF 属性物品
+FFFFFFFF 随机.
+FFFFFFFF 仅限装备防御
+FFFF0000 无法使用
+FFFF0000 +4. 物品
+FFFF0000 成功.
 FFFFFFFF 
 4017
-FFFF00FF [Material_para_Refina��o]
+FFFF00FF [装备强化材料]
 FFFFFFFF 
-FFFFFFFF Mudar_a_op��o_adicional_do_item_de
-FFFFFFFF forma_aleat�ria.
-FFFFFFFF Uso_somente_em_equipamento_de_defesa
-FFFF0000 Imposs�vel_de_usar_em_items_
-FFFF0000 superiores_a_+4._Item_pode_ser
-FFFF0000 destruido_caso_n�o_tenha_sucesso.
+FFFFFFFF 属性物品
+FFFFFFFF 随机.
+FFFFFFFF 仅限装备防御
+FFFF0000 无法使用
+FFFF0000 +4. 物品
+FFFF0000 成功.
 FFFFFFFF 
 4018
-FFFF00FF [Material_para_Refina��o]
+FFFF00FF [装备强化材料]
 FFFFFFFF 
-FFFFFFFF Mudar_a_op��o_adicional_do_item_de
-FFFFFFFF forma_aleat�ria.
-FFFFFFFF Uso_somente_em_equipamento_de_defesa
-FFFF0000 Imposs�vel_de_usar_em_items_
-FFFF0000 superiores_a_+4._Item_pode_ser
-FFFF0000 destruido_caso_n�o_tenha_sucesso.
+FFFFFFFF 属性物品
+FFFFFFFF 随机.
+FFFFFFFF 仅限装备防御
+FFFF0000 无法使用
+FFFF0000 +4. 物品
+FFFF0000 成功.
 FFFFFFFF 
 4019
-FFFF00FF [Material_para_Refina��o]
+FFFF00FF [装备强化材料]
 FFFFFFFF 
-FFFFFFFF Mudar_a_op��o_adicional_do_item_de
-FFFFFFFF forma_aleat�ria.
-FFFFFFFF Uso_somente_em_equipamento_de_defesa
-FFFF0000 Imposs�vel_de_usar_em_items_
-FFFF0000 superiores_a_+4._Item_pode_ser
-FFFF0000 destruido_caso_n�o_tenha_sucesso.
+FFFFFFFF 属性物品
+FFFFFFFF 随机.
+FFFFFFFF 仅限装备防御
+FFFF0000 无法使用
+FFFF0000 +4. 物品
+FFFF0000 成功.
 FFFFFFFF 
 4020
-FFFF00FF [Material_para_Refina��o]
+FFFF00FF [装备强化材料]
 FFFFFFFF 
-FFFFFFFF Mudar_a_op��o_adicional_do_item_de
-FFFFFFFF forma_aleat�ria.
-FFFFFFFF Uso_somente_em_equipamento_de_defesa
-FFFF0000 Imposs�vel_de_usar_em_items_
-FFFF0000 superiores_a_+4._Item_pode_ser
-FFFF0000 destruido_caso_n�o_tenha_sucesso.
+FFFFFFFF 属性物品
+FFFFFFFF 随机.
+FFFFFFFF 仅限装备防御
+FFFF0000 无法使用
+FFFF0000 +4. 物品
+FFFF0000 成功.
 FFFFFFFF 
 4021
-FFFF00FF [Material_para_Refina��o]
+FFFF00FF [装备强化材料]
 FFFFFFFF 
-FFFFFFFF Mudar_a_op��o_adicional_do_item_de
-FFFFFFFF forma_aleat�ria._Obs._Minimiza_a
-FFFFFFFF poss�bilidade_de_n�o_dar_certo.
-FFFFFFFF Uso_somente_em_equipamento_de_defesa
-FFFF0000 Imposs�vel_de_usar_em_items_
-FFFF0000 superiores_a_+4._Item_pode_ser
-FFFF0000 destruido_caso_n�o_tenha_sucesso.
+FFFFFFFF 属性物品
+FFFFFFFF 随机. .
+FFFFFFFF 
+FFFFFFFF 仅限装备防御
+FFFF0000 无法使用
+FFFF0000 +4. 物品
+FFFF0000 成功.
 4022
-FFFF00FF [_Item_Lan-house_]
+FFFF00FF [ 物品 - ]
 FFFFFFFF 
-FFFFFFFF Mudar_a_op��o_adicional_do_item_de
-FFFFFFFF forma_aleat�ria._Obs._Minimiza_a
-FFFFFFFF possibilidade_de_n�o_dar_certo.
-FFFFFFFF Uso_somente_em_equipamento_de_defesa
-FFFF0000 Imposs�vel_de_usar_em_items_
-FFFF0000 superiores_a_+4._Item_pode_ser
-FFFF0000 destruido_caso_n�o_tenha_sucesso.
+FFFFFFFF 属性物品
+FFFFFFFF 随机. .
+FFFFFFFF 
+FFFFFFFF 仅限装备防御
+FFFF0000 无法使用
+FFFF0000 +4. 物品
+FFFF0000 成功.
 4023
-FFFF00FF [_Item_Lan-house_]
+FFFF00FF [ 物品 - ]
 FFFFFFFF 
-FFFFFFFF Mudar_a_op��o_adicional_do_item_de
-FFFFFFFF forma_aleat�ria._Obs._Minimiza_a
-FFFFFFFF possibilidade_de_n�o_dar_certo.
-FFFFFFFF Uso_somente_em_equipamento_de_defesa
-FFFF0000 Imposs�vel_de_usar_em_items_
-FFFF0000 superiores_a_+4._Item_pode_ser
-FFFF0000 destruido_caso_n�o_tenha_sucesso.
+FFFFFFFF 属性物品
+FFFFFFFF 随机. .
+FFFFFFFF 
+FFFFFFFF 仅限装备防御
+FFFF0000 无法使用
+FFFF0000 +4. 物品
+FFFF0000 成功.
 4024
-FFFF00FF [_Item_Lan-house_]
+FFFF00FF [ 物品 - ]
 FFFFFFFF 
-FFFFFFFF Mudar_a_op��o_adicional_do_item_de
-FFFFFFFF forma_aleat�ria._Obs._Minimiza_a
-FFFFFFFF possibilidade_de_n�o_dar_certo.
-FFFFFFFF Uso_somente_em_equipamento_de_defesa
-FFFF0000 Imposs�vel_de_usar_em_items_
-FFFF0000 superiores_a_+4._Item_pode_ser
-FFFF0000 destruido_caso_n�o_tenha_sucesso.
+FFFFFFFF 属性物品
+FFFFFFFF 随机. .
+FFFFFFFF 
+FFFFFFFF 仅限装备防御
+FFFF0000 无法使用
+FFFF0000 +4. 物品
+FFFF0000 成功.
 4025
-FFFF00FF [_Item_Lan-house_]
+FFFF00FF [ 物品 - ]
 FFFFFFFF 
-FFFFFFFF Mudar_a_op��o_adicional_do_item_de
-FFFFFFFF forma_aleat�ria._Obs._Minimiza_a
-FFFFFFFF possibilidade_de_n�o_dar_certo.
-FFFFFFFF Uso_somente_em_equipamento_de_defesa
-FFFF0000 Imposs�vel_de_usar_em_items_
-FFFF0000 superiores_a_+4._Item_pode_ser
-FFFF0000 destruido_caso_n�o_tenha_sucesso.
+FFFFFFFF 属性物品
+FFFFFFFF 随机. .
+FFFFFFFF 
+FFFFFFFF 仅限装备防御
+FFFF0000 无法使用
+FFFF0000 +4. 物品
+FFFF0000 成功.
+4032
+FFFFFFFF 
+FFFF00FF [物品任务]
+FFFFFFFF 
+FFFFFFFF 物品任务
+FFFFFFFF 符文 +5.
+FFFFFFFF 
+FFFFFFFF 
+FFFF00FF 
+FFFF0000 
 4038
-FFFF00FF [Item_de_Quest]
-FFFFFFFF Este_item_�_para_a_quest,
-FFFFFFFF 'Defensor_da_Alma'
-FFFFFFFF Com_este_item,_fale_com_o_Coveiro
-FFFFFFFF aos_redores_de_Armia
-FFFFFFFF e_voc�_poder�_participar_da_quest.
-FFFFFFFF
-FFFF0000 Level_Requerido:_Mortal_40~115
-FFFF0000 �_necess�rio_1_item_para_cada_entrada
+FFFF00FF [物品任务]
+FFFFFFFF 物品 é 用于任务
+FFFFFFFF ' 灵魂'
+FFFFFFFF 配合物品, 配合
+FFFFFFFF 阿米亚
+FFFFFFFF 任务.
+FFFFFFFF 
+FFFF0000 等级 : 凡人 40~115
+FFFF0000 É 需要 1 物品用于入口
 4039
-FFFF00FF [Item_de_Quest]
-FFFFFFFF Este_item_�_para_a_quest,
-FFFFFFFF 'Jardim_do_Deus'
-FFFFFFFF Com_este_item,_fale_com_o_Coveiro
-FFFFFFFF aos_redores_de_Azran
-FFFFFFFF e_voc�_poder�_participar_da_quest,
-FFFFFFFF
-FFFF0000 Level_Requerido:_Mortal_116~190
-FFFF0000 �_necess�rio_1_item_para_cada_entrada
+FFFF00FF [物品任务]
+FFFFFFFF 物品 é 用于任务
+FFFFFFFF ' '
+FFFFFFFF 配合物品, 配合
+FFFFFFFF 阿兹兰
+FFFFFFFF 任务
+FFFFFFFF 
+FFFF0000 等级 : 凡人 116~190
+FFFF0000 É 需要 1 物品用于入口
 4040
-FFFF00FF [Item_de_Quest]
-FFFFFFFF Este_item_�_para_a_quest,
-FFFFFFFF 'Ressurei��o_do_Cavaleiro_Negro'
-FFFFFFFF Com_este_item,_fale_com_a_Patrulha
-FFFFFFFF dentro_da_Dungeon_Negro
-FFFFFFFF e_voc�_poder�_participar_da_quest.
-FFFFFFFF
-FFFF0000 Level_Requerido:_Mortal_191~265
-FFFF0000 �_necess�rio_1_item_para_cada_entrada
+FFFF00FF [物品任务]
+FFFFFFFF 物品 é 用于任务
+FFFFFFFF ' '
+FFFFFFFF 配合物品, 配合
+FFFFFFFF 内部
+FFFFFFFF 任务.
+FFFFFFFF 
+FFFF0000 等级 : 凡人 191~265
+FFFF0000 É 需要 1 物品用于入口
 4041
-FFFF00FF [Item_de_Quest]
-FFFFFFFF Este_item_�_para_a_quest,
-FFFFFFFF 'Hidra_Imortal'
-FFFFFFFF Com_este_item,_fale_com_a_Patrulha
-FFFFFFFF dentro_da_Dungeon_Negro
-FFFFFFFF e_voc�_poder�_participar_da_quest.
-FFFFFFFF
-FFFF0000 Level_Requerido:_Mortal_266~320
-FFFF0000 �_necess�rio_1_item_para_cada_entrada
+FFFF00FF [物品任务]
+FFFFFFFF 物品 é 用于任务
+FFFFFFFF ' '
+FFFFFFFF 配合物品, 配合
+FFFFFFFF 内部
+FFFFFFFF 任务.
+FFFFFFFF 
+FFFF0000 等级 : 凡人 266~320
+FFFF0000 É 需要 1 物品用于入口
 4042
-FFFF00FF [Item_de_Quest]
-FFFFFFFF Este_item_�_para_a_quest,
-FFFFFFFF 'In�cio_da_Infelicidade'
-FFFFFFFF Com_este_item,_fale_com_o_Guarda
-FFFFFFFF dentro_do_Submundo
-FFFFFFFF e_voc�_poder�_participar_da_quest
-FFFFFFFF
-FFFF0000 Level_Requerido:_Mortal_321~350
-FFFF0000 �_necess�rio_1_item_para_cada_entrada
+FFFF00FF [物品任务]
+FFFFFFFF 物品 é 用于任务
+FFFFFFFF ' '
+FFFFFFFF 配合物品, 配合
+FFFFFFFF 内部冥界
+FFFFFFFF 任务
+FFFFFFFF 
+FFFF0000 等级 : 凡人 321~350
+FFFF0000 É 需要 1 物品用于入口
 4052
 FFFF00FF 
 FFFFFFFF 
-FFFFFFFF Junet as medalhas e troque
-FFFFFFFF por premia��es especiais.
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF
-FFFF0000 Premia��es dispon�veis a
-FFFF0000 partir de 26/09/18.
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 
+FFFF0000 26/09/18.
 4053
 FFFF00FF 
 FFFFFFFF 
-FFFFFFFF Junet as medalhas e troque
-FFFFFFFF por premia��es especiais.
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF
-FFFF0000 Premia��es dispon�veis a
-FFFF0000 partir de 26/09/18.
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 
+FFFF0000 26/09/18.
 4054
 FFFF00FF 
 FFFFFFFF 
-FFFFFFFF Junet as medalhas e troque
-FFFFFFFF por premia��es especiais.
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF
-FFFF0000 Premia��es dispon�veis a
-FFFF0000 partir de 26/09/18.
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 
+FFFF0000 26/09/18.
 4055
 FFFF00FF 
 FFFFFFFF 
-FFFFFFFF Junet as medalhas e troque
-FFFFFFFF por premia��es especiais.
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF
-FFFF0000 Premia��es dispon�veis a
-FFFF0000 partir de 26/09/18.
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 
+FFFF0000 26/09/18.
 4061
 FFFF00FF 
 FFFFFFFF 
-FFFFFFFF Ovo_de_P�scoa_Amarelo_com_Pintas_Roxas 
-FFFFFFFF Utilizado_apenas_para_Eventos. 
+FFFFFFFF 宠物蛋配合
+FFFFFFFF 仅限用于 .
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF
+FFFFFFFF 
 FFFF0000 
 FFFF0000 
 4062
 FFFF00FF 
 FFFFFFFF 
-FFFFFFFF Ovo_de_P�scoa_Azul_com_Pintas_Amarelas 
-FFFFFFFF Utilizado_apenas_para_Eventos. 
+FFFFFFFF 宠物蛋配合
+FFFFFFFF 仅限用于 .
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF
+FFFFFFFF 
 FFFF0000 
 FFFF0000 
 4080
-FFFF00FF [_Item_de_Quest_]
+FFFF00FF [ 物品任务 ]
 FFFFFFFF 
-FFFFFFFF Item_que_obtem_no_final_da_Quest_de
-FFFFFFFF treineiro._Atrav�s_do_Chefe_de
-FFFFFFFF treinamento_pode_obter_o_manto_de
-FFFFFFFF treineiro.
-FFFF0000 Use_em_slot_familiar.
-FFFF0000 Uso_somente_entre_level_de_101_a_150.
-FFFF0000 Imposs�vel_de_ser_usado_pelo_Arch.
+FFFFFFFF 物品任务
+FFFFFFFF 首领
+FFFFFFFF 获得斗篷
+FFFFFFFF 
+FFFF0000 
+FFFF0000 仅限之间等级 101 150.
+FFFF0000 无法半神.
 4081
-FFFF00FF [_Item_de_Quest_]
-FFFFFFFF Manto_que_pode_obter_na
-FFFFFFFF Quest_Cavaleiro_do_Reino.
-FFFFFFFF Pode_se_equipar_o_manto_atrav�s
-FFFFFFFF do_rei_de_cada_reino.
-FFFF0000 Use_no_slot_familiar.
-FFFF0000 Uso_somente_entre_level
-FFFF0000 221_a_250.
-FFFF0000 Uso_�nico.
+FFFF00FF [ 物品任务 ]
+FFFFFFFF 斗篷获得
+FFFFFFFF 任务王国.
+FFFFFFFF 斗篷
+FFFFFFFF 王国.
+FFFF0000 
+FFFF0000 仅限之间等级
+FFFF0000 221 250.
+FFFF0000 
 4097
-FFFF00FF [_Po��es_]
+FFFF00FF [ 药水 ]
 FFFFFFFF 
-FFFFFFFF Po��o_alta_qualidade_que
-FFFFFFFF recupera_MP_e_HP.
+FFFFFFFF 药水
+FFFFFFFF 恢复法力值 HP.
 FFFFFFFF 
 FFFFFFFF 
-"FFFF0000 Tecla_de_atalho_""Q""."
-FFFF0000 Efeito_HP_1000_e_MP_1000.
+FFFFFFFF ""Q""."
+FFFF0000 效果 HP 1000 MP 1000.
 FFFFFFFF 
 4105
-FFFF00FF Item_de_Evento              
-FFFFFFFF                         
-FFFFFFFF Feliz_Ano_Novo_Chin�s!
-FFFFFFFF   
-FFFFFFFF Clique_com_o_bot�o_direito
-FFFFFFFF para_receber_um_b�nus
-FFFFFFFF                        OU
-FFFF0000 Guarde_para_ganhar_outros
-FFFF0000 presentes.
+FFFF00FF 物品活动
+FFFFFFFF 
+FFFFFFFF !
+FFFFFFFF 
+FFFFFFFF 右键点击使用
+FFFFFFFF 用于加成
+FFFFFFFF 
+FFFF0000 用于获得
+FFFF0000 
 4106
-FFFF00FF [_Item_de_Quest_]
+FFFF00FF [ 物品任务 ]
 FFFFFFFF 
-FFFFFFFF Item_necess�rio_para_QUEST
-FFFFFFFF de_Arch_de_level_355.
-FFFFFFFF Adiciona_80_de_MP.
+FFFFFFFF 物品用于任务
+FFFFFFFF 半神等级 355.
+FFFFFFFF 附加 80 MP.
 FFFFFFFF 
-FFFF0000 Obs._Gasta_100_milh�es_de_EXP.
-FFFF0000 Uso_�nico_/_n�o_comercializ�vel.
+FFFF0000 100 经验.
+FFFF0000 
 FFFFFFFF 
 4107
-FFFF00FF [_Item_de_Quest_]
+FFFF00FF [ 物品任务 ]
 FFFFFFFF 
-FFFFFFFF Item_necess�rio_para_QUEST
-FFFFFFFF de_Arch_de_level_355.
-FFFFFFFF Adiciona_30_de_AC.
-FFFFFFFF
-FFFF0000 Obs._Gasta_100_milh�es_de_EXP.
-FFFF0000 Uso_�nico_/_n�o_comercializ�vel.
+FFFFFFFF 物品用于任务
+FFFFFFFF 半神等级 355.
+FFFFFFFF 附加 30 .
+FFFFFFFF 
+FFFF0000 100 经验.
+FFFF0000 
 FFFFFFFF 
 4108
-FFFF00FF [_Item_de_Quest_]
+FFFF00FF [ 物品任务 ]
 FFFFFFFF 
-FFFFFFFF Item_necess�rio_para_QUEST
-FFFFFFFF de_Arch_de_level_355.
-FFFFFFFF Adiciona_80_de_HP.
+FFFFFFFF 物品用于任务
+FFFFFFFF 半神等级 355.
+FFFFFFFF 附加 80 HP.
 FFFFFFFF 
-FFFF0000 Obs._Gasta_100_milh�es_de_EXP.
-FFFF0000 Uso_�nico_/_n�o_comercializ�vel.
+FFFF0000 100 经验.
+FFFF0000 
 FFFFFFFF 
 4109
-FFFF00FF [_Item_de_Quest_]
+FFFF00FF [ 物品任务 ]
 FFFFFFFF 
-FFFFFFFF Item_necess�rio_para_QUEST
-FFFFFFFF de_Arch_de_level_355.
-FFFFFFFF Adiciona_60_de_HP,
-FFFFFFFF 20_de_AC_e_60de_MP.
-FFFF0000 Obs._Gasta_100_milh�es_de_EXP.
-FFFF0000 Uso_�nico_/_n�o_comercializ�vel.
+FFFFFFFF 物品用于任务
+FFFFFFFF 半神等级 355.
+FFFFFFFF 附加 60 HP
+FFFFFFFF 20 60 MP.
+FFFF0000 100 经验.
+FFFF0000 
 FFFFFFFF 
 4111
-FFFF00FF [_Territ�rio_WYD_]
+FFFF00FF [ WYD ]
 FFFFFFFF 
-FFFFFFFF Convite_Normal
-FFFFFFFF Permite_acesso_ao
-FFFFFFFF Territ�rio_WYD.
-FFFF0000 Utilize_no_canal_em_que
-FFFF0000 possuir_Cidadania.
-FFFF0000 Somente_para_personagens:
-FFFF0000 Mortal_/_Arch_(1~251)
+FFFFFFFF 邀请函普通
+FFFFFFFF 可以
+FFFFFFFF WYD.
+FFFF0000 使用
+FFFF0000 
+FFFF0000 仅限以下角色使用：:
+FFFF0000 凡人 / 半神 (1~251)
 4112
-FFFF00FF [_Territ�rio_WYD_]
+FFFF00FF [ WYD ]
 FFFFFFFF 
-FFFFFFFF Convite_M�stico
-FFFFFFFF Permite_acesso_ao
-FFFFFFFF Territ�rio_WYD.
-FFFF0000 Utilize_no_canal_em_que
-FFFF0000 possuir_Zona_de_Guilda.
-FFFF0000 Somente_para_personagens:
-FFFF0000 Mortal_/_Arch
+FFFFFFFF 邀请函
+FFFFFFFF 可以
+FFFFFFFF WYD.
+FFFF0000 使用
+FFFF0000 区域公会.
+FFFF0000 仅限以下角色使用：:
+FFFF0000 凡人 / 半神
 4113
-FFFF00FF [_Territ�rio_WYD_]
+FFFF00FF [ WYD ]
 FFFFFFFF 
-FFFFFFFF Convite_Arcano
-FFFFFFFF Permite_acesso_ao
-FFFFFFFF Territ�rio_WYD.
-FFFF0000 Utilize_no_canal_em_que
-FFFF0000 possuir_Zona_de_Guilda.
-FFFF0000 Somente_para_personagem:
-FFFF0000 Celestial
+FFFFFFFF 邀请函
+FFFFFFFF 可以
+FFFFFFFF WYD.
+FFFF0000 使用
+FFFF0000 区域公会.
+FFFF0000 仅限用于角色:
+FFFF0000 天神
 4117
-FFFF00FF [_Item_de_Quest_]
+FFFF00FF [ 物品任务 ]
 FFFFFFFF 
-FFFFFFFF Item_da_Quest_Defensor_da_Alma.
-FFFFFFFF 15.000_de_experi�ncia_quando_usado.
+FFFFFFFF 物品任务灵魂.
+FFFFFFFF 使用物品.
 FFFFFFFF 
-FFFF0000 Use_o_bot�o_direito_do_mouse.
-FFFF0000 Limite_de_uso_apenas_em_level
-FFFF0000 40_a_115.
-FFFF0000 N�o_aplic�vel_em_personagem_Arch.
+FFFF0000 鼠标右键.
+FFFF0000 
+FFFF0000 
+FFFF0000 
 4118
-FFFF00FF [_Item_de_Quest_]
+FFFF00FF [ 物品任务 ]
 FFFFFFFF 
-FFFFFFFF Item_da_Quest_Jardim_do_Deus.
-FFFFFFFF 40.000_de_experi�ncia_quando_usado.
+FFFFFFFF 物品任务 .
+FFFFFFFF 使用物品.
 FFFFFFFF 
-FFFF0000 Use_o_bot�o_direito_do_mouse.
-FFFF0000 Limite_de_uso_apenas_em_level
-FFFF0000 116_a_190.
-FFFF0000 N�o_aplic�vel_em_personagem_Arch.
+FFFF0000 鼠标右键.
+FFFF0000 
+FFFF0000 
+FFFF0000 
 4119
-FFFF00FF [_Item_de_Quest_]
+FFFF00FF [ 物品任务 ]
 FFFFFFFF 
-FFFFFFFF Item_da_Quest_Ressurrei��o_do
-FFFFFFFF Cavaleiro_Negro.
-FFFFFFFF 360.000_de_experi�ncia_quando_usado.
-FFFF0000 Use_o_bot�o_direito_do_mouse.
-FFFF0000 Limite_de_uso_apenas_em_level
-FFFF0000 191_a_265.
-FFFF0000 N�o_aplic�vel_em_personagem_Arch.
+FFFFFFFF 物品任务
+FFFFFFFF 
+FFFFFFFF 使用物品.
+FFFF0000 鼠标右键.
+FFFF0000 
+FFFF0000 
+FFFF0000 
 4120
-FFFF00FF [_Item_de_Quest_]
+FFFF00FF [ 物品任务 ]
 FFFFFFFF 
-FFFFFFFF Item_do_Quest_Hidra_Imortal.
-FFFFFFFF 700.000_de_experi�ncia_quando_usado.
+FFFFFFFF 物品任务 .
+FFFFFFFF 使用物品.
 FFFFFFFF 
-FFFF0000 Use_o_bot�o_direito_do_mouse.
-FFFF0000 Limite_de_uso_apenas_em_level
-FFFF0000 266_a_320.
-FFFF0000 N�o_aplic�vel_em_personagem_Arch.
+FFFF0000 鼠标右键.
+FFFF0000 
+FFFF0000 
+FFFF0000 
 4121
-FFFF00FF [_Item_de_Quest_]
+FFFF00FF [ 物品任务 ]
 FFFFFFFF 
-FFFFFFFF Item_da_Quest_In�cio_da_Infelicidade.
-FFFFFFFF 1.200.000_de_experi�ncia_quando_usado.
+FFFFFFFF 物品任务 .
+FFFFFFFF 使用物品.
 FFFFFFFF 
-FFFF0000 Use_o_bot�o_direito_do_mouse.
-FFFF0000 Limite_de_uso_apenas_em_level
-FFFF0000 321_a_350.
-FFFF0000 N�o_aplic�vel_em_personagem_Arch.
+FFFF0000 鼠标右键.
+FFFF0000 
+FFFF0000 
+FFFF0000 
 4122
-FFFF00FF [_Item_de_Quest_]
-FFFFFFFF Item_da_Quest_Molar_do_G�rgula.
-FFFFFFFF Armadura_pode_ser_refinada_para_+4
+FFFF00FF [ 物品任务 ]
+FFFFFFFF 物品任务 .
+FFFFFFFF 防具用于 +4
 FFFFFFFF 
-FFFF0000 Use_o_bot�o_direito_do_mouse.  
-FFFF0000 Limite_de_uso_apenas_em_level
-FFFF0000 201_a_205.
-FFFF0000 N�o_aplic�vel_em_personagem_Arch.
-FFFF0000 Uso_�nica_vez.
+FFFF0000 鼠标右键.
+FFFF0000 上限仅限等级
+FFFF0000 201 205.
+FFFF0000 角色半神.
+FFFF0000 
 4123
-FFFF00FF [_Item_de_Quest_]
-FFFFFFFF Item_da_Quest_Ben��o_do_Deus.
-FFFFFFFF Pode-se_compor_os_peda�os_atrav�s_do
-FFFFFFFF sacerdote_Kuruno.
+FFFF00FF [ 物品任务 ]
+FFFFFFFF 物品任务 .
 FFFFFFFF 
-FFFFFFFF
-FFFF0000 Obs._Composi��o_permitida_somente_nos
-FFFF0000 levels_70_a_75.
-FFFF0000 N�o_aplic�vel_em_personagem_Arch. 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 合成仅限
+FFFF0000 70 75.
+FFFF0000 角色半神.
 4124
-FFFF00FF [_Item_de_Quest_]
-FFFFFFFF Item_da_Quest_Ben��o_do_Deus.
-FFFFFFFF Devolve_os_50_pontos_de_aprendizagem
-FFFFFFFF do_skill_zerando_os_skills.
-FFFF0000 Use_o_bot�o_direito_do_mouse.
-FFFF0000 Obs._Composi��o_permitida_somente_nos
-FFFF0000 levels_70_a_75.
-FFFF0000 N�o_aplic�vel_em_personagem_Arch.
-FFFF0000 Uso_�nico.
+FFFF00FF [ 物品任务 ]
+FFFFFFFF 物品任务 .
+FFFFFFFF 50 专精点数
+FFFFFFFF 技能技能.
+FFFF0000 鼠标右键.
+FFFF0000 合成仅限
+FFFF0000 70 75.
+FFFF0000 角色半神.
+FFFF0000 
 4125
-FFFF00FF [_Item_de_Quest_]
-FFFFFFFF Item_do_Quest_Equil�brio_de_For�a
-FFFFFFFF Pode-se_compor_os_peda�os_atrav�s
-FFFFFFFF do_sacerdote_Amerlia.
+FFFF00FF [ 物品任务 ]
+FFFFFFFF 物品任务力量
 FFFFFFFF 
-FFFF0000 Obs._Composi��o_permitida_somente
-FFFF0000 nos_levels_120_a_125
-FFFF0000 N�o_aplic�vel_em_personagem_Arch.
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 合成仅限
+FFFF0000 120 125
+FFFF0000 角色半神.
 FFFFFFFF 
 4126
-FFFF00FF [_Item_de_Quest_]
-FFFFFFFF Item_do_Quest_Equil�brio_de_For�a.
-FFFFFFFF Devolve_os_100_pontos_de_aprendizagem
-FFFFFFFF do_skill_zerando_os_skills.
-FFFF0000 Use_o_bot�o_direito_do_mouse.
-FFFF0000 Obs._Composi��o_permitida_somente_nos
-FFFF0000 levels_70_a_75.
-FFFF0000 N�o_aplic�vel_em_personagem_Arch.
-FFFF0000 Uso_�nico.
+FFFF00FF [ 物品任务 ]
+FFFFFFFF 物品任务力量.
+FFFFFFFF 100 专精点数
+FFFFFFFF 技能技能.
+FFFF0000 鼠标右键.
+FFFF0000 合成仅限
+FFFF0000 70 75.
+FFFF0000 角色半神.
+FFFF0000 
 4127
-FFFF00FF [_Amuleto_de_bloqueio_]
+FFFF00FF [ 护符 ]
 FFFFFFFF 
-FFFFFFFF Para_ativar_o_level_355_bloqueado.
-FFFFFFFF Desativa_o_bloqueio_do_limite_de_level
-FFFFFFFF m�ximo_de_355_p/_personagem_comum.
-FFFFFFFF Desativa_o_bloqueio_do_limite_de_level
-FFFFFFFF m�ximo_de_355_p/_personagem_Arch.
-FFFF0000 Uso_somente_em_level_355.
-FFFFFFFF
+FFFFFFFF 用于激活等级 355 .
+FFFFFFFF 上限等级
+FFFFFFFF 最大 355 p/ 角色普通.
+FFFFFFFF 上限等级
+FFFFFFFF 最大 355 p/ 角色半神.
+FFFF0000 仅限等级 355.
+FFFFFFFF 
+4132
+FFFF00FF [物品活动]
+FFFFFFFF 
+FFFF0000 物品 NPC :
+FFFFFFFF 利爪 +3
+FFFFFFFF +0
+FFFFFFFF +3
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+4133
+FFFF00FF [物品活动]
+FFFFFFFF 
+FFFF0000 物品 NPC B:
+FFFFFFFF 利爪 +3
+FFFFFFFF +0
+FFFFFFFF +3
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+4134
+FFFF00FF [物品活动]
+FFFFFFFF 
+FFFF0000 物品 NPC C:
+FFFFFFFF 盾牌 +0
+FFFFFFFF +5
+FFFFFFFF 战斧 +2
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+4135
+FFFF00FF [物品活动]
+FFFFFFFF 
+FFFF0000 物品 NPC D:
+FFFFFFFF 盾牌 +0
+FFFFFFFF +5
+FFFFFFFF 战斧 +2
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+4136
+FFFF00FF [物品活动]
+FFFFFFFF 
+FFFF0000 物品 NPC :
+FFFFFFFF 长弓 +6
+FFFFFFFF +0
+FFFFFFFF +4
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
 4141
-FFFF00FF [Material_para_Refina��o]
+FFFF00FF [装备强化材料]
 FFFFFFFF 
-FFFFFFFF Item_que_permite_refinar
-FFFFFFFF com_100%_de_sucesso.
+FFFFFFFF 物品可以
+FFFFFFFF 配合 100% 成功.
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Para_refinar,_basta_colocar_a_poeira_sobre
-FFFF0000 o_item_que_voc�_deseja_refinar.
-FFFFFFFF
+FFFF0000 用于 , 粉末点击
+FFFF0000 物品 .
+FFFFFFFF 
+4148
+FFFFFFFF 
+FFFFFFFF 使用物品用于之间
+FFFFFFFF 天神天神.
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFF00FF 
+FFFF0000 
 4152
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Equipe_no_slot_de_Familiar 
-FFFFFFFF para_se_vestir_como_Valqu�ria.
 FFFFFFFF 
-FFFF0000 -_Imposs�vel_trocar,_vender_ou_descartar. 
-FFFF0000 -_Limite_de_30_dias.
-FFFF0000 -_O_item_sumir�_quando_acabar_o_prazo.
+FFFFFFFF 用于 .
+FFFFFFFF 
+FFFF0000 无法 , .
+FFFF0000 上限 30 天.
+FFFF0000 物品当 .
 FFFFFFFF 
 4153
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Equipe_no_slot_de_Familiar
-FFFFFFFF para_se_vestir_como_Esqueleto.
 FFFFFFFF 
-FFFF0000 -_Imposs�vel_trocar,_vender_ou_descartar.
-FFFF0000 -_Limite_de_30_dias.
-FFFF0000 -_O_item_sumir�_quando_acabar_o_prazo.
-FFFFFFFF
+FFFFFFFF 用于 .
+FFFFFFFF 
+FFFF0000 无法 , .
+FFFF0000 上限 30 天.
+FFFF0000 物品当 .
+FFFFFFFF 
 4154
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Equipe_no_slot_de_Familiar
-FFFFFFFF para_se_vestir_como_Esqueleto.
 FFFFFFFF 
-FFFF0000 -_Imposs�vel_trocar,_vender_ou_descartar.
-FFFF0000 -_Limite_de_30_dias.
-FFFF0000 -_O_item_sumir�_quando_acabar_o_prazo.
-FFFFFFFF
+FFFFFFFF 用于 .
+FFFFFFFF 
+FFFF0000 无法 , .
+FFFF0000 上限 30 天.
+FFFF0000 物品当 .
+FFFFFFFF 
 4155
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Equipe_no_slot_de_Familiar
-FFFFFFFF para_se_vestir_como_H.Kalintz.
 FFFFFFFF 
-FFFF0000 -_Imposs�vel_trocar,_vender_ou_descartar.
-FFFF0000 -_Limite_de_30_dias.
-FFFF0000 -_O_item_sumir�_quando_acabar_o_prazo.
-FFFFFFFF
+FFFFFFFF 用于 H..
+FFFFFFFF 
+FFFF0000 无法 , .
+FFFF0000 上限 30 天.
+FFFF0000 物品当 .
+FFFFFFFF 
 4156
-FFFF00FF [Item_Premium]
+FFFF00FF [物品 ]
 FFFFFFFF 
-FFFFFFFF Equipe_no_slot_de_Familiar
-FFFFFFFF para_se_vestir_como_M.Kalintz.
 FFFFFFFF 
-FFFF0000 -_Imposs�vel_trocar,_vender_ou_descartar.
-FFFF0000 -_Limite_de_30_dias.
-FFFF0000 -_O_item_sumir�_quando_acabar_o_prazo.
-FFFFFFFF   
+FFFFFFFF 用于 M..
+FFFFFFFF 
+FFFF0000 无法 , .
+FFFF0000 上限 30 天.
+FFFF0000 物品当 .
+FFFFFFFF 
+4397
+FFFF00FF 时装用于任务
+FFFFFFFF !
+FFFF0000 任务之间 12:00 23:59 (3638,3109)
+FFFF0000 任务之间 00:00 11:59 (3663,3119)
+FFFFFFFF 时装用于获得物品
+FFFFFFFF 掉落 :
+FFFFFFFF 符文 +0 区域 (M) ()
+FFFFFFFF 
+FFFFFFFF 
+4398
+FFFF00FF 时装用于任务
+FFFFFFFF !
+FFFF0000 任务之间 00:00 11:59 (2136,2074)
+FFFF0000 任务之间 12:00 23:59 (2149,2064)
+FFFFFFFF 时装用于获得物品
+FFFFFFFF 掉落 :
+FFFFFFFF 符文 +0 区域 (M) ()
+FFFFFFFF 
+FFFFFFFF 
 4906
 FFFFFFFF 
-FFFFFFFF Este_item_pode_ser_trocado_no
-FFFFFFFF NPC_Epimeteu,_na_cidade_de_Armia.
+FFFFFFFF 物品
+FFFFFFFF NPC , 城镇阿米亚.
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 -_Localiza��o_do_NPC_2069,_2063
+FFFF0000 NPC 2069, 2063
 FFFF0000 
 FFFF0000 
 4910
-FFFF00FF [Livros_de_10�_Skill]
+FFFF00FF [ 10ª 技能]
 FFFFFFFF 
-FFFFFFFF Clique_com_bot�o_direito_do_mouse
-FFFFFFFF para_abrir_o_ba�.
+FFFFFFFF 配合鼠标右键
+FFFFFFFF 用于宝箱.
 FFFFFFFF 
-FFFF0000 Ba�_cria_tr�s_livros_de_10�_Skill
-FFFF0000 de_acordo_com_a_classe_do_seu
-FFFF0000 personagem.
-FFFFFFFF
+FFFF0000 宝箱幼崽 10ª 技能
+FFFF0000 配合职业
+FFFF0000 角色.
+FFFFFFFF 
 5000
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Ataques_de_energia_sagrada_s�o
-CC9900FF lan�ados_em_uma_�rea_de_3m_x_3m.
+CC9900FF 
+CC9900FF 区域 3m x 3m.
 CC9900FF 
 CC9900FF 
-FFFFFFFF
+FFFFFFFF 
 5001
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Diminui_a_velocidade_de_ataque
-CC9900FF e_movimento_dos_advers�rios.
+CC9900FF 减少速度攻击
 CC9900FF 
-CC9900FF Movimento:_-2_pontos.
+CC9900FF 2 点数.
+CC9900FF 
 CC9900FF 
 5002
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Perfura_o_inimigo_alvo_e o_que_estiver atr�s 
-CC9900FF dele_em_at�_1m_de dist�ncia.
+CC9900FF 敌人目标
+CC9900FF 最高 1m .
 CC9900FF 
 CC9900FF 
-FFFFFFFF
+FFFFFFFF 
 5003
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Aumenta_a_Constitui��o_e_o_HP
-CC9900FF por_um_tempo_determinado.
+CC9900FF 提升体质 HP
+CC9900FF 时间 .
 CC9900FF 
-CC9900FF
+CC9900FF 
 5004
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Executa_um_ataque_poderoso_contra
-CC9900FF o_oponente_selecionado.
+CC9900FF 攻击
+CC9900FF 目标 .
 CC9900FF 
-CC9900FF
+CC9900FF 
 5005
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Recupera_uma_quantidade_de_HP_a_cada
-CC9900FF oito_segundos_enquanto_estiver_ativa.
+CC9900FF 恢复 HP
+CC9900FF 秒 .
 CC9900FF 
-CC9900FF
+CC9900FF 
 5006
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Atrai_rapidamente_o_alvo_para_sua_frente.
 CC9900FF 
-CC9900FF Probabilidade_de_sucesso_baseada_nos
-CC9900FF pontos_de_aprendizagem_em_Confian�a.
+CC9900FF 目标用于 .
+CC9900FF 成功
+CC9900FF 专精点数 .
 5007
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Atira_lan�as_sagradas_no_oponente_e_atinge 
-CC9900FF todos_em_uma_�rea_de_3m_x_3m_do_alvo.
+CC9900FF 目标
+CC9900FF 全部区域 3m x 3m 目标.
+CC9900FF 提升抗性神圣.
 CC9900FF 
-CC9900FF Aumenta_a_resist�ncia_ao_elemento_Sagrado.
 5008
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Poderoso_ataque_f�sico_contra
-CC9900FF o_oponente_selecionado.
+CC9900FF 攻击物理
+CC9900FF 目标 .
 CC9900FF 
-CC9900FF
+CC9900FF 
 5009
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Aumenta_o_ataque_quando_possuir_duas
-CC9900FF armas_equipadas,_uma_em_cada_m�o.
+CC9900FF 提升攻击当
+CC9900FF 武器 , .
 CC9900FF 
-CC9900FF
+CC9900FF 
 5010
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Poderoso_ataque_f�sico_contra
-CC9900FF o_oponente_selecionado.
+CC9900FF 攻击物理
+CC9900FF 目标 .
 CC9900FF 
-CC9900FF
+CC9900FF 
 5011
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Aumenta_o_ataque_do_personagem,_mas
-CC9900FF reduz_sua_defesa_em_contrapartida.
+CC9900FF 提升攻击角色
+CC9900FF 降低防御 .
 CC9900FF 
-CC9900FF
+CC9900FF 
 5012
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Perfura_o_alvo,_atingindo_inimigos
-CC9900FF atr�s_do_alvo_em_at�_1m_de_dist�ncia.
+CC9900FF 目标, 敌人
+CC9900FF 目标最高 1m .
 CC9900FF 
-CC9900FF
+CC9900FF 
 5013
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Aumenta_sua_defesa_por_um_per�odo_de
-CC9900FF tempo._Tamb�m_aumenta_as_resist�ncias
-CC9900FF caso_possua_um_escudo_equipado.
+CC9900FF 提升防御
+CC9900FF 时间. 提升
+CC9900FF 盾牌 .
 CC9900FF 
-CC9900FF Dissipa_caso_fa�a_uma_a��o.
+CC9900FF 
 5014
 FFFFFFFF 
 FFFFFFFF 
@@ -3075,8 +3275,8 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 CC9900FF 
-CC9900FF Aumenta_o_ataque_m�nimo_a_ser_infligido
-CC9900FF a_um_oponente_atrav�s_de_ataques_f�sicos.
+CC9900FF 提升攻击最小
+CC9900FF 目标 .
 CC9900FF 
 5015
 FFFFFFFF 
@@ -3085,7 +3285,7 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 CC9900FF 
-CC9900FF Aumenta_a_defesa_e_a_taxa_de_ataques_cr�ticos.
+CC9900FF 提升防御几率 .
 CC9900FF 
 CC9900FF 
 5016
@@ -3094,9 +3294,9 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Diminui_a_imunidade_do_oponente_e_de
-CC9900FF todos_os_inimigos_que_estiverem
-CC9900FF em_uma_�rea_de_3m_x_3m_do_alvo.
+CC9900FF 减少目标
+CC9900FF 全部敌人
+CC9900FF 区域 3m x 3m 目标.
 CC9900FF 
 5017
 FFFFFFFF 
@@ -3104,18 +3304,18 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Ataque_de_fogo_no_que_afeta_o_alvo_e_todos
-CC9900FF os_oponentes_em_uma_�rea_de_3m_x_3m.
+CC9900FF 攻击火焰目标全部
+CC9900FF 区域 3m x 3m.
+CC9900FF (-10% 伤害当 )
 CC9900FF 
-CC9900FF (-10%_no_dano_quando_usado_na_chuva)
 5018
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Poderoso_ataque_f�sico_contra
-CC9900FF o_oponente_selecionado.
+CC9900FF 攻击物理
+CC9900FF 目标 .
 CC9900FF 
 CC9900FF 
 5019
@@ -3124,18 +3324,18 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Ataque_de_gelo_em_um_alvo._Pode_reduzir_a
-CC9900FF velocidade_do_inimigo.
+CC9900FF 攻击冰霜目标.
+CC9900FF 速度敌人.
+CC9900FF 20% (PvM) -13% (PvP).
 CC9900FF 
-CC9900FF Movimento:_-20%_(PvM)_ou_-13%_(PvP).
 5020
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Concentra_suas_energias_espirituais
-CC9900FF em_sua_arma_e_ataca_o_oponente.
+CC9900FF 
+CC9900FF 武器目标.
 CC9900FF 
 CC9900FF 
 5021
@@ -3144,7 +3344,7 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Ataque_que_concentra_propriedades_venenosas.
+CC9900FF 攻击 .
 CC9900FF 
 CC9900FF 
 CC9900FF 
@@ -3154,28 +3354,28 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Usa_grande_parte_de_sua_mana_atual_para_desencadear
-CC9900FF um_poderoso_golpe_no_advers�rio.
+CC9900FF 法力
+CC9900FF 用于
 CC9900FF 
-CC9900FF (-10%_no_dano_quando_usado_na_chuva)
+CC9900FF (-10% 伤害当 )
 5023
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Ataque_de_gelo_contra_o_alvo_e_todos os
-CC9900FF inimigos_em_3m_x_3m_do_inimigo.
+CC9900FF 攻击冰霜目标全部
+CC9900FF 敌人 3m x 3m 敌人.
+CC9900FF 1 点数.
 CC9900FF 
-CC9900FF Movimento:_-1_ponto.
 5024
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Ataque_sagrado_de_longo_alcance_em_um_�nico
-CC9900FF alvo.
+CC9900FF 攻击神圣
+CC9900FF 目标.
 CC9900FF 
 CC9900FF 
 5025
@@ -3185,7 +3385,7 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 CC9900FF 
-CC9900FF Cura_sintomas_como:_veneno_ou_baixa_imunidade.
+CC9900FF 治疗 : 剧毒 .
 CC9900FF 
 CC9900FF 
 5026
@@ -3195,8 +3395,8 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 CC9900FF 
-CC9900FF Bloqueia_a_visualiza��o_de_todos_inimigos 
-CC9900FF ao_seu_redor_(3m_x_3m)_durante_4_segundos.
+CC9900FF 全部敌人
+CC9900FF (3m x 3m) 持续 4 秒.
 CC9900FF 
 5027
 FFFFFFFF 
@@ -3204,8 +3404,8 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Recupera_a_energia_do_alvo. Caso n�o tenha
-CC9900FF alvo, recupera_energia de_si_mesmo.
+CC9900FF 恢复目标.
+CC9900FF 目标, 恢复 .
 CC9900FF 
 CC9900FF 
 5028
@@ -3214,8 +3414,8 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Ataque_que_perfura_o_inimigo_alvo_e o_que  
-CC9900FF estiver_atr�s_dele_em_at�_1m_de dist�ncia.
+CC9900FF 攻击敌人目标
+CC9900FF 最高 1m .
 CC9900FF 
 CC9900FF 
 5029
@@ -3224,7 +3424,7 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Recupera_energia_do_personagem_e_grupo.
+CC9900FF 恢复角色队伍.
 CC9900FF 
 CC9900FF 
 CC9900FF 
@@ -3234,8 +3434,8 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Dano_extra_e_ataques_sagrados_nos inimigos ao
-CC9900FF seu_redor_(5m_x_5m)_gastando_HP.
+CC9900FF 伤害敌人
+CC9900FF (5m x 5m) HP.
 CC9900FF 
 CC9900FF 
 5031
@@ -3244,18 +3444,18 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Ressuscita_outro_membro_gastando
-CC9900FF todo_o_MP.
+CC9900FF 成员
+CC9900FF MP.
+CC9900FF HP MP = .
 CC9900FF 
-CC9900FF Recupera��o_de_HP_e_MP_=_Probabilidade. 
 5032
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Ataque_de_fogo_contra_1_oponente_selecionado. 
-CC9900FF (-10%_de_dano_se_estiver_chovendo)
+CC9900FF 攻击火焰 1 目标 .
+CC9900FF (-10% 伤害 )
 CC9900FF 
 CC9900FF 
 5033
@@ -3264,8 +3464,8 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Ataque_de_rel�mpago_contra_1_oponente_selecionado.
-CC9900FF (+50%_de_dano_se_estiver_chovendo)
+CC9900FF 攻击 1 目标 .
+CC9900FF (+50% 伤害 )
 CC9900FF 
 CC9900FF 
 5034
@@ -3273,9 +3473,9 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Ataque_de_gelo_no_alvo_escolhido._Congela_caso 
-CC9900FF o_ataque_tenha_sucesso_(movimento_-1).
-CC9900FF (+20%_de_dano_se_estiver_nevando)
+CC9900FF 攻击冰霜目标 .
+CC9900FF 攻击成功 ( -1).
+CC9900FF (+20% 伤害 )
 CC9900FF 
 CC9900FF 
 5035
@@ -3284,8 +3484,8 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Ataque_de_fogo_na_�rea_de_5m_x_5m_ao_redor
-CC9900FF do_alvo_(-10%_de_dano_se_estiver_chovendo).
+CC9900FF 攻击火焰区域 5m x 5m
+CC9900FF 目标 (-10% 伤害 ).
 CC9900FF 
 CC9900FF 
 5036
@@ -3294,9 +3494,9 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Ataque_de_gelo_no_alvo_escolhido._Congela_caso
-CC9900FF o_ataque_tenha_sucesso_(movimento_-1). 
-CC9900FF (Dano_+20%_na_neve) 
+CC9900FF 攻击冰霜目标 .
+CC9900FF 攻击成功 ( -1).
+CC9900FF (伤害 +20% )
 CC9900FF 
 5037
 FFFFFFFF 
@@ -3304,9 +3504,9 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Durante_o_tempo_determinado_ataca_os_inimigos
-CC9900FF ao_seu_redor_a_cada 8_segundos. 
-CC9900FF (+50%_de_dano_se_estiver_chovendo)
+CC9900FF 持续时间敌人
+CC9900FF 8 秒.
+CC9900FF (+50% 伤害 )
 CC9900FF 
 5038
 FFFFFFFF 
@@ -3314,8 +3514,8 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Ataque_de_fogo_contra_1_oponente_selecionado. 
-CC9900FF (-10%_de_dano_se_estiver_chovendo)
+CC9900FF 攻击火焰 1 目标 .
+CC9900FF (-10% 伤害 )
 CC9900FF 
 CC9900FF 
 5039
@@ -3324,8 +3524,8 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Ataque_de_fogo_na_�rea_de_7m_x_7m_do_alvo.
-CC9900FF (-10%_de_dano_se_estiver_chovendo)
+CC9900FF 攻击火焰区域 7m x 7m 目标.
+CC9900FF (-10% 伤害 )
 CC9900FF 
 CC9900FF 
 5040
@@ -3334,7 +3534,7 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Ataque_venenoso_contra_1_alvo.
+CC9900FF 攻击 1 目标.
 CC9900FF 
 CC9900FF 
 CC9900FF 
@@ -3344,7 +3544,7 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Aumenta_seu_movimento_em_+1.
+CC9900FF 提升 +1.
 CC9900FF 
 CC9900FF 
 CC9900FF 
@@ -3354,8 +3554,8 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Possibilita_ir_ou_trazer_membro_do_grupo 
-CC9900FF ou_guilda.
+CC9900FF 成员队伍
+CC9900FF 公会.
 CC9900FF 
 CC9900FF 
 5043
@@ -3364,8 +3564,8 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Aumenta_a_defesa_do_alvo_durante_um_certo  
-CC9900FF per�odo_de_tempo._Pode_ser_usada_em_si_mesmo.
+CC9900FF 提升防御目标持续
+CC9900FF 时间. .
 CC9900FF 
 CC9900FF 
 5044
@@ -3374,8 +3574,8 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Aumenta_ataque_f�sico_de_si_mesmo_e_dos_membros
-CC9900FF do_grupo_que_estiverem_ao_redor_(3m_x_3m).
+CC9900FF 提升攻击物理
+CC9900FF 队伍 (3m x 3m).
 CC9900FF 
 CC9900FF 
 5045
@@ -3384,8 +3584,8 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Aumenta_todas_as_aprendizagens_do_alvo_durante
-CC9900FF certo_per�odo_de_tempo.
+CC9900FF 提升全部目标持续
+CC9900FF 时间.
 CC9900FF 
 CC9900FF 
 5046
@@ -3393,10 +3593,10 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Envolve_o_personagem_em_um_escudo_de_mana.
-CC9900FF Durante_um_per�odo_de_tempo_o_dano
-CC9900FF recebido_�_descontado_metade_da_MP.
-FFFFFFFF Obs:_50%_da_mana_ser�_consumida_na_ativa��o.
+CC9900FF 角色盾牌法力.
+CC9900FF 持续时间伤害
+CC9900FF é MP.
+FFFFFFFF 50% 法力 .
 CC9900FF 
 5047
 FFFFFFFF 
@@ -3404,9 +3604,9 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Com_a_for�a_de_justi�a_e_controle
-CC9900FF faz_com_que_outros_n�o_possam 
-CC9900FF recuperar_MP+HP_durante_certo_tempo.
+CC9900FF 配合力量
+CC9900FF 配合
+CC9900FF MP+HP 持续时间.
 CC9900FF 
 5048
 FFFFFFFF 
@@ -3414,8 +3614,8 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Ataque_de_fogo_no_oponente_selecionado.
-CC9900FF (-10%_de_dano_se_estiver_chovendo)
+CC9900FF 攻击火焰目标 .
+CC9900FF (-10% 伤害 )
 CC9900FF 
 CC9900FF 
 5049
@@ -3424,17 +3624,17 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Com_uma_certa_probabilidade,_transforma_o
-CC9900FF monstro_alvo_em_membro_do_seu_grupo.
-CC9900FF Se_o_seu_lvl_for_maior_que_o_lvl_do_monstro
-CC9900FF h�_maior_probabilidade_de_sucesso.
+CC9900FF 配合
+CC9900FF 怪物目标成员队伍.
+CC9900FF 怪物
+CC9900FF 成功.
 5050
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Ataque_de_magia_no_inimigo_selecionado.
+CC9900FF 攻击魔法敌人 .
 CC9900FF 
 CC9900FF 
 CC9900FF 
@@ -3444,8 +3644,8 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Diminui_o_ataque_dos_inimigos_numa_�rea_de
-CC9900FF 3m_x_3m_do_alvo_durante_um_certo_tempo.
+CC9900FF 减少攻击敌人区域
+CC9900FF 3m x 3m 目标持续时间.
 CC9900FF 
 CC9900FF 
 5052
@@ -3454,7 +3654,7 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Ataque_de_magia_no_inimigo_selecionado.
+CC9900FF 攻击魔法敌人 .
 CC9900FF 
 CC9900FF 
 CC9900FF 
@@ -3464,7 +3664,7 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Aumenta_defesa_durante_certo_tempo.
+CC9900FF 提升防御持续时间.
 CC9900FF 
 CC9900FF 
 CC9900FF 
@@ -3474,8 +3674,8 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Ataque_m�gico_de_8_em_8_segundos_em_todos_os
-CC9900FF inimigos_que_estiverem_numa_�rea_de_3m_x_3m.
+CC9900FF 攻击魔法 8 8 秒全部
+CC9900FF 敌人区域 3m x 3m.
 CC9900FF 
 CC9900FF 
 5055
@@ -3484,77 +3684,77 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Ataque_de_magia_poderosa_nos_inimigos_ao 
-CC9900FF redor_do_alvo,_�rea_de_5m_x_5m.
+CC9900FF 攻击魔法敌人
+CC9900FF 目标, 区域 5m x 5m.
 CC9900FF 
 CC9900FF 
 5056
+FFFFFFFF 召唤神鹰
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF 
-CC9900FF Evoca_um_Condor. 
 CC9900FF 
 CC9900FF 
-CC9900FF
+CC9900FF 
+CC9900FF 
 5057
+FFFFFFFF 召唤野猪
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF 
-CC9900FF Evoca_um_Javali_Selvagem.
+CC9900FF 
 CC9900FF 
 CC9900FF 
 CC9900FF 
 5058
+FFFFFFFF 召唤野狼
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF 
-CC9900FF Evoca_um_Lobo.
+CC9900FF 
 CC9900FF 
 CC9900FF 
 CC9900FF 
 5059
+FFFFFFFF 召唤棕熊
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF 
-CC9900FF Evoca_um_Urso_Selvagem.
+CC9900FF 
 CC9900FF 
 CC9900FF 
 CC9900FF 
 5060
+FFFFFFFF 召唤猛虎
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF 
-CC9900FF Evoca_um_Grande_Tigre.
+CC9900FF 
 CC9900FF 
 CC9900FF 
 CC9900FF 
 5061
+FFFFFFFF 召唤巨猩
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF 
-CC9900FF Evoca_um_Gorila_Gigante.
+CC9900FF 
 CC9900FF 
 CC9900FF 
 CC9900FF 
 5062
+FFFFFFFF 召唤黑龙
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF 
-CC9900FF Evoca_um_Drag�o_Negro.
+CC9900FF 
 CC9900FF 
 CC9900FF 
 CC9900FF 
@@ -3564,17 +3764,17 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Evoca um Succubus que cura e adiciona
-CC9900FF perfu/abs aos aliados no grupo.
-CC9900FF Obs: Aprimorado com INT e ataque m�gico.
-CC9900FF Passiva: +10% de defesa ao usar escudo.
+CC9900FF 治疗附加
+CC9900FF 队伍.
+CC9900FF 配合攻击魔法.
+CC9900FF +10% 防御使用盾牌.
 5064
+FFFFFFFF 狼人变身
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF 
-CC9900FF Transforme-se_em_Lobisomem.
+CC9900FF 
 CC9900FF 
 CC9900FF 
 CC9900FF 
@@ -3584,17 +3784,17 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Aumenta_a_absor��o_do_personagem.
 CC9900FF 
-CC9900FF Absor��o_aumenta_ao_usar_um_escudo
-CC9900FF ou_ap�s_aprender_a_oitava_skill.
+CC9900FF 提升角色.
+CC9900FF 提升使用盾牌
+CC9900FF 之后技能.
 5066
+FFFFFFFF 熊人变身
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF 
-CC9900FF Transforme-se_em_Homem_Urso.
+CC9900FF 
 CC9900FF 
 CC9900FF 
 CC9900FF 
@@ -3604,17 +3804,17 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF B�nus_na_defesa_ao_usar_um_escudo.
 CC9900FF 
-CC9900FF Ao_aprender_a_oitava_skill,_inflige_dano
-CC9900FF a_todos_que_atacarem_o_personagem.
+CC9900FF 加成防御使用盾牌.
+CC9900FF 技能, 伤害
+CC9900FF 全部角色.
 5068
+FFFFFFFF 阿斯塔罗斯变身
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF 
-CC9900FF Transforme-se_em_Corvo_Infernal. 
+CC9900FF 
 CC9900FF 
 CC9900FF 
 CC9900FF 
@@ -3625,26 +3825,26 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 CC9900FF 
-CC9900FF Aumenta_as_capacidades_de_todas
-CC9900FF as_transforma��es_do_BeastMaster.
+CC9900FF 提升全部
+CC9900FF 
 CC9900FF 
 5070
+FFFFFFFF 泰坦变身
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF 
-CC9900FF Transforme-se_em_Tit�.
+CC9900FF 
 CC9900FF 
 CC9900FF 
 CC9900FF 
 5071
+FFFFFFFF 伊甸变身
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF 
-CC9900FF Transforme-se_em_�den.
+CC9900FF 
 CC9900FF 
 CC9900FF 
 CC9900FF 
@@ -3654,7 +3854,7 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Ataque_no_inimigo_selecionado.
+CC9900FF 攻击敌人 .
 CC9900FF 
 CC9900FF 
 CC9900FF 
@@ -3665,8 +3865,8 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 CC9900FF 
-CC9900FF Cria_uma_c�pia_de_si_para_confundir_o_inimigo_e
-CC9900FF move-se_com_agilidade_para_o_local_selecionado.
+CC9900FF 幼崽用于敌人
+CC9900FF 配合用于地点 .
 CC9900FF 
 5074
 FFFFFFFF 
@@ -3674,9 +3874,9 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Aumenta_o_poder_de ataque_do_personagem
-CC9900FF ao_utilizar_Arcos_e_Garras.
-CC9900FF
+CC9900FF 提升力量攻击角色
+CC9900FF 使用 .
+CC9900FF 
 CC9900FF 
 5075
 FFFFFFFF 
@@ -3684,19 +3884,19 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Atribui_poder_de_congelamento_nas_suas_armas,
-CC9900FF ataques_podem_causar_lentid�o_nos_inimigos.
-CC9900FF Movimento_do_alvo:_-1.
+CC9900FF 力量武器
+CC9900FF 敌人.
+CC9900FF 目标: -1.
 CC9900FF 
 5076
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF �ndice_de_prote��o_vari�vel.
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Campo_de_energia_que_defende_temporariamente_contra
-CC9900FF congelamento,_veneno,_lentid�o_e_ataques_f�sicos.
-CC9900FF �ndice de Prote��o v�riavel.
+FFFFFFFF 野外
+CC9900FF 剧毒
+CC9900FF 
+CC9900FF 
 CC9900FF 
 5077
 FFFFFFFF 
@@ -3704,8 +3904,8 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Transfere_uma_parte_da_sua_defesa_para
-CC9900FF ataque_durante_certo_tempo.
+CC9900FF 防御用于
+CC9900FF 攻击持续时间.
 CC9900FF 
 CC9900FF 
 5078
@@ -3715,19 +3915,19 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Habilidade_de_perfurar_o_inimigo,_atingindo
-CC9900FF tamb�m_criaturas_que_estejam_diretamente_atr�s
-CC9900FF do_alvo,_at�_uma_dist�ncia_de_1m.
+CC9900FF 技能敌人
+CC9900FF 
+CC9900FF 目标, 最高 1m.
 5079
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF
-CC9900FF Joga_v�rias_facas_para_frente,_atingindo
-CC9900FF m�ltiplos_inimigos_ao_mesmo_tempo.
-CC9900FF Alcance:_de_2m_a_4m.
+FFFFFFFF 
+CC9900FF 用于
+CC9900FF 敌人时间.
+CC9900FF 2m 4m.
 5080
 FFFFFFFF 
 FFFFFFFF 
@@ -3735,7 +3935,7 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Ataque_no_inimigo_selecionado.
+CC9900FF 攻击敌人 .
 CC9900FF 
 CC9900FF 
 5081
@@ -3744,9 +3944,9 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Adiciona_Dano_para_oponentes_envocando
-CC9900FF o_Arco_dos_Esp�ritos_ao_seu_redor
-CC9900FF por_um_tempo_determinado.
+CC9900FF 附加伤害用于
+CC9900FF 长弓
+CC9900FF 时间 .
 CC9900FF 
 5082
 FFFFFFFF 
@@ -3754,8 +3954,8 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Aumenta_o_poder_de ataque_do_personagem
-CC9900FF ao_utilizar_armas_de_uma_m�o.
+CC9900FF 提升力量攻击角色
+CC9900FF 使用武器 .
 CC9900FF 
 CC9900FF 
 5083
@@ -3764,20 +3964,20 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Produz_cristal_de_extra��o.
-CC9900FF Funciona_apenas_para_equipamentos_[A_~_D]
-CC9900FF Necessita_de_uma_Pedra_do_S�bio.
-CC9900FF Em_caso_de_falha,_o_item_�_destru�do.
+CC9900FF 水晶 .
+CC9900FF 仅限用于装备 [ ~ D]
+CC9900FF 贤者之石.
+CC9900FF 若操作失败, 物品 é .
 5084
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF
-CC9900FF Possibilita_a_cria��o_de_j�ias,
-CC9900FF atrav�s_da_combina��o_de_v�rios_itens.
-CC9900FF
+CC9900FF 
+CC9900FF 宝石
+CC9900FF 合成物品.
+CC9900FF 
 5085
 FFFFFFFF 
 FFFFFFFF 
@@ -3785,18 +3985,18 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Aumento_de_Defesa_atrav�s_do_gasto_de_Gold.
+CC9900FF 防御金币.
 CC9900FF 
-FFFFFFFF
+FFFFFFFF 
 5086
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Joga_v�rias_facas_para_frente,_atingindo
-CC9900FF m�ltiplos_inimigos_ao_mesmo_tempo.
-CC9900FF Alcance:_de_2m_a_4m.
+CC9900FF 用于
+CC9900FF 敌人时间.
+CC9900FF 2m 4m.
 CC9900FF 
 5087
 FFFFFFFF 
@@ -3804,8 +4004,8 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Transforma_uma_parte_do_MP_em_HP_durante
-CC9900FF certo_tempo.
+CC9900FF MP HP 持续
+CC9900FF 时间.
 CC9900FF 
 CC9900FF 
 5088
@@ -3815,7 +4015,7 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Ataque_no_inimigo_selecionado.
+CC9900FF 攻击敌人 .
 CC9900FF 
 CC9900FF 
 5089
@@ -3824,8 +4024,8 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Aumenta_a_capacidade_de_Evas�o_durante
-CC9900FF certo_tempo.
+CC9900FF 提升闪避持续
+CC9900FF 时间.
 CC9900FF 
 CC9900FF 
 5090
@@ -3835,7 +4035,7 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Aumento_de_Cr�tico_proporcional_�_Velocidade.
+CC9900FF 暴击点数
 CC9900FF 
 CC9900FF 
 5091
@@ -3845,8 +4045,8 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 CC9900FF 
-CC9900FF Aumenta_em_+1_a_dist�ncia_de_alcance 
-CC9900FF das_armas_com_alcance_1.
+CC9900FF 提升 +1
+CC9900FF 武器配合 1.
 CC9900FF 
 5092
 FFFFFFFF 
@@ -3855,8 +4055,8 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Adiciona_uma_toxina_�_suas_garras,
-CC9900FF possibilitando_o_envenenamento_dos_inimigos.
+CC9900FF 附加
+CC9900FF 敌人.
 CC9900FF 
 5093
 FFFFFFFF 
@@ -3865,8 +4065,8 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Chance_de_causar_dano_extra
-CC9900FF em_cada_ataque_executado.
+CC9900FF 几率伤害
+CC9900FF 攻击 .
 CC9900FF 
 5094
 FFFFFFFF 
@@ -3875,8 +4075,8 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Aumenta_sua_defesa
-CC9900FF enquanto_possuir_garras_equipadas.
+CC9900FF 提升防御
+CC9900FF 
 CC9900FF 
 5095
 FFFFFFFF 
@@ -3884,19 +4084,19 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Torna_o_personagem_invis�vel.
 CC9900FF 
-CC9900FF Perde_a_invisibilidade_ao_fazer
-CC9900FF qualquer_tipo_de_a��o.
+CC9900FF 角色 .
+CC9900FF 
+CC9900FF 
 5097
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Possibilita_usar_o_Canh�o_Guardi�o_do 
-CC9900FF castelo_de_Noatun._Somente_poss�vel 
-CC9900FF de_usar_na_guerra_de_castelos.
+CC9900FF 使用
+CC9900FF 诺亚顿. 仅限可以
+CC9900FF 使用攻城战.
 CC9900FF 
 5098
 FFFFFFFF 
@@ -3904,9 +4104,9 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Convoca_plantas_com_espinhos._Estas 
-CC9900FF podem_ser_eliminadas_com_ataques, 
-CC9900FF ou_desaparecem_ap�s_certo_tempo.
+CC9900FF 配合 .
+CC9900FF 配合
+CC9900FF 之后时间.
 CC9900FF 
 5099
 FFFFFFFF 
@@ -3915,8 +4115,8 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Skill_que_possibilita_ressuscitar 
-CC9900FF no_local_onde_morreu.
+CC9900FF 技能
+CC9900FF 地点 .
 CC9900FF 
 5100
 FFFFFFFF 
@@ -3924,10 +4124,10 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Como_habilidade_passiva,_pode_fazer_um
-CC9900FF ataque_bem_sucedido_sem_se_importar_com
-CC9900FF a_evas�o_do_oponente,_assim_maximizando_a
-CC9900FF concentra��o_do_personagem.
+CC9900FF 技能
+CC9900FF 攻击无需配合
+CC9900FF 闪避目标
+CC9900FF 角色.
 5101
 FFFFFFFF 
 FFFFFFFF 
@@ -3935,9 +4135,9 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Adiciona_+1_de_alcance 
-CC9900FF em_todas_armas_e_Skills.
-FFFFFFFF
+CC9900FF 附加 +1
+CC9900FF 全部武器技能.
+FFFFFFFF 
 5102
 FFFFFFFF 
 FFFFFFFF 
@@ -3945,179 +4145,359 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-cc9900ff Dependendo_da_oitava_skill_aprendida,_durante_o_tempo
-cc9900ff exibido,_os_stats_receber�o_b�nus.
+cc9900ff 技能 , 持续时间
+cc9900ff 加成.
 FFFFFFFF 
 5134
-FFFFFFFF Item_que_permite_a_entrada_na_zona_de_Quest.
-"FFFFFFFF Ao_clicar_no_""Uxmal""_dentro_do_invent�rio,"
-FFFFFFFF Ser�_poss�vel_registrar_a_entrada_para
-FFFFFFFF a_zona_de_quest.
-FFFFFFFF �_necess�rio_1_unidade_para_cada_grupo_e 
-FFFFFFFF ser�_consumido_cada_vez_que_for_feito_o
-FFFFFFFF registro_para_a_entrada_na_quest.
-FFFFFFFF
-FFFFFFFF
+FFFFFFFF 物品可以入口区域任务.
+FFFFFFFF "" 配合符文
+FFFFFFFF 内部背包, 可以
+FFFFFFFF 入口用于区域任务.
+FFFFFFFF É 需要 1 用于队伍
+FFFFFFFF 
+FFFFFFFF 用于入口任务.
+FFFF0000 强化 é 任务.
+FFFF0000 当任务 , 物品 .
 5136
-FFFFFFFF Ser�_poss�vel_refinar_os_mantos_do_tipo
-FFFFFFFF mestre_referentes_�_mudan�a_de_classe
-FFFFFFFF com_o_poder_da_for�a_m�gica.
-FFFFFFFF
-FFFFFFFF
-FFFFFFFF
-FFFFFFFF
-FFFFFFFF
+FFFFFFFF 可以
+FFFFFFFF 职业
+FFFFFFFF 配合力量力量 .
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
 FFFFFFFF 
 5137
-FFFFFFFF Escritura_do_Pesadelo_-_Item_exclusivo_para_Personagem_Celestial. 
-FFFFFFFF Permite_acessar_a_Zona_do_Pesadelo_durante_4_horas_desde_que 
-FFFFFFFF algum_Pergaminho_do_Pesadelo_seja_utilizado_em_seguida.
+FFFFFFFF 噩梦 - 物品用于角色天神.
+FFFFFFFF 可以区域噩梦持续 4 小时
+FFFFFFFF 卷轴噩梦 .
 FFFFFFFF 
-FFFFFFFF Este_item_diminui_a_penalidade_no_ganho_de_experi�ncia
-FFFFFFFF dentro_da_Zona_do_Pesadelo.
+FFFFFFFF 物品减少经验值
+FFFFFFFF 内部区域噩梦.
 FFFFFFFF 
-FFFF0000 -_Ter�_de_esperar_20_horas_para_usar_o_item_novamente.
+FFFF0000 20 小时用于使用物品 .
+FFFFFFFF 
+5193
+FFFF00FF [ 物品]
+FFFFFFFF 
+FFFFFFFF 用于
+FFFFFFFF 
+FFFFFFFF 之后 .
+FFFF0000 
+FFFF0000 
+FFFF0000 物品 .
+FFFF0000 
+5194
+FFFF00FF [ 物品]
+FFFFFFFF 
+FFFFFFFF 使用物品用于
+FFFFFFFF 城镇阿米亚.
+FFFFFFFF 
+FFFF0000 
+FFFF0000 
+FFFF0000 
+FFFF0000 
+5216
+FFFFFFFF 物品任务.
+FFFFFFFF 物品
+FFFFFFFF 配合 30 个物品
+FFFFFFFF 用于 NPC
+FFFFFFFF 时装.
+FFFFFFFF 
+FFFFFFFF > 掉落物品仅限
+FFFFFFFF 时装任务
+FFFFFFFF 
+5217
+FFFFFFFF 物品用于任务
+FFFFFFFF !
+FFFFFFFF 30 个物品 NPC
+FFFFFFFF (3663,3119) (2149,2064) 用于
+FFFFFFFF 奖励
+FFFFFFFF 时装.
+FFFFFFFF 
+FFFFFFFF > 掉落物品仅限
+FFFFFFFF 时装任务
+5218
+FFFFFFFF 奖励任务 .
+FFFFFFFF 物品
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 几率失败.
+FFFFFFFF 
+FFFFFFFF 
+5219
+FFFFFFFF 奖励任务 .
+FFFFFFFF 物品
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 几率失败.
+FFFFFFFF 
+FFFFFFFF 
+5220
+FFFFFFFF 奖励任务 .
+FFFFFFFF 物品
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 几率失败.
+FFFFFFFF 
+FFFFFFFF 
+5221
+FFFFFFFF 物品用于时装任务
+FFFFFFFF 配合 !
+FFFFFFFF 可以 .
+FFFF0000 时装普通 - (3642,3129)
+FFFFFFFF 任务之间 12:00 23:59
+FFFFFFFF 任务之间 00:00 11:59
+FFFF0000 时装 - (2140,2065)
+FFFFFFFF 任务之间 00:00 13:59
+FFFFFFFF 任务之间 12:00 23:59
+5222
+FFFFFFFF 奖励任务 .
+FFFFFFFF 
+FFFFFFFF NPC . (2467,1656)
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
 FFFFFFFF 
 5334
-FFFFFFFF Pedra_criada_atrav�s_da_combina��o_das 
-FFFFFFFF palavras_puras_das_Runas.
-FFFFFFFF
-FFFFFFFF
-FFFFFFFF
+FFFFFFFF 宝石合成
+FFFFFFFF 符文.
 FFFFFFFF 
-FFFFFFFF
-FFFFFFFF
-FFFFFFFF
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
 5335
-FFFFFFFF Pedra_criada_atrav�s_da_combina��o_das 
-FFFFFFFF palavras_puras_das_Runas.
-FFFFFFFF
-FFFFFFFF
-FFFFFFFF
+FFFFFFFF 宝石合成
+FFFFFFFF 符文.
 FFFFFFFF 
-FFFFFFFF
-FFFFFFFF
-FFFFFFFF
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
 5336
-FFFFFFFF Pedra_criada_atrav�s_da_combina��o_da 
-FFFFFFFF palavras_puras_das_Runas.
-FFFFFFFF
-FFFFFFFF
-FFFFFFFF
+FFFFFFFF 宝石合成
+FFFFFFFF 符文.
 FFFFFFFF 
-FFFFFFFF
-FFFFFFFF
-FFFFFFFF
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
 5337
-FFFFFFFF Pedra_criada_atrav�s_da_combina��o_da 
-FFFFFFFF palavras_puras_das_Runas.
-FFFFFFFF
-FFFFFFFF
-FFFFFFFF
+FFFFFFFF 宝石合成
+FFFFFFFF 符文.
 FFFFFFFF 
-FFFFFFFF
-FFFFFFFF
-FFFFFFFF
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
 5338
-FFFFFFFF Item_utilizado_para_criar_o_ser
-FFFFFFFF com_o_poder_dos_Deuses.
+FFFFFFFF 物品用于
+FFFFFFFF 配合力量 .
 FFFFFFFF 
-FFFFFFFF O_Arch,_banhado_na_for�a_divina,
-FFFFFFFF renascer�_como_um_Celestial.
+FFFFFFFF 半神, 力量神圣
+FFFFFFFF 天神.
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 Clique_na_pedra_com_o_bot�o_direito_do_mouse.
-FFFFFFFF
-5602
-FFFFFFFF Item_usado_para_se_tornar_capa_branca.
-FFFF0000 Pode_ser_usado_apenas_se_n�o_possuir_Guild.
-FFFFFFFF
-FFFF0000 N�o_pode_ser_usado_por_L�der_e_Vice_L�der
-FFFF0000 De_Guildas.
+FFFF0000 宝石配合鼠标右键.
 FFFFFFFF 
-FFFFFFFF
-FFFFFFFF
-FFFFFFFF
+5386
+FFFFFFFF 
+FFFF00FF [礼包 ]
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 右键点击使用用于 .
+FFFFFFFF 最高 2 分钟用于
+FFFFFFFF NPC .
+FFFFFFFF 
+FFFFFFFF 
+5387
+FFFFFFFF 
+FFFF00FF [礼包 ]
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 右键点击使用用于 .
+FFFFFFFF 最高 2 分钟用于 .
+FFFFFFFF NPC .
+FFFFFFFF 
+FFFFFFFF 
 5400
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF 
-CC9900FF Ao_usar_esta_habilidade,_o_personagem_se_tornar�
-CC9900FF invulner�vel_por_certo_per�odo._Variando_conforme
-CC9900FF os_pontos_que_possuir_na_linhagem_Confian�a.
+CC9900FF 使用技能, 角色
+CC9900FF 
+CC9900FF 治疗技能 '' 治疗''.
+CC9900FF 
 5401
-FFFFFFFF
 FFFFFFFF 
-FFFFFFFF
 FFFFFFFF 
-FFFFFFFF
 FFFFFFFF 
-FFFFFFFF
-CC9900FF Ao_usar_esta_habilidade,_seu_HP_ser�_regenerado_em
-CC9900FF 100%.
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF HP 100% 使用
+CC9900FF 9ª 技能 " 神圣".
+5402
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 降低防具目标
+CC9900FF 技能 “ 狂怒”.
+5403
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 技能
+CC9900FF 闪避目标
+CC9900FF 10% 64 秒
 5404
-FFFFFFFF
-FFFFFFFF
 FFFFFFFF 
-FFFFFFFF
-FFFFFFFF
-CC9900FF Ao_usar_duas_armas_de_uma_m�o_e_acertar_um_ataque
-CC9900FF Cr�tico,_seu_HP_ir�_se_regenerar_em_quantidade_aleat�ria.
-CC9900FF Quanto_mais_pontos_nesta_linhagem,_maior_a_quantidade
-CC9900FF de_HP_que_ser�_regenerada.
-5409
-FFFFFFFF
-FFFFFFFF
-FFFFFFFF
 FFFFFFFF 
-FFFFFFFF
 FFFFFFFF 
-CC9900FF Ao_usar_a_oitava_Skill_desta_Linhagem_(Tempestade_de_Gelo)
-CC9900FF H�_chance_de_seu_oponente_ser_Congelado,_impedindo-o_de
-CC9900FF se_mover_durante_certo_per�odo.
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 使用武器
+CC9900FF 攻击暴击, 几率
+CC9900FF HP.
+CC9900FF 
+5405
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 提升暴击角色.
+CC9900FF 
+5406
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 提升伤害暴击角色.
+CC9900FF 
+5407
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF HP
+CC9900FF 攻击技能 .
 5408
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF
-FFFFFFFF
-CC9900FF Aumento_na_chance_de_acertar_ataque_m�gico_no_oponente.
-CC9900FF Quanto_mais_pontos_nesta_linhagem,_melhor_ser�o_as_Skills.
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 几率攻击
+CC9900FF 魔法目标.
+5409
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 使用技能
+CC9900FF ( 冰霜)
+CC9900FF 目标
+CC9900FF 持续时间.
+5410
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 
+CC9900FF 
+CC9900FF 提升 5% 伤害技能 “ ”.
+CC9900FF 
+5411
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 之后敌人配合
+CC9900FF 技能冰霜.
+CC9900FF 
+5412
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 附加
+CC9900FF 治疗队伍
+CC9900FF (暴击治疗).
+CC9900FF 
 5413
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF
 FFFFFFFF 
-CC9900FF Ao_usar_esta_habilidade,_um_Escudo_m�gico_de_Gelo_ser�_criado,
-CC9900FF fornecendo_prote��o_e_poder_de_locomo��o.
-FFFFFFFF
-5412
-FFFFFFFF
-FFFFFFFF
+CC9900FF 使用技能, 盾牌魔法
+CC9900FF 冰霜 , 角色
+CC9900FF 64 秒. 注意：
+CC9900FF 技能, 盾牌.
+5414
 FFFFFFFF 
-FFFFFFFF
-FFFFFFFF
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
 CC9900FF 
+CC9900FF 降低伤害暴击 25%.
 CC9900FF 
-CC9900FF Ao_usar_a_habilidade_Ben��o_de_Renascimento,
-CC9900FF ao_renascer,_o_HP_e_MP_ser�o_recuperados_por_completo.
-5417
-FFFFFFFF
-FFFFFFFF
+5415
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF
 FFFFFFFF 
-CC9900FF Ao_usar_habilidades_do_atributo_GELO,_h�_chance_do_oponente
-CC9900FF ser_mantido_no_local,_impedindo-o_de_se_mover.
-FFFFFFFF
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 
+CC9900FF 技能
+CC9900FF (-10% 闪避 64 秒).
 5416
 FFFFFFFF 
 FFFFFFFF 
@@ -4125,705 +4505,886 @@ FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Ao_usar_esta_habilidade,_seus_ataques_causar�o_maior_dano,
-CC9900FF durante_5_minutos._Por�m,_os_mesmos_ir�o_custar_uma_maior_quantia
-CC9900FF de_MP. 
-5421
+CC9900FF 使用技能
+CC9900FF 伤害费用法力
+CC9900FF 技能 .
+5417
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Ao_usar_esta_habilidade,_os_efeitos_positivos_do_oponente_(Buff)
-CC9900FF ser�o_removidos,_tornando-o_mais_fraco.
-FFFFFFFF
+CC9900FF 使用技能属性冰霜
+CC9900FF 几率目标地点
+CC9900FF 
+5418
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 使用技能属性
+CC9900FF 几率
+CC9900FF 法力目标.
+5419
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 
+CC9900FF 力量攻击魔法 é 5%.
+CC9900FF 
 5420
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
+FFFF0000 
+FFFFFFFF 
+CC9900FF 使用技能 ‘’
+CC9900FF 几率目标
+CC9900FF 
+CC9900FF 使用技能.
+5421
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-CC9900FF Ao_usar_a_habilidade_CANCELAMENTO_o_oponente_n�o_poder�_utilizar_po��es
-CC9900FF e_tamb�m_ser�_incapacitado_de_mover-se,_cont�do_ainda_poder�_usar
-CC9900FF suas_habilidades.
-5425
-FFFFFFFF
-FFFFFFFF
-FFFFFFFF
+CC9900FF 
+CC9900FF 目标 (增益)
+CC9900FF 更多 .
+5422
 FFFFFFFF 
-FFFFFFFF
 FFFFFFFF 
-CC9900FF Ao_usar_esta_habilidade,_uma_prote��o_de_fogo_ser�_criada_no_personagem,
-CC9900FF fazendo_com_que_de_tempos_em_tempos_uma_Fera_Flamejante_seja_invocada
-CC9900FF contra_o_oponente_mais_pr�ximo.
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 
+CC9900FF 效果增益
+CC9900FF 伤害, 防御技能.
+5423
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 
+CC9900FF HP MP 恢复 2000
+CC9900FF HP 秒.
 5424
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF
 FFFFFFFF 
-CC9900FF Ao_usar_esta_habilidade,_um_escudo_�_criado_a_sua_volta,_podendo_se_esquivar
-CC9900FF de_magias.
-CC9900FF Quanto_mais_pontos_nesta_linhagem,_maior_ser�_a_dura��o_do_efeito.
-5429
-FFFFFFFF
+CC9900FF 使用技能, 盾牌 é
+CC9900FF 
+CC9900FF 更多点数
+CC9900FF 效果.
+5425
 FFFFFFFF 
-FFFFFFFF
 FFFFFFFF 
-FFFFFFFF
-FFFFFFFF 
-CC9900FF Ao_usar_esta_habilidade,_um_monstro_Especial_ser�_Evocado.
-FFFFFFFF
-CC9900FF O_VeridFinal_Possui_Grandes_Poderes.
-5428
-FFFFFFFF
-FFFFFFFF
-FFFFFFFF 
-FFFF0000
-FFFFFFFF
-FFFFFFFF 
-CC9900FF Ao_aprender_essa_habilidade,_sua_habilidade_de_invocar_monstros
-CC9900FF se_tornar�_mais_eficaz.
-FFFFFFFF
-5433
-FFFFFFFF
-FFFFFFFF
 FFFF0000 
 FFFFFFFF 
-FFFFFFFF
 FFFFFFFF 
-CC9900FF Ao_aprender_essa_habilidade,_haver�_um_aumento_no_n�mero_de
-CC9900FF Espinhos_Reflexivos,_melhorando_a_taxa_de_dano.
-FFFFFFFF
+CC9900FF 火焰
+CC9900FF 角色, 几率
+CC9900FF 
+CC9900FF 目标更多 .
+5426
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 
+CC9900FF 降低目标 .
+CC9900FF 
+5427
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 
+CC9900FF 提升法力技能 .
+CC9900FF 
+5428
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 
+CC9900FF 技能
+CC9900FF 更多 .
+5429
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 
+CC9900FF 怪物 .
+CC9900FF 
+5430
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 
+CC9900FF 提升全部
+CC9900FF 1 .
+5431
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 提升防御角色.
+CC9900FF 配合攻击
+CC9900FF 
+CC9900FF 128 秒 ().
 5432
-FFFFFFFF
-FFFFFFFF
 FFFFFFFF 
-FFFFFFFF
-FFFFFFFF
 FFFFFFFF 
-FFFFFFFF
-CC9900FF Ap�s_aprender_essa_habilidade,_o_personagem_
-CC9900FF ter�_uma_chance_de_causar_dano_Cr�tico_maior_(15%).
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 
+CC9900FF 降低几率 .
+CC9900FF 
+5433
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 
+CC9900FF 配合几率伤害
+CC9900FF 目标 .
+5434
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 
+CC9900FF 提升伤害使用武器 .
+CC9900FF 
+5435
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 
+CC9900FF 提升 32 秒 HP
+CC9900FF 防御角色
+5436
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 
+CC9900FF 之后攻击
+CC9900FF 攻击 .
 5437
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 
 FFFFFFFF 
-FFFFFFFF
 FFFFFFFF 
-CC9900FF Ap�s_aprender_esta_habilidade,_a_habilidade_Tempestade_de_Raios
-CC9900FF ser�_aprimorada.
-FFFFFFFF
-5436
-FFFFFFFF
-FFFFFFFF
 FFFFFFFF 
-FFFFFFFF
-FFFFFFFF
 FFFFFFFF 
-CC9900FF Ap�s_se_Esquivar_de_um_ataque_oponente,_o_seu_pr�ximo_ataque
-CC9900FF receber�_b�nus_extra_de_dano.
-CC9900FF Quanto_mais_pontos_nesta_linhagem,_maior_ser�_o_efeito_aplicado.
+CC9900FF 
+CC9900FF 技能 “ ''!
+CC9900FF 
+5438
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 
+CC9900FF 提升上限点数 .
+CC9900FF 
+5439
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 
+CC9900FF 提升命中 15% 技能
+CC9900FF 冰霜 .
+5440
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 技能, 力量
+CC9900FF 角色
+CC9900FF 几率成功合成宝石.
 5441
 FFFFFFFF 
 FFFFFFFF 
-FFFF0000 
-FFFFFFFF 
-FFFFFFFF
-FFFFFFFF 
-CC9900FF Ao_usar_essa_habilidade,_o_HP_do_oponente_ser�_diminuido,
-CC9900FF podendo_parte_deste_HP_ser_drenado_para_seu_personagem.
-FFFFFFFF
-5440
-FFFFFFFF
-FFFFFFFF
-FFFFFFFF 
-FFFFFFFF
-FFFFFFFF
-FFFFFFFF 
-CC9900FF Ao_aprender_essa_habilidade,_O_poder_de_Alquimia_de_seu_personagem
-CC9900FF ser�_ampliado,_possibilitando-a_Confec��o_de_novas_J�ias.
-FFFFFFFF
-5445
-FFFFFFFF
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF
 FFFFFFFF 
-CC9900FF Ao_aprender_essa_habilidade,_sempre_que_equipar_uma_GARRA,
-CC9900FF seus_pontos_de_Destreza_e_de_Ataque_ir�o_receber_um_b�nus_significativo.
-FFFFFFFF
+CC9900FF 使用技能, HP 目标
+CC9900FF HP
+CC9900FF 用于角色.
+5442
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 
+CC9900FF 提升费用伤害
+CC9900FF 技能 “盾牌 ”.
+5443
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 提升 20% 加成技能上限灵魂.
+CC9900FF 属性
+CC9900FF 提升 20% .
 5444
 FFFFFFFF 
 FFFFFFFF 
 FFFFFFFF 
+CC9900FF 
+CC9900FF 攻击之后
+CC9900FF 加成伤害 HP 目标.
+CC9900FF 攻击目标
+CC9900FF 技能 “
+CC9900FF 法力” 持续时间.
+5445
 FFFFFFFF 
-FFFFFFFF
 FFFFFFFF 
-CC9900FF Ao_aprender_essa_habilidade,_ao_atacar_o_inimigo_ap�s_usar_a_habilidade_INVISIBILIDADE,
-CC9900FF h�_grande_chance_de_paralisar_o_oponente.
-CC9900FF Quanto_mais_pontos_nesta_linhagem,_maior_ser�_o_efeito_aplicado.
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 
+CC9900FF 提升角色提升伤害
+CC9900FF 暴击 30% 使用 .
+5446
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 
+CC9900FF 目标配合
+CC9900FF 伤害 .
+5447
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+CC9900FF 技能 128 秒
+CC9900FF 敌人
+CC9900FF 用于 1.
 5500
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-CC9900FF Linhagem:_TK_Confian�a
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 201 (天神/)
 5501
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 241 (天神/)
 5502
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 281 (天神/)
 5503
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 321 (天神/)
 5504
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-CC9900FF Linhagem:_TK_Trans 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 201 (天神/)
 5505
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 241 (天神/)
 5506
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 281 (天神/)
 5507
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 321 (天神/)
 5508
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-CC9900FF Linhagem:_TK_Espada_M�gica 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
-CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF [技能书技能]
+CC9900FF 长剑
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 201 (天神/)
 5509
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
-CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF [技能书技能]
+CC9900FF 长剑
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 241 (天神/)
 5510
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
-CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF [技能书技能]
+CC9900FF 长剑
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 281 (天神/)
 5511
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
-CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF [技能书技能]
+CC9900FF 长剑
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 321 (天神/)
 5512
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-CC9900FF Linhagem:_FM_Branca
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 201 (天神/)
 5513
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-CC9900FF Linhagem:_ 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 241 (天神/)
 5514
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-CC9900FF Linhagem:_
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 281 (天神/)
 5515
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 321 (天神/)
 5516
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-CC9900FF Linhagem:_FM_Negra 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 201 (天神/)
 5517
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 241 (天神/)
 5518
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 281 (天神/)
 5519
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 321 (天神/)
 5520
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-CC9900FF Linhagem:_FM_Especial 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
-CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF [技能书技能]
+CC9900FF 特殊
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 201 (天神/)
 5521
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
-CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF [技能书技能]
+CC9900FF 特殊
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 241 (天神/)
 5522
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
-CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF [技能书技能]
+CC9900FF 特殊
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 281 (天神/)
 5523
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
-CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF [技能书技能]
+CC9900FF 特殊
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 321 (天神/)
 5524
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-CC9900FF Linhagem:_BM_Elemental
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 201 (天神/)
 5525
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 241 (天神/)
 5526
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 281 (天神/)
 5527
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 321 (天神/)
 5528
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-CC9900FF Linhagem:_BM_Evoca��o
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 201 (天神/)
 5529
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 241 (天神/)
 5530
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 281 (天神/)
 5531
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 321 (天神/)
 5532
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-CC9900FF Linhagem:_BM_Natureza
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 201 (天神/)
 5533
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 241 (天神/)
 5534
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 281 (天神/)
 5535
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 321 (天神/)
 5536
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-CC9900FF Linhagem:_HT_Sobreviv�ncia
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 201 (天神/)
 5537
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 241 (天神/)
 5538
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 281 (天神/)
 5539
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 321 (天神/)
 5540
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-CC9900FF Linhagem:_HT_Troca
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
-CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF [技能书技能]
+CC9900FF 交易
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 201 (天神/)
 5541
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
-CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF [技能书技能]
+CC9900FF 交易
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 241 (天神/)
 5542
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
-CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF [技能书技能]
+CC9900FF 交易
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 281 (天神/)
 5543
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
-CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF [技能书技能]
+CC9900FF 交易
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 321 (天神/)
 5544
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-CC9900FF Linhagem:_HT_Captura
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 201 (天神/)
 5545
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 241 (天神/)
 5546
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 281 (天神/)
 5547
 FFFFFFFF 
-FFFFFFFF [Livro de Skill]
-FFFFFFFF 
-FFFFFFFF Utilizado_para_aprender_a
-FFFFFFFF nona_skill_de_sua_linhagem
-FFFFFFFF 
+FFFFFFFF [技能书技能]
 CC9900FF 
-CC9900FF Utiliz�vel_apenas_no_level
-CC9900FF 201_ou_superior_(Celestial/Sub)
-1739
+FFFFFFFF 用于
+FFFFFFFF 技能
+FFFF0000 用于获得 , :
+FFFF0000 配合 >
+CC9900FF 仅限等级
+CC9900FF 321 (天神/)
+5602
+FFFFFFFF 物品用于披风 .
+FFFF0000 仅限 .
 FFFFFFFF 
-FFFF00FF [Item_de_Evento] 
-FFFFFFFF 
-FFFFFFFF  
-FFFFFFFF Item_utilizado_no_evento_de_dia_dos_namorados.
-FFFFFFFF 
-FFFFFFFF Boa_sorte_em_suas_trocas,_aventureiro.
-FFFFFFFF 
-FFFFFFFF 
-473
-FFFFFFFF 
-FFFF00FF [Item_Premium]
-FFFFFFFF 
-FFFFFFFF  
-FFFFFFFF Caixa_Misteriosa_que_cont�m_�timos_itens.
-FFFFFFFF 
-FFFF00FF [Clique_com_o_bot�o_Direito]
+FFFF0000 队长队长
+FFFF0000 
 FFFFFFFF 
 FFFFFFFF 
-3210
 FFFFFFFF 
-FFFF00FF [Item_de_Evento]
 FFFFFFFF 
-FFFFFFFF  
-FFFFFFFF Item_utilizado_para_testar_sua_sorte_no_evento.
-FFFFFFFF Revolu��o_Wydiana.
-FFFFFFFF
-FFFF00FF Leve-o_at�_o_Drag�o_de_Armia
-FFFF0000 [Utilizado_na_PRIMEIRA_Troca]
-3211
+6100
+FFFF00FF [战士专属双手巨剑]
+FFFFFFFF 专为第五职业战士锻造的精铁巨剑，
+FFFFFFFF 拥有厚重斩击威力与优异平衡性。
 FFFFFFFF 
-FFFF00FF [Item_de_Evento]
 FFFFFFFF 
-FFFFFFFF  
-FFFFFFFF Item_utilizado_para_testar_sua_sorte_no_evento.
-FFFFFFFF Revolu��o_Wydiana.
-FFFFFFFF
-FFFF00FF Leve-o_at�_o_Drag�o_de_Armia
-FFFF0000 [Utilizado_na_SEGUNDA_Troca]
-3212
 FFFFFFFF 
-FFFF00FF [Item_de_Evento]
 FFFFFFFF 
-FFFFFFFF  
-FFFFFFFF Item_utilizado_para_testar_sua_sorte_no_evento.
-FFFFFFFF Revolu��o_Wydiana.
-FFFFFFFF
-FFFF00FF Leve-o_at�_o_Drag�o_de_Armia
-FFFF0000 [Utilizado_na_TERCEIRA_Troca]
-3213
 FFFFFFFF 
-FFFF00FF [Item_de_Evento]
 FFFFFFFF 
-FFFFFFFF  
-FFFFFFFF Item_utilizado_para_testar_sua_sorte_no_evento.
-FFFFFFFF Revolu��o_Wydiana.
-FFFFFFFF
-FFFF00FF Leve-o_at�_o_Drag�o_de_Armia
-FFFF0000 [Utilizado_na_QUARTA_Troca]
-5386
+6110
+FFFF00FF [狂战士专属双手巨剑]
+FFFFFFFF 散发猩红战意的重型大剑，
+FFFFFFFF 大幅强化狂战士爆发斩击伤害。
 FFFFFFFF 
-FFFF00FF [Pacote_de_NP]
 FFFFFFFF 
-FFFFFFFF  
-FFFFFFFF Clique_com_o_bot�o_direito_para_abrir.
-FFFFFFFF Pode_demorar_at�_2_minutos_para_aparecer
-FFFFFFFF no_NPC_Premium_Neil.
-FFFFFFFF
-FFFFFFFF
-5387
 FFFFFFFF 
-FFFF00FF [Pacote_de_NP]
 FFFFFFFF 
-FFFFFFFF  
-FFFFFFFF Clique_com_o_bot�o_direito_para_abrir.
-FFFFFFFF Pode_demorar_at�_2_minutos_para_aparecer.
-FFFFFFFF no_NPC_Premium_Neil.
-FFFFFFFF
+FFFFFFFF 
+FFFFFFFF 
+6120
+FFFF00FF [泰坦传说双手巨剑]
+FFFFFFFF 蕴含泰坦神力的终极战刃，
+FFFFFFFF 挥舞间可释放猩红金色剑气。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+6130
+FFFF00FF [超越技能书 · 圣骑士]
+FFFFFFFF 使用后可领悟圣骑士终极超越技能，
+FFFFFFFF 释放神圣裁决之力。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+6131
+FFFF00FF [超越技能书 · 魔法师]
+FFFFFFFF 使用后可领悟魔法师终极超越技能，
+FFFFFFFF 引发毁灭性的奥术星陨。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+6132
+FFFF00FF [超越技能书 · 驯兽师]
+FFFFFFFF 使用后可领悟驯兽师终极超越技能，
+FFFFFFFF 唤醒远古自然与魔兽共鸣。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+6133
+FFFF00FF [超越技能书 · 女猎手]
+FFFFFFFF 使用后可领悟女猎手终极超越技能，
+FFFFFFFF 倾泻疾风箭雨穿透敌阵。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+6134
+FFFF00FF [超越技能书 · 战士]
+FFFFFFFF 使用后可领悟战士终极超越技能，
+FFFFFFFF 爆发猩红金芒撕裂战场！
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 

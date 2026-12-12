@@ -1,76 +1,61 @@
 FFFFFF  
-FFFFFF Comandos de Guilda
-FFFFAA /criar [nome da Guilda]
-AAFFAA Cria uma guilda com o nome escolhido. S�o necess�rios 100,000,000 gold.
-AAFFAA Deve ser usado no canal onde o personagem � cidad�o.
-FFFFAA
-FFFFAA guild
-AAFFAA Verifica os membros online e a situa��o atual da guerra de sua Guilda.
-FFFFAA
-FFFFAA /expulsar [nome do membro]
-AAFFAA Membro: usado para sair da guilda atual. N�o � necess�rio adicionar um nome.
-AAFFAA L�der: se usado com um nome, expulsa o membro; sem nome, desfaz a guilda.
-FFFFAA
-FFFFAA guildtax [0 ~ 30]
-AAFFAA Comando usado somente por l�deres de cidades. Usado para definir a taxa de
-AAFFAA imposto das negocia��es efetuadas na cidade.
-FFFFAA
-FFFFAA /relo [nome do personagem]
-AAFFAA Transporta-se para um membro de sua guilda, sub-guilda ou grupo.
-AAFFAA � necess�rio pagar 10 safiras ao NPC Or�culo Negro ou a skill Teleporte.
-AAFFAA � necess�rio um Pergaminho do Portal por uso.
-FFFFAA
-FFFFAA /summon [nome do personagem]
-AAFFAA Evoca um membro de sua guilda, sub-guilda ou grupo para sua localiza��o atual.
-AAFFAA � necess�ria a skill Teleporte da classe Foema.
-AAFFAA A pessoa a ser transportada precisa de um Pergaminho do Portal.
-FFFFAA
+FFFFFF 公会指令
+FFFFAA /criar [公会名称]
+AAFFAA 创建指定名称的公会，需要消耗 100,000,000 金币。
+AAFFAA 必须在角色所属公民频道内使用。
+FFFFAA 
+FFFFAA /guild
+AAFFAA 查看当前在线的公会成员与公会战状态。
+FFFFAA 
+FFFFAA /expulsar [成员名]
+AAFFAA 普通成员：直接输入可退出当前公会。
+AAFFAA 会长：输入成员名可移出该成员；不填则解散公会。
+FFFFAA 
+FFFFAA /guildtax [5 ~ 25]
+AAFFAA 仅城镇领主公会会长可用，用于设置城镇交易税率。
+FFFFAA 
+FFFFAA /relo [角色名]
+AAFFAA 传送至同公会或同队伍成员身边（需消耗传送卷轴）。
+FFFFAA 
+FFFFAA /summon [角色名]
+AAFFAA 将公会或队伍成员召唤至当前位置（需魔法师传送术）。
+FFFFAA 
 FFFFAA /summonguild
-AAFFAA Usado somente pelos l�deres das Guildas. Convoca todos os membros
-AAFFAA conectados. Se usado por um sub-l�der, convoca apenas membros da
-AAFFAA respectiva sub-guilda.
-FFFFAA
-FFFFAA /transferir [nome do personagem]
-AAFFAA Transfere a lideran�a da Guilda para o personagem selecionado.
-FFFFAA
+AAFFAA 仅公会会长或副会长可用，集体召唤在线成员。
+FFFFAA 
+FFFFAA /transferir [角色名]
+AAFFAA 将公会会长职务转让给指定成员。
+FFFFAA 
 FFFFAA /fimguerra
-AAFFAA Finaliza a declara��o de guerra.
-FFFFAA
+AAFFAA 请求结束当前公会战。
+FFFFAA 
 FFFFAA /allystop
-AAFFAA Finaliza a irmandade com outra guilda.
-FFFFAA
+AAFFAA 解除与其他公会的同盟关系。
+FFFFAA 
 FFFFAA /cp
-AAFFAA Verifica os Chaos Points de seu personagem.
+AAFFAA 查看当前角色的混沌值（PK点数）。
 FFFFFF  
-FFFFFF Comandos de Chat
-FFFFAA /[nome do personagem] [mensagem]
-AAFFAA Envia uma mensagem particular para o usu�rio.
-FFFFAA
-FFFFAA /r [mensagem]
-AAFFAA Responde ao �ltimo usu�rio que enviou uma mensagem particular.
-FFFFAA
-FFFFAA = [mensagem]
-AAFFAA Mensagem enviada somente para o grupo.
-FFFFAA
-FFFFAA @@ [mensagem]
-AAFFAA Mensagem enviada todos os jogadores que est�o no servidor.
-FFFFAA
-FFFFAA - [mensagem]
-AAFFAA Mensagem enviada somente para a Guilda.
-AAFFAA No caso de personagens sem Guilda, a mensagem � enviada para todos
-AAFFAA que tamb�m n�o possu�rem Guilda e estiverem no mesmo canal.
-FFFFAA
-FFFFAA -- [mensagem]
-AAFFAA Mensagem enviada somente para as Guildas aliadas.
-AAFFAA No caso de personagens sem Guilda, a mensagem � enviada para todos
-AAFFAA que tamb�m n�o possu�rem Guilda e estiverem no mesmo canal.
-FFFFAA
-FFFFAA * [mensagem]
-AAFFAA Exibe a conversa durante 10 segundos.
-FFFFAA
-FFFFAA /[nome do personagem] ! [mensagem]
-AAFFAA Envia uma carta para o usu�rio. Mensagem � salva at� o logoff.
-FFFFAA
-FFFFAA /gritar [mensagem]
-AAFFAA Caso possua o item Trombeta M�gica no invent�rio, uma unidade � subtra�da
-AAFFAA do invent�rio e a mensagem � enviada para todos os jogadores do servidor.
+FFFFFF 聊天指令
+FFFFAA /[角色名] [内容]
+AAFFAA 向指定玩家发送私聊消息。
+FFFFAA 
+FFFFAA /r [内容]
+AAFFAA 快速回复上一位私聊你的玩家。
+FFFFAA 
+FFFFAA = [内容]
+AAFFAA 向当前队伍发送队伍聊天。
+FFFFAA 
+FFFFAA @@ [内容]
+AAFFAA 向当前频道公民发送公共消息。
+FFFFAA 
+FFFFAA - [内容]
+AAFFAA 向公会成员发送公会聊天。
+FFFFAA 
+FFFFAA -- [内容]
+AAFFAA 向联盟公会成员发送同盟聊天。
+FFFFAA 
+FFFFAA * [内容]
+AAFFAA 在角色头顶显示持续10秒的气泡文字。
+FFFFAA 
+FFFFAA /gritar [内容]
+AAFFAA 消耗1个魔法号角，向全服玩家发送喊话。

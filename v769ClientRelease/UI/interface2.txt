@@ -1,10 +1,10 @@
-FFFFFF Abrir janela de personagem
-FFFFFF Abrir janela de invent�rio
-FFFFFF Abrir janela de Skill
-FFFFFF Abrir janela de grupo
-FFFFFF Abrir janela de mini-mapa
-FFFFFF Ativa / desativa a barra autom�tica de Skills
-FFFFFF (Mesma fun��o do atalho ''K'' para PvP)
-FFFFFF Exibe nome dos personagens liga/desliga
-FFFFFF Muda visualiza��o
+FFFFFF 打开角色属性窗口 (C)
+FFFFFF 打开背包窗口 (I)
+FFFFFF 打开技能窗口 (S)
+FFFFFF 打开组队窗口 (P/D)
+FFFFFF 打开小地图窗口 (M/A)
+FFFFFF 开启 / 关闭自动施放技能栏
+FFFFFF 切换PK保护模式 (快捷键 K)
+FFFFFF 显示 / 隐藏角色名称 (N)
+FFFFFF 切换视角模式 (Tab)
 FFFFFF 

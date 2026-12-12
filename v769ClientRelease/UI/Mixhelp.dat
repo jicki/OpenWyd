@@ -1,350 +1,350 @@
-Combina��o_da_Pedra_Espiritual_II 10000 72
-FFFFFFFF Poss�vel_criar_uma_pedra_espiritual_mais
-FFFFFFFF potente_atribuindo_op��es_ao_utilizar
-FFFFFFFF orbes_de_acess�rios_ou_ankhs.
-FFFFFFFF Dependendo_do_tipo_de_orbe_ou_de_ankh,
-FFFFFFFF as_op��es_atribu�das_ser�o_diferentes,
-FFFFFFFF fundindo_as_pedras_espirituais_bem
-FFFFFFFF sucedidas_entre_elas,_poder_aumentar�
-FFFFFFFF ainda_mais_o_valor_da_op��o.
-FFFF0000 Em caso de falha, os itens ser�o destru�dos.
-Refina��o_Aben�oada_Purificada 10001 516
-FFFFFFFF Caso_esteja_refinando_a_partir
-FFFFFFFF de_+12,_poder�_utilizar_este_item
-FFFFFFFF no_lugar_da_pedra_secreta._Quanto_maior_o
-FFFFFFFF n�vel_de_refina��o_aben�oada_purificada,
-FFFFFFFF a_chance_de_sucesso_ser�_maior.
-FFFFFFFF Apenas_personagens_celestiais_a_partir_do
-FFFF0000 n�vel_200_poder�_realizar_esta_a��o._S�o
-FFFF0000 Necess�rios 30.000.000_pontos_de_exp.
-FFFFFFFF (Impossibilitado_para_Hardcores)
-Combina��o_da_Troca_de_Alma 10002 859
-FFFFFFFF Altera_a_alma_do_personagem_comum.
-FFFFFFFF O_aumento_do_atributo_da_alma_�_relativo
-FFFFFFFF ao_tipo_de_j�ia_combinada.
-FFFFFFFF                                       
-FFFFFFFF                                      
-FFFFFFFF                                    
-FFFFFFFF                                    
-FFFFFFFF                                    
-FFFFFFFF                                                                        
-Combina��o_do_Item_Arch 10003 321
-FFFFFFFF Poder�_atribuir_op��es_na_defesas_para
-FFFFFFFF os_personagens_Arch._Para_atribuir_op��es
-FFFFFFFF nas_armaduras_de_alto_n�vel_para_arch,
-FFFFFFFF �_necess�rio_um_item_+9_e_a_pedra_brilhante.  
-FFFFFFFF A_chance_de_sucesso_varia_de_acordo_com_o
-FFFFFFFF n�vel_de_refina��o_dos_itens_que
-FFFFFFFF possuem_as_op��es.
-FFFFFFFF                                                                       
-FFFFFFFF  
-Cria��o_de_Item_Ancient 10004 192
-FFFFFFFF Os_itens_refinados_at�_+9_podem_ser_criados
-FFFFFFFF em_Ancient_utilizando_at�_4_itens_com
-FFFFFFFF refina��o_a_partir_de_+7_e_utilizando_uma
-FFFFFFFF j�ia_espec�fica._Um_item_ancient_adquirido
-FFFFFFFF atrav�s_dessa_combina��o_possui_um
-FFFFFFFF poder_superior_aos_itens_normais,_possuindo
-FFFFFFFF uma_habilidade_atrav�s_das_j�ias_usadas.
-FFFF0000 (Atualmente_apenas_as_armas
-FFFF0000 podem_ser_combinadas)
-Sistema_de_Refina��o_+10 10005 433
-FFFFFFFF Para_esse_procedimento,_s�o_necess�rios
-FFFFFFFF 2_itens_iguais_+9._O_Adicional_do_Item_+10
-FFFFFFFF pode_variar(Aumentar ou diminuir)_durante
-FFFFFFFF a_composi��o.
-FFFFFFFF Para_completar_essa_composi��o,_tamb�m
-FFFFFFFF s�o_necess�rias_4_joias_iguais_e_uma
-FFFFFFFF pedra_do_s�bio.
-FFFFFFFF          
-FFFF0000
-Combina��o_da_Pedra_Espiritual_I 10006 72
-FFFFFFFF Utilizando_uma_pedra_espiritual_refinada
-FFFFFFFF at�_+9,_crie_uma_op��o_poderosa_atrav�s_da
-FFFFFFFF combina��o._A_pedra_espiritual_criada_desta
-FFFFFFFF maneira_possui_uma_op��o_muito_mais_poderosa,
-FFFFFFFF sua_op��o_�_atribu�da_aleat�riamente.
-FFFFFFFF Combina��o_pode_ser_realizada_somente_por
-FFFFFFFF personagens_acima_do_356_Arch_com_a_quest
-FFFFFFFF "Renascimento_do_Guerreiro_Berserker".
-FFFF0000
-Combina��o_de_Item_Celestial 10007 298
-FFFFFFFF Para_combinar_um_item_celestial,_�
-FFFFFFFF necess�rio_um_item_Celestial_selado_+9,
-FFFFFFFF _um_item_+15_de_arch_e_a_pedra_lunar
-FFFFFFFF _ou_a_j�ia_da_escurid�o,_Al�m_dos_
-FFFFFFFF 4_tipos_de_pedra_secreta.
-FFFFFFFF
-FFFF0000 Em_caso_de_falha,_todos_os_itens_ser�o
-FFFF0000 destru�dos,_com_exce��o_do_equipamento
-FFFF0000 Arch+15.
-Refina��o_item_Arch_+12~+15 10008 384
-FFFFFFFF Poss�vel_aprimorar_um_item_com_a_refina��o
-FFFFFFFF +12_a_+15_combinando_os_itens_completos
-FFFFFFFF num_n�vel_+11_junto_com_os_itens:
-FFFFFFFF "Pedra_Secreta/Refina��o_Aben�oada"_e
-FFFFFFFF Lactolerium/Emblema_da_Prote��o".
-FFFF0000 ATEN��O:_A_utiliza��o_da_Poeira_de_Lac
-FFFF0000 pode_ocasionar_na_destrui��o_do_item
-FFFF0000 caso falhe._Para_garantir_a_prote��o
-FFFF0000 do_adicional,_utilize o Emblema da Prote��o.
-Destravamento_Nv_Celestial_I 10009 357
-FFFFFFFF A_partir_do_n�vel_40_a_experi�ncia_n�o
-FFFFFFFF poder�_mais_ser_obtida._Use_a_combina��o
-FFFFFFFF na ordem abaixo para desbloquear o n�vel
-FFFFFFFF e poder_adquirir_a_experi�ncia_novamente.
-CC9900FF Pergaminho Selado, Pergaminho Selado, 
-CC9900FF Selo M�gico, Fehu, Mannaz, Thurizas e Ansuz.
-FFFF0000 Existe chance de falha, mesmo na ordem correta.
-FFFF0000 Em caso de falha,todos os itens ser�o destru�dos.
-FFFFFFFF                                 
-Destravamento_Nv_Celestial_II/Pedra_Secreta 10010 366
-FFFFFFFF Utilize as runas na ordem para compor:
-CC9900FF S:Ansuz-Elhaz-Gebo-Mannaz-Raidho-Sowilo-Tiwaz.
-CC9900FF T:Dagaz-Fehu-Kenaz-Naudhiz-Sowilo-Thurisaz-Raidho.
-CC9900FF A:Berkano-Ehwaz-Jara-Raidho-Sowilo-Uraz-Wunjo
-CC9900FF V:Eihwaz-Hagalaz-Ing-Isa-Laguz-Othel-Perthro.
-CC9900FF F:Sowilo-Kenaz-Uraz-Thurizas-Isa-Tiwaz-Hagalaz.
-FFFF0000 S= Sol, T= Terra, A= Agua, V= Vento F= F�ria
-FFFF0000 Existe chance de falha, mesmo na ordem correta.
-FFFF0000 em caso de falha,todos os itens ser�o destru�dos.
-Combina��o_de_Capa 10011 629
-FFFFFFFF Poss�vel_combinar_as_capas_dos
-FFFFFFFF celestiais_para_que_fique_mais
-FFFFFFFF poderosa.
-FFFFFFFF
-FFFFFFFF
-FFFF0000 Utilize dois Pergaminhos Selados,
-FFFF0000 um Selo M�gico e quatro Poeiras de 
-FFFF0000 Lac para obter +1 de refina��o em
-FFFF0000 Sua capa Celestial.
-Combina��o_da_Troca_de_Alma 10012 859
-FFFFFFFF Altera_o_tipo_de_alma_do_personagem
-FFFFFFFF comum._O_aumento_da_habilidade_da
-FFFFFFFF alma_depende_da_j�ia_utilizada_na
-FFFFFFFF combina��o.
-FFFFFFFF
-FFFF0000 Aumento_de_FOR_+_Aumento_de_CONS
-FFFFFFFF
-FFFFFFFF
-FFFFFFFF
-Combina��o_da_Troca_de_Alma 10013 859
-FFFFFFFF Altera_o_tipo_de_alma_do_personagem
-FFFFFFFF comum._O_aumento_da_habilidade_da
-FFFFFFFF alma_depende_da_j�ia_utilizada_na
-FFFFFFFF combina��o.                                       
-FFFFFFFF                                      
-FFFF0000 Aumento_de_INT_+_Aumento_de_CONS
-FFFFFFFF                                    
-FFFFFFFF                                    
-FFFFFFFF                                    
-Combina��o_da_Troca_de_Alma 10014 859
-FFFFFFFF Altera_o_tipo_de_alma_do_personagem
-FFFFFFFF comum._O_aumento_da_habilidade_da
-FFFFFFFF alma_depende_da_j�ia_utilizada_na
-FFFFFFFF combina��o.                                       
-FFFFFFFF                                      
-FFFF0000 Aumento_de_DES_+_Aumento_de_CONS
-FFFFFFFF                                    
-FFFFFFFF                                    
-FFFFFFFF                                    
-Combina��o_da_Troca_de_Alma 10015 859
-FFFFFFFF Altera_o_tipo_de_alma_do_personagem
-FFFFFFFF comum._O_aumento_da_habilidade_da
-FFFFFFFF alma_depende_da_j�ia_utilizada_na
-FFFFFFFF combina��o.                                       
-FFFFFFFF                                      
-FFFF0000 Aumento_de_FOR_+_Aumento_de_DES
-FFFFFFFF                                    
-FFFFFFFF                                    
-FFFFFFFF                                    
-Combina��o_da_Troca_de_Alma 10016 859
-FFFFFFFF Altera_o_tipo_de_alma_do_personagem
-FFFFFFFF comum._O_aumento_da_habilidade_da
-FFFFFFFF alma_depende_da_j�ia_utilizada_na
-FFFFFFFF combina��o.                                       
-FFFFFFFF                                      
-FFFF0000 Aumento_de_INT_+_Aumento_de_DES
-FFFFFFFF                                    
-FFFFFFFF                                    
-FFFFFFFF                                    
-Combina��o_da_Troca_de_Alma 10017 859
-FFFFFFFF Altera_o_tipo_de_alma_do_personagem
-FFFFFFFF comum._O_aumento_da_habilidade_da
-FFFFFFFF alma_depende_da_j�ia_utilizada_na
-FFFFFFFF combina��o.                                       
-FFFFFFFF                                      
-FFFF0000 Aumento_de_CONS_+_Aumento_de_DES
-FFFFFFFF                                    
-FFFFFFFF                                    
-FFFFFFFF                                    
-Combina��o_da_Troca_de_Alma 10018 859
-FFFFFFFF Altera_o_tipo_de_alma_do_personagem
-FFFFFFFF comum._O_aumento_da_habilidade_da
-FFFFFFFF alma_depende_da_j�ia_utilizada_na
-FFFFFFFF combina��o.                                       
-FFFFFFFF                                      
-FFFF0000 Aumento_significativo_de_FOR
-FFFFFFFF                                    
-FFFFFFFF                                    
-FFFFFFFF                                    
-Combina��o_da_Troca_de_Alma 10019 859
-FFFFFFFF Altera_o_tipo_de_alma_do_personagem
-FFFFFFFF comum._O_aumento_da_habilidade_da
-FFFFFFFF alma_depende_da_j�ia_utilizada_na
-FFFFFFFF combina��o.                                       
-FFFFFFFF                                      
-FFFF0000 Aumento_significativo_de_INT
-FFFFFFFF                                    
-FFFFFFFF                                    
-FFFFFFFF                                    
-Combina��o_da_Troca_de_Alma 10020 859
-FFFFFFFF Altera_o_tipo_de_alma_do_personagem
-FFFFFFFF comum._O_aumento_da_habilidade_da
-FFFFFFFF alma_depende_da_j�ia_utilizada_na
-FFFFFFFF combina��o.                                       
-FFFFFFFF                                      
-FFFF0000 Aumento_significativo_de_CONS
-FFFFFFFF                                    
-FFFFFFFF                                    
-FFFFFFFF                                    
-Combina��o_da_Troca_de_Alma 10021 859
-FFFFFFFF Altera_o_tipo_de_alma_do_personagem
-FFFFFFFF comum._O_aumento_da_habilidade_da
-FFFFFFFF alma_depende_da_j�ia_utilizada_na
-FFFFFFFF combina��o.                                       
-FFFFFFFF                                      
-FFFF0000 Aumento_significativo_de_DES
-FFFFFFFF                                    
-FFFFFFFF                                    
-FFFFFFFF                                    
-Renascimento_do_Guerreiro_Berserker 10022 511
-FFFFFFFF Permite_desfazer_o_destravamento
-FFFFFFFF do_personagem_Arch_de_n�vel_355
-FFFFFFFF
-FFFFFFFF
-FFFFFFFF
-FFFF0000 
-FFFF0000                                    
-FFFFFFFF
-FFFFFFFF
-Renascimento_do_Guerreiro_Berserker_parte_2 10026 511
-FFFFFFFF Permite_desfazer_o_destravamento
-FFFFFFFF do_personagem_Arch_de_n�vel_370
-FFFFFFFF
-FFFFFFFF
-FFFFFFFF
-FFFF0000 
-FFFF0000                                    
-FFFFFFFF
-FFFFFFFF
-Pedra_Amunra 10023 595
-FFFFFFFF Ao_utilizar_Acess�rios,_Orbes_ou_Ankhs
-FFFFFFFF ser�_poss�vel_produzir_Pedras_Amunra
-FFFFFFFF mais_poderosas.
-FFFFFFFF Atributos_s�o_diferentes_de_acordo_com
-FFFFFFFF as_Orbes_e_Ankhs,_e_se_combinar_uma  
-FFFFFFFF Pedra_Amunra_(composta),_o_item
-FFFFFFFF ficar�_ainda_mais_forte.
-FFFF0000 Em caso de falha, os itens
-FFFF0000 ser�o destru�dos.
-Traje_de_Montaria 10024 882
-FFFFFFFF Poss�vel_combinar_traje_com_montaria.
-FFFFFFFF Montaria_ficar�_com_um_novo_visual.
+灵魂石合成II 10000 72
+FFFFFFFF 可利用饰品宝珠或安卡为灵魂石
+FFFFFFFF 赋予更加强大的附加属性。
+FFFFFFFF 放入不同种类的宝珠或安卡，
+FFFFFFFF 赋予的属性效果各不相同；
+FFFFFFFF 将同属性灵魂石进一步融合，
+FFFFFFFF 可大幅提升属性加成数值。
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF
-FFFF0000 Se_alterar_a_apar�ncia_da_montaria,
-FFFF0000 a_mesma_n�o_poder�_ser_trocada.
-FFFFFFFF
-FFFFFFFF
-Restaura��o_de_Traje_de_Montaria 10025 883
-FFFFFFFF Poss�vel_restaurar_a_apar�ncia
-FFFFFFFF original_da_montaria_no_qual_havia
-FFFFFFFF sido_alterada.
-FFFFFFFF
-FFFFFFFF
-FFFF0000 Se_restaurar_a_apar�ncia_da_montaria,
-FFFF0000 a_mesma_n�o_poder�_ser_trocada.
-FFFFFFFF
-FFFFFFFF 
-Bless_Stabilizer 10038 516
-FFFFFFFF Utilize dois estabilizadores e uma
-FFFFFFFF refina��o aben�oada para tentar
-FFFFFFFF aprimora-la. N�o existe perda de EXP.
-FFFFFFFF 
-FFFFFFFF Itens agrupados podem n�o funcionar
-FFFFFFFF na composi��o.
-FFFF0000 
-FFFF0000 Obs: Em caso de falha apenas os
-FFFF0000 estabilizadores ser�o destruidos. 
-ROYAL_ARENA 10034 0
-FFFFFFFF Click aqui para registrar-se na
-FFFFFFFF "Arena Real". 
-FFFF00FF  -----------------
-FFFFFFFF Personagens: Arch e Celestial
-FFFFFFFF Hora para registro: 13:00/19:00/23:00
-FFFFFFFF Limite de participantes: 52
-FFFFFFFF 
-FFFF00FF  -----------------
-FFFFFFFF 
-Mount_UnLock 10040 460
-FFFFFFFF  
-FFFFFFFF Sistema utilizado para desbloquear 
-FFFFFFFF montarias n�vel 120 e 140.
-FFFFFFFF  
-FFFFFFFF 
-FFFFFFFF Obs: Existe chance de falha.
-FFFF0000  
-FFFF0000  
-FFFF0000  
-Mount_Essence 10041 458
-FFFFFFFF  
-FFFFFFFF 	
-FFFFFFFF Sistema utilizada para refinar
-FFFFFFFF �magos de montaria agrupados com
-FFFFFFFF 100 unidades. 
-FFFFFFFF                                          	
-FFFF0000  
-FFFF0000 
-FFFFFFFF  
-Refina��o_item_Celestial(+12~15) 10042 1246
-FFFF0000 Refina��es de +11~+12 e +12~+13:
-FFFFFFFF [4] Ess�ncias dos Deuses 
-FFFFFFFF [1] Pedra da Imortalidade
-FFFFFFFF [1] Emblema Valkiria
-FFFF0000 Refina��es de +13~+14 e +14~+15: 	
-FFFFFFFF [4] Ess�ncia dos Deuses +9
-FFFFFFFF [1] Pedra da Imortalidade
-FFFFFFFF [1] Emblema Valkiria
-CC9900FF Mais informa��es: wydglobal.raidhut.com
-Laktorerium_Powder 10030 475
-FFFFFFFF Composi��o do item Poeira de lac 100
-FFFFFFFF  
-FFFFFFFF   
-FFFFFFFF
-FFFF0000 Em caso de falha, todos os itens
-FFFF0000 ser�o destruidos. 
-FFFFFFFF                   
-FFFFFFFF                           
-FFFFFFFF
-Essence_of_the_gods 10043 1247
-FFFFFFFF Sistema pare refina��o do item 
-FFFFFFFF Essencia dos Deuses. 
-FFFFFFFF   
-FFFFFFFF
-FFFF0000  
-FFFFFFFF  
-FFFFFFFF                   
-FFFFFFFF                           
-FFFFFFFF
-Costume_period_extension 10046 1312
+FFFF0000 注意：合成失败时材料将会损毁。
+纯净祝福强化石 10001 516
+FFFFFFFF 进行+12及以上的高阶强化时，
+FFFFFFFF 可用此道具替代秘银之石。
+FFFFFFFF 纯净祝福强化石等级越高，
+FFFFFFFF 装备强化成功几率就越高。
+FFFFFFFF 仅限200级及以上天神角色制作，
+FFFF0000 制作需消耗 30,000,000 点经验。
+FFFFFFFF （硬核角色不可用）
 FFFFFFFF 
 FFFFFFFF 
-FFFFFFFF  
-FFFFFFFF
-FFFFFFFF
-FFFF0000  
-FFFF0000  
-FFFFFFFF
-FFFFFFFF
+灵魂转换合成 10002 859
+FFFFFFFF 变更角色的灵魂属性偏向。
+FFFFFFFF 灵魂属性的增幅取决于
+FFFFFFFF 合成时放入的宝石类型。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+半神装备合成 10003 321
+FFFFFFFF 将+9以上普通装备与光辉之石合成，
+FFFFFFFF 可将附加属性继承至半神装备。
+FFFFFFFF 请确保两件装备部位一致。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 合成费用：50,000,000 金币。
+远古装备锻造 10004 192
+FFFFFFFF 使用+9装备、4颗同色宝石与
+FFFFFFFF 拉克托粉末可锻造远古(Anct)装备。
+FFFFFFFF 不同宝石决定最终远古属性倾向。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 失败时宝石与粉末将会消耗。
++10装备强化系统 10005 433
+FFFFFFFF 放入两件+9同名同部位装备、
+FFFFFFFF 4颗宝石与贤者之石，
+FFFFFFFF 可将装备突破强化至+10！
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 请核对装备与宝石后再确认合成。
+灵魂石合成I 10006 72
+FFFFFFFF 使用基础灵魂材料合成灵魂石，
+FFFFFFFF 装备后可显著提升角色战力。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+天神装备合成 10007 298
+FFFFFFFF 将+15半神装备与高阶秘石合成，
+FFFFFFFF 铸造至强天神神装！
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 合成费用：100,000,000 金币。
+半神装备+12~+15强化 10008 384
+FFFFFFFF 使用祝福强化石与秘银之石，
+FFFFFFFF 将半神装备强化至+12至+15。
+FFFFFFFF 强化等级越高，属性增幅越显著。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 强化存在失败风险，请谨慎操作。
+天神等级突破I 10009 357
+FFFFFFFF 解除天神角色40级与90级上限，
+FFFFFFFF 需放入对应突破秘石与符文。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+天神等级突破II/秘银之石 10010 366
+FFFFFFFF 合成秘银之石并用于高阶突破，
+FFFFFFFF 解除天神200级及以上等级封印。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+披风进阶合成 10011 629
+FFFFFFFF 放入当前王国披风与光辉之石，
+FFFFFFFF 进阶打造更高阶的华丽披风。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+灵魂转换合成 10012 859
+FFFFFFFF 变更角色的灵魂属性偏向。
+FFFFFFFF 灵魂属性的增幅取决于
+FFFFFFFF 合成时放入的宝石类型。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+灵魂转换合成 10013 859
+FFFFFFFF 变更角色的灵魂属性偏向。
+FFFFFFFF 灵魂属性的增幅取决于
+FFFFFFFF 合成时放入的宝石类型。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+灵魂转换合成 10014 859
+FFFFFFFF 变更角色的灵魂属性偏向。
+FFFFFFFF 灵魂属性的增幅取决于
+FFFFFFFF 合成时放入的宝石类型。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+灵魂转换合成 10015 859
+FFFFFFFF 变更角色的灵魂属性偏向。
+FFFFFFFF 灵魂属性的增幅取决于
+FFFFFFFF 合成时放入的宝石类型。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+灵魂转换合成 10016 859
+FFFFFFFF 变更角色的灵魂属性偏向。
+FFFFFFFF 灵魂属性的增幅取决于
+FFFFFFFF 合成时放入的宝石类型。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+灵魂转换合成 10017 859
+FFFFFFFF 变更角色的灵魂属性偏向。
+FFFFFFFF 灵魂属性的增幅取决于
+FFFFFFFF 合成时放入的宝石类型。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+灵魂转换合成 10018 859
+FFFFFFFF 变更角色的灵魂属性偏向。
+FFFFFFFF 灵魂属性的增幅取决于
+FFFFFFFF 合成时放入的宝石类型。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+灵魂转换合成 10019 859
+FFFFFFFF 变更角色的灵魂属性偏向。
+FFFFFFFF 灵魂属性的增幅取决于
+FFFFFFFF 合成时放入的宝石类型。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+灵魂转换合成 10020 859
+FFFFFFFF 变更角色的灵魂属性偏向。
+FFFFFFFF 灵魂属性的增幅取决于
+FFFFFFFF 合成时放入的宝石类型。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+灵魂转换合成 10021 859
+FFFFFFFF 变更角色的灵魂属性偏向。
+FFFFFFFF 灵魂属性的增幅取决于
+FFFFFFFF 合成时放入的宝石类型。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+狂战士觉醒合成I 10022 511
+FFFFFFFF 收集指定战魂材料与符文，
+FFFFFFFF 开启狂战士专属觉醒锻造。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+狂战士觉醒合成II 10026 511
+FFFFFFFF 完成第二阶段狂战士觉醒合成，
+FFFFFFFF 释放终极重剑战力！
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+阿蒙拉之石合成 10023 595
+FFFFFFFF 放入+9以上阿蒙拉之石与材料，
+FFFFFFFF 激发强力远古神石加成。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+坐骑时装合成 10024 882
+FFFFFFFF 为你的专属坐骑合成炫酷时装，
+FFFFFFFF 兼具外观美化与属性加成。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+坐骑时装修复 10025 883
+FFFFFFFF 修复耐久耗尽或过期的坐骑时装，
+FFFFFFFF 恢复其完整外观与属性加成。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+祝福稳定剂合成 10038 516
+FFFFFFFF 合成祝福稳定剂，可在高阶强化时
+FFFFFFFF 保护装备免于损毁或降级。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+皇家竞技场奖励兑换 10034 0
+FFFFFFFF 使用皇家竞技场胜利凭证，
+FFFFFFFF 兑换稀有装备、称号与强化素材。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+坐骑上限解锁 10040 460
+FFFFFFFF 使用坐骑精魂解除坐骑等级上限，
+FFFFFFFF 让你的坐骑迈向更高战力阶段。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+坐骑精华提炼 10041 458
+FFFFFFFF 将100份坐骑精魂提炼为坐骑精华，
+FFFFFFFF 用于高级坐骑进化与养成。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+天神装备+12~+15强化 10042 1246
+FFFFFFFF 使用祝福稳定剂与诸神精华，
+FFFFFFFF 将天神神装强化至+12至+15！
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFF0000 建议搭配保护道具以降低失败损失。
+拉克托粉末合成 10030 475
+FFFFFFFF 将10个拉克托碎片合成为
+FFFFFFFF 1份完整的拉克托粉末。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+诸神精华合成 10043 1247
+FFFFFFFF 凝聚高阶神石与灵魂碎片，
+FFFFFFFF 合成珍稀的诸神精华。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+时装期限延长 10046 1312
+FFFFFFFF 使用续期道具延长已穿戴时装的
+FFFFFFFF 有效使用时间。
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 
+FFFFFFFF 

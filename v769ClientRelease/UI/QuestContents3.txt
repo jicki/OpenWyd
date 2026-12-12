@@ -1,35 +1,10 @@
-FFFFAA << Contrato dos Esp�ritos >>  
+FFFFAA << 四元素契约 >>
 FFFFFF 
-FFFFFF Na guerra lend�ria, o General Kafma
-FFFFFF liderava o batalh�o comandado por 4
-FFFFFF contratantes dos esp�ritos.
-FFFFFF 
-FFFFFF Esse foi o fator principal para
-FFFFFF acabar com a tropa inimiga.
-FFFFFF Elime, esp�rito da �gua. Sylphed, esp�rito do Vento.
-FFFFFF Thelio do Fogo e Noas, da Terra...
-FFFFFF O seu poder est� chegando ao limite.
-FFFFFF 
-FFFFFF A partir de agora voc� poder� realizar 
-FFFFFF contratos com os 4 esp�ritos.
-FFFFFF 
-FFFFFF Os cristais dos esp�ritos s�o essenciais para
-FFFFFF realizar os contratos. Os cristais
-FFFFFF podem ser achados na Dungeon de Kefra.
-FFFFFF O contrato com os esp�ritos pode ser 
-FFFFFF realizado apenas no 355� nivel
-FFFFAA << Primeiro: Esp�rito da �gua >> 
-FFFFFF 
-FFFFFF Para fazer o contrato com Elime � necess�rio
-FFFFFF ser um Arch de level de 355 ou superior e precisa
-FFFFFF sacrificar 100.000.000 de experi�ncia, e o item
-FFFFFF Cristal de Elime.
-FFFFFF 
-FFFFFF Pelo contrato com Elime voc� ganha 80 de MP,
-FFFFFF e a autoriza��o para poder realizar contrato
-FFFFFF com esp�rito do Vento, Sylphed.
-FFFFFF O Cristal de Elime pode ser obtido matando o 
-FFFFFF Esp�rito_Maldito que reside na Dungeon de Kefra.
+FFFFFF 传说之战中，卡夫玛将军率领四位元素契约者
+FFFFFF 扭转了战局：水灵艾利姆、风灵赛菲德、
+FFFFFF 火灵塞利昂、地灵诺亚斯。
+FFFFFF 依次完成四元素试炼，突破半神力量极限！
+AAFFFF 半神等级：351 级以上
 FFFFFF 
 FFFFFF 
 FFFFFF 
@@ -38,79 +13,16 @@ FFFFFF
 FFFFFF 
 FFFFFF 
 FFFFFF 
-FFFFAA << Segundo: Esp�rito do Vento >>  
-FFFFFF 
-FFFFFF Para o contrato com Sylphed � necess�rio ser
-FFFFFF um Arch de level de 355 ou superior e precisa
-FFFFFF sacrificar 100.000.000 de experi�ncia, e o item
-FFFFFF Cristal de Sylphed.
-FFFFFF 
-FFFFFF Pelo contrato com Sylphed voc� ganha 30 de AC,
-FFFFFF e a autoriza��o para poder realizar contrato
-FFFFFF com esp�rito de fogo, Thelio.
-FFFFFF O Cristal de Sylphed pode ser obtido matando o
-FFFFFF Esqueleto_Maldito que reside na Dungeon de Kefra.
-FFFFFF  
-FFFFFF Se n�o possuir o contrato com esp�rito da �gua,
-FFFFFF n�o � poss�vel realizar com o esp�rito do vento.
-FFFFFF 
-FFFFFF  
-FFFFFF 
-FFFFFF 
-FFFFFF 
-FFFFAA << Terceiro: Esp�rito do Fogo >>  
-FFFFFF 
-FFFFFF Para o contrato com Thelio � necess�rio 
-FFFFFF ser um personagem Arch de
-FFFFFF level 355 ou superior e precisa sacrificar
-FFFFFF 100.000.000 de experi�ncia e o Cristal de Thelion.
-FFFFFF 
-FFFFFF Pelo contrato com Thelion voc� ganha 80 de HP
-FFFFFF e a autoriza��o para poder realizar contrato
-FFFFFF com esp�rito de terra Noas.
-FFFFFF 
-FFFFFF O Cristal de Thelion pode ser obtido matando o
-FFFFFF Monge_Canibal que reside na Dungeon de Kefra.
-FFFFFF 
-FFFFFF Se n�o possuir o contrato com esp�rito do vento,
-FFFFFF n�o � poss�vel realizar com o esp�rito de fogo.
-FFFFFF  
-FFFFFF  
-FFFFFF 
-FFFFFF 
-FFFFAA << Quarto: Esp�rito da Terra >> 
-FFFFFF 
-FFFFFF Para o contrato com Noas � necess�rio ser 
-FFFFFF um personagem Arch com level de 355 ou superior
-FFFFFF e precisa sacrificar 100.000.000 de experi�ncia, 
-FFFFFF e o item Cristal de Noas.
-FFFFFF 
-FFFFFF Pelo contrato voc� ganha 60 de HP, 20 de AC
-FFFFFF e 60 de MP. 
-FFFFFF 
-FFFFFF O Cristal de Noas pode ser obtido matando o
-FFFFFF Morcego que reside na Dungeon de Kefra.
-FFFFFF 
-FFFFFF Se n�o possuir o contrato com o do fogo, n�o
-FFFFFF � poss�vel realizar com o esp�rito da terra.
 FFFFFF 
 FFFFFF 
 FFFFFF 
 FFFFFF 
 FFFFFF 
-FFFFAA << Desbloqueio do lvl 355 >> 
+FFFFAA << 其一：水之灵 >>
 FFFFFF 
-FFFFFF Ao atingir o lvl 355, a experi�ncia do 
-FFFFFF personagem bloqueia.
-FFFFFF Utilize o NPC Lindy, localizado no 
-FFFFFF Reino (X: 1707 Y:1727)
-FFFFFF 
-FFAAFF Item necess�rio: 
-FFAAFF [1] Pergaminho Selado
-FFFFFF 
-AAFFFF Ap�s o desbloqueio, o ganho de 
-AAFFFF experi�ncia ser� normalizado e s� 
-AAFFFF voltarar a desbloquear no lvl 370.
+FFFFFF 前往水之祭坛收集水灵印记艾利姆，
+FFFFFF 完成第一道元素契约试炼。
+AAFFFF 半神等级：355 级以上
 FFFFFF 
 FFFFFF 
 FFFFFF 
@@ -118,19 +30,6 @@ FFFFFF
 FFFFFF 
 FFFFFF 
 FFFFFF 
-FFFFAA << Desbloqueio do lvl 370 >> 
-FFFFFF 
-FFFFFF Ao atingir o lvl 370, a experi�ncia do 
-FFFFFF personagem bloqueia.
-FFFFFF Utilize o NPC Lindy, localizado no 
-FFFFFF Reino (X: 1707 Y:1727)
-FFFFFF 
-FFAAFF Item necess�rio: 
-FFAAFF [1] Pergaminho Selado
-FFAAFF [1] Poeira de Ori
-FFFFFF 
-AAFFFF Ap�s o desbloqueio, o ganho de 
-AAFFFF experi�ncia ser� normalizado.
 FFFFFF 
 FFFFFF 
 FFFFFF 
@@ -138,43 +37,144 @@ FFFFFF
 FFFFFF 
 FFFFFF 
 FFFFFF 
-FFFFAA << Cria��o de Personagem Celestial >> 
 FFFFFF 
-FFFFFF Ao atingir o n�vel 400, o Arch
-FFFFFF poder� ser evolu�do para um Celestial.
-FFFFFF Para Criar um Celestial com o poder m�ximo,
-FFFFFF lembre-se de completar todas as Quests Arch:
-FFAAFF 
-FFAAFF Personagem Mortal: Level 400.
-FFAAFF Primeiro: [Esp�rito da �gua]
-FFAAFF Segundo: [Esp�rito da Vento]
-FFAAFF [Terceiro: [Esp�rito do Fogo]
-FFAAFF Quarto: [Esp�rito da Terra]
-FFAAFF Personagem Arch: Level 400.
-AAFFFF 
-AAFFFF Para criar o Celestial, utilize uma
-AAFFFF Pedra Ideal no personagem Arch.
+FFFFAA << 其二：风之灵 >>
+FFFFFF 
+FFFFFF 前往风之裂谷收集风灵印记赛菲德，
+FFFFFF 完成第二道元素契约试炼。
+AAFFFF 半神等级：355 级以上
 FFFFFF 
 FFFFFF 
 FFFFFF 
 FFFFFF 
-FFFFAA << Cria��o de Pedra Ideal >> 
 FFFFFF 
-FFFFFF Para criar uma pedra ideal, equipe
-FFFFFF uma Pedra da Imortalidade (M�vel), 
-FFFFFF Um Sephirot aleat�rio e fale com o Rei
-FFFFFF do seu Reino com os seguintes 
-FFFFFF itens no invent�rio:
-FFAAFF 
-FFAAFF Pedra Secreta da �gua.
-FFAAFF Pedra Secreta do Sol.
-FFAAFF Pedra Secreta do Vento.
-FFAAFF Pedra Secreta da Terra.
-FFAAFF Utilize o NPC Odin (Kefra) para compor
-FFAAFF as Pedras acima.
-AAFFFF 
-AAFFFF Lembre-se de falar com o Rei com um
-AAFFFF personagem Arch ou Celestial.
-AAFFFF Personagens Mortais n�o possuem o
-AAFFFF poder de criar Pedras Ideais.
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFAA << 其三：火之灵 >>
+FFFFFF 
+FFFFFF 前往烈焰深渊收集火灵印记塞利昂，
+FFFFFF 完成第三道元素契约试炼。
+AAFFFF 半神等级：355 级以上
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFAA << 其四：地之灵 >>
+FFFFFF 
+FFFFFF 前往大地神殿收集地灵印记诺亚斯，
+FFFFFF 完成第四道元素契约试炼。
+AAFFFF 半神等级：355 级以上
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFAA << 355级突破 >>
+FFFFFF 
+FFFFFF 携带四元素印记前往凯夫拉寻找炼金大师奥丁，
+FFFFFF 解除355级等级封印，继续迈向巅峰！
+AAFFFF 坐标参考：凯夫拉 X:3236 Y:1690
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFAA << 370级突破 >>
+FFFFFF 
+FFFFFF 达到370级后再次拜访炼金大师奥丁，
+FFFFFF 献上指定秘石以突破370级瓶颈。
+AAFFFF 半神等级：370 级
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFAA << 觉醒天神角色 >>
+FFFFFF 
+FFFFFF 当半神达到400级且完成四元素契约后，
+FFFFFF 使用理想之石即可飞升觉醒为至高天神！
+AAFFFF 半神等级：400 级
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFAA << 锻造理想之石 >>
+FFFFFF 
+FFFFFF 收集不朽之石、神谕石及四颗秘银之石，
+FFFFFF 前往合成大师处锻造觉醒天神必需的理想之石。
+AAFFFF 核心合成材料：秘银之石×4
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
+FFFFFF 
 FFFFFF 

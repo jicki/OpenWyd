@@ -3273,7 +3273,7 @@ int SGridControl::MouseOver(int nCellX, int nCellY, int bPtInRect)
 				if (itemId >= kClientWarriorSkillItemStart &&
 					itemId < kClientWarriorSkillItemStart + kClientWarriorSkillItemCount)
 				{
-					static const char* kWarriorMasteries[3] = { "Berserker", "Vanguard", "Warlord" };
+					static const char* kWarriorMasteries[3] = { "狂战士", "先锋卫", "战神统帅" };
 					const int lineIdx = (itemId - kClientWarriorSkillItemStart) / 8;
 					sprintf(szDesc, g_pMessageStringTable[53], kWarriorMasteries[lineIdx % 3], reqScore);
 				}
@@ -3314,7 +3314,7 @@ int SGridControl::MouseOver(int nCellX, int nCellY, int bPtInRect)
 					g_pMessageStringTable[122],
 					g_pMessageStringTable[123],
 					g_pMessageStringTable[124],
-					"Warrior"
+					"战士"
 				};
 
 				auto mob = &g_pObjectManager->m_stMobData;
@@ -3691,16 +3691,17 @@ int SGridControl::MouseOver(int nCellX, int nCellY, int bPtInRect)
 
 					if (add != 255 && !cktrans && (pItem->m_pItem->sIndex < 4190 || pItem->m_pItem->sIndex > 4200))
 					{
-						static const char* reqs[4] = {
+						static const char* reqs[5] = {
 							 g_pMessageStringTable[121],
 							 g_pMessageStringTable[122],
 							 g_pMessageStringTable[123],
-							 g_pMessageStringTable[124]
+							 g_pMessageStringTable[124],
+							 "战士"
 						};
 
 						sprintf(szDesc, "%s : ", SGridControl::m_szParamString[l]);
 
-						for (int mm = 0; mm < 4; ++mm)
+						for (int mm = 0; mm < 5; ++mm)
 						{
 							if ((add & (1 << mm)) == 1 << mm)
 								strcat(szDesc, reqs[mm]);

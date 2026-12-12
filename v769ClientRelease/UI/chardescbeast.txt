@@ -1,9 +1,7 @@
-FFFFFF Os BeastMasters s�o indiv�duos que 
-FFFFFF possuem uma grande liga��o com a
-FFFFFF natureza. Fazem uso dessa conex�o para
-FFFFFF evocar poderosos animais que podem
-FFFFFF auxili�-los em diversas batalhas. Al�m de
-FFFFFF habilidades usadas para atingir oponentes
-FFFFFF diretamente, tamb�m possuem t�cnicas
-FFFFFF especiais que alteram seu pr�prio corpo,
-FFFFFF concedendo diversos b�nus e vantagens. 
+FFFFFF 驯兽师与自然血脉相连，
+FFFFFF 能借助契约召唤强大野兽
+FFFFFF 与魔灵并肩作战。
+FFFFFF 除元素法术外，更精通
+FFFFFF 古老变身秘术，可化身
+FFFFFF 狼人、熊人、泰坦形态，
+FFFFFF 获得大幅属性与战力加成。

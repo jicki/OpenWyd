@@ -1,35 +1,17 @@
 FFFFFF  
-FFFFFF       Seja Bem-Vindo ao mundo WYD!
+FFFFFF       欢迎来到 OpenWyd 简体中文世界！
 FFFFFF 
-FFFFFF       
-FFFFFF       Este deve ser o seu primeiro acesso!
-FFFFFF       
-FFFFFF       N�o deixe de conferir dicas e informa��es
-FFFFFF       atrav�s do guia do jogo em
-FFFFFF       wyd.ongame.com.br
-FFFFFF       
-FFFFFF
-FFFFFF       Os personagens ganham itens ao atingirem determinados n�veis.
-FFFFFF       
-FFFFFF       
-FFFFFF
-FFFFFF       Cuidado durante as negocia��es, n�o aceite itens de estranhos,
-FFFFFF       evite confiar em qualquer um e preste bastante aten��o nos clones.
-FFFFFF
-FFFFFF       Os GMs nunca solicitar�o sua ID/Senha, nem seus itens!
-FFFFFF
-FFFFFF       Divirta-se!
-FFFFFF
-FFFFFF       Para maiores informa��es ou esclarecimento de d�vidas,
-FFFFFF       acesse o SUPORTE WYD atrav�s do site www.wyd.com.br.
-FFFFFF
-FFFFFF       
-FFFFFF       Atenciosamente,
-FFFFFF       
-FFFFFF       Equipe WYD/ONGAME
-FFFFFF       
-FFFFFF       WYD - O destino do mundo em suas m�os.       
-FFFFFF       
-FFFFFF       
-FFFFFF       Copyright ONGAME & HANBITSOFT 2005~2013.
-FFFFFF       Todos os direitos reservados.
+FFFFFF       祝您在克塞夫大陆开启精彩冒险！
+FFFFFF 
+FFFFFF       按 H 键可随时查看操作快捷键与指令说明，
+FFFFFF       按 X 键可查看当前等级可接取的任务指引。
+FFFFFF 
+FFFFFF       角色达到指定等级后可在训练场与城镇
+FFFFFF       领取丰厚的成长装备与补给奖励。
+FFFFFF 
+FFFFFF       交易时请仔细核对物品与金币数量，
+FFFFFF       切勿向他人透露账号、密码或二级密码。
+FFFFFF 
+FFFFFF       祝您游戏愉快，战无不胜！
+FFFFFF 
+FFFFFF       OpenWyd WYD M 研发团队敬上

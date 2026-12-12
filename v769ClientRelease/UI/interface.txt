@@ -1,98 +1,51 @@
 FFFFFF  
-FFFFFF Como manusear
-FFFFAA
-FFFFAA Usar Skill
-AAFFAA 
-AAFFAA 
-AAFFAA 
+FFFFFF 基础操作说明
+FFFFAA 
+FFFFAA 施放技能
+AAFFAA 在技能栏选中技能后，右键点击目标即可释放。
 FFFFFF  
-FFFFFF Auto Ataque
-FFFFAA
-FFFFAA Acionar Auto-ataque
-AAFFAA 
-AAFFAA 
-AAFFAA 
-AAFFAA 
+FFFFFF 自动攻击
+FFFFAA 
+FFFFAA 开启自动攻击
+AAFFAA 按 T 键或点击自动攻击按钮，可自动攻击选中目标。
 FFFFFF  
-FFFFFF Tecla de atalho
-FFFFAA
-FFFFAA F1 - F10 ou 1 a 10
-AAFFAA 
-FFFFAA
-FFFFAA Shift + 1 - 10 ou Shift + F1 - F10
-AAFFAA 
-FFFFAA
-FFFFAA -
-AAFFAA Controla a quant. de skill no auto ataque
-AAFFAA 
-FFFFAA
-FFFFAA Q
-AAFFAA Usa po��o de energia (vida)
-FFFFAA
-FFFFAA W
-AAFFAA Usa po��o de mana
-FFFFAA
-FFFFAA E
-AAFFAA 
-FFFFAA
-FFFFAA V
-AAFFAA 
-FFFFAA
-FFFFAA F11
-AAFFAA Usa pergaminho de volta
-FFFFAA
-FFFFAA Ctrl
-AAFFAA 
-FFFFAA
-FFFFAA Print Scrn SysRq
-AAFFAA Tira screenshot, � guardado na pasta do WYD.
-FFFFAA
-FFFFAA C
-AAFFAA Abrir a janela de personagem
-FFFFAA
-FFFFAA I
-AAFFAA Abrir invent�rio
-FFFFAA
-FFFFAA S
-AAFFAA Abrir janela de skill
-FFFFAA
-FFFFAA P ou D
-AAFFAA Abrir a janela de grupo
-FFFFAA
-FFFFAA M ou A
-AAFFAA Abrir minimapa
-FFFFAA
-FFFFAA R
-AAFFAA 
-FFFFAA
-FFFFAA ~
-AAFFAA 
-FFFFAA
-FFFFAA T
-AAFFAA 
-FFFFAA
-FFFFAA N
-AAFFAA Exibe nome dos personagens liga/desliga
-FFFFAA
-FFFFAA Tab
-AAFFAA Muda a visualiza��o
-FFFFAA
-FFFFAA Enter
-AAFFAA Usar chat
-FFFFAA
-FFFFAA +
-AAFFAA Controla o tamanho da janela de chat
-FFFFAA
-FFFFAA PageUp ou PageDown
-AAFFAA 
-FFFFAA
-FFFFAA Setas cima ou baixo
-AAFFAA 
-FFFFAA
-FFFFAA F
-AAFFAA 
-FFFFAA
-FFFFAA H
-AAFFAA Abrir janela de ajuda
+FFFFFF 常用快捷键一览
+FFFFAA F1 - F10 或 1 - 0
+AAFFAA 切换技能快捷栏对应技能
+FFFFAA Shift + 1~0 或 Shift + F1~F10
+AAFFAA 快捷切换副栏技能
+FFFFAA - 键
+AAFFAA 调整自动攻击循环释放的技能数量
+FFFFAA Q 键
+AAFFAA 使用生命药水
+FFFFAA W 键
+AAFFAA 使用法力药水
+FFFFAA E 键
+AAFFAA 使用卡帕药水
+FFFFAA V 键
+AAFFAA 为坐骑喂食饲料
+FFFFAA F11 键
+AAFFAA 使用回城卷轴
+FFFFAA C 键
+AAFFAA 打开角色信息窗口
+FFFFAA I 键
+AAFFAA 打开背包窗口
+FFFFAA S 键
+AAFFAA 打开技能窗口
+FFFFAA P 或 D 键
+AAFFAA 打开组队窗口
+FFFFAA M 或 A 键
+AAFFAA 打开小地图窗口
+FFFFAA N 键
+AAFFAA 显示/隐藏角色名称
+FFFFAA Tab 键
+AAFFAA 切换游戏视角
+FFFFAA Enter 键
+AAFFAA 打开聊天输入栏
+FFFFAA + 键
+AAFFAA 调整聊天框显示高度
+FFFFAA H 键
+AAFFAA 打开帮助窗口
+FFFFAA X 键
+AAFFAA 打开任务指引窗口
 FFFFFF  
-

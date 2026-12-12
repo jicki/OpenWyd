@@ -504,6 +504,8 @@ def validate_known_binary(virtual: str, data: bytes) -> tuple[str, str]:
         return "legacy ItemList table", f"packaged legacy copy size={len(data)}; runtime opens /ItemList.bin"
     if name == "itemname.bin" and len(data) == 68:
         return "localized ItemName stub", "one 68-byte record; active locale selection determines use"
+    if name == "itemname.bin" and len(data) >= 214_880 and len(data) % 68 == 0:
+        return "fixed binary table", f"ReadItemName {len(data) // 68} x 68 encoded"
     expected = exact.get(name)
     if expected:
         size, detail = expected

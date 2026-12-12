@@ -1,8 +1,8 @@
-T�c_-1s
-Resist_+25
-Detecta
-Abs_HP
-+HP/DEF
-+HP/ATQ
-+Precis�o
-MP_=_HP
+冷却-1秒
+抗性+25
+侦测隐形
+生命吸取
++生命/防御
++生命/攻击
++命中
+法力=生命
