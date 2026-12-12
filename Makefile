@@ -1,6 +1,7 @@
+DOCKER_BIN ?= /bin/docker
 COMPOSE_PROJECT ?= openwyd-wydm-9090
 COMPOSE_FILES   ?= -f compose.yaml -f compose.postgres.yaml -f compose.local9090.yaml
-COMPOSE         := docker compose -p $(COMPOSE_PROJECT) $(COMPOSE_FILES)
+COMPOSE         := $(DOCKER_BIN) compose -p $(COMPOSE_PROJECT) $(COMPOSE_FILES)
 WEB_URL         ?= http://127.0.0.1:9090/?assetMode=tiered&locale=zh
 
 .PHONY: help up build restart down status health logs desktop desktop-debug
