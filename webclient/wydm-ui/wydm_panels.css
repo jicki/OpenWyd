@@ -1,0 +1,739 @@
+/* Original OpenWyd WYD M System Panels — zero commercial/third-party assets */
+
+#openwyd-wydm-panels {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 70;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+  color: #f3ead6;
+  box-sizing: border-box;
+}
+
+#openwyd-wydm-panels *,
+#openwyd-wydm-panels *::before,
+#openwyd-wydm-panels *::after {
+  box-sizing: border-box;
+}
+
+/* Compact top-right dock in play mode (clear of top-left HP/MP HUD and Display Controls) */
+.wydm-dock {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top, 10px));
+  right: max(112px, calc(env(safe-area-inset-right, 10px) + 102px));
+  left: auto;
+  max-width: calc(100vw - 420px);
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 7px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(19, 23, 33, 0.88), rgba(10, 13, 20, 0.92));
+  border: 1px solid rgba(212, 175, 92, 0.52);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 236, 188, 0.14);
+  backdrop-filter: blur(6px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.wydm-dock::-webkit-scrollbar {
+  display: none;
+}
+
+body:not(.play) .wydm-dock {
+  left: auto;
+  right: 14px;
+  max-width: calc(100vw - 396px);
+}
+
+.wydm-dock-brand {
+  flex: 0 0 auto;
+  padding: 5px 9px;
+  border-radius: 7px;
+  border: 1px solid rgba(235, 196, 108, 0.72);
+  background: linear-gradient(180deg, #cfa144, #875e1a);
+  color: #120e07;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.wydm-dock-items {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.wydm-dock.is-collapsed .wydm-dock-items {
+  display: none;
+}
+
+.wydm-dock-btn {
+  flex: 0 0 auto;
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(212, 175, 92, 0.34);
+  background: rgba(25, 31, 44, 0.78);
+  color: #ede1c4;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.wydm-dock-btn:hover {
+  border-color: rgba(235, 196, 108, 0.75);
+  background: rgba(42, 50, 68, 0.9);
+}
+
+.wydm-dock-btn.is-active {
+  background: linear-gradient(180deg, rgba(196, 149, 58, 0.95), rgba(132, 92, 26, 0.95));
+  border-color: #ffe8a8;
+  color: #130f08;
+}
+
+.wydm-locale-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  background: rgba(8, 11, 18, 0.72);
+  border: 1px solid rgba(212, 175, 92, 0.28);
+  flex: 0 0 auto;
+}
+
+.wydm-locale-btn {
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #bfb49c;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.wydm-locale-btn.is-active {
+  background: rgba(212, 175, 92, 0.28);
+  color: #ffeab0;
+}
+
+/* Modal Backdrop & Dialog */
+.wydm-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: rgba(4, 7, 13, 0.62);
+  backdrop-filter: blur(3px);
+}
+
+.wydm-modal {
+  width: min(700px, calc(100vw - 24px));
+  max-height: 90dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid rgba(216, 178, 96, 0.68);
+  background: linear-gradient(180deg, rgba(18, 22, 32, 0.96), rgba(9, 12, 19, 0.98));
+  box-shadow:
+    0 20px 48px rgba(0, 0, 0, 0.72),
+    0 0 0 1px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 236, 188, 0.16);
+}
+
+.wydm-modal-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(212, 175, 92, 0.28);
+  background: rgba(11, 14, 22, 0.85);
+}
+
+.wydm-modal-tabs {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-width: 0;
+}
+
+.wydm-modal-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.wydm-tab-btn {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(212, 175, 92, 0.3);
+  background: rgba(24, 30, 44, 0.78);
+  color: #d9cfb6;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.wydm-tab-btn.is-active {
+  background: linear-gradient(180deg, #d7ab4e, #91651c);
+  border-color: #ffecba;
+  color: #120e07;
+}
+
+.wydm-modal-tools {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wydm-close-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid rgba(212, 175, 92, 0.45);
+  background: rgba(34, 24, 24, 0.82);
+  color: #f6e7c8;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wydm-close-btn:hover {
+  background: rgba(120, 38, 32, 0.85);
+}
+
+.wydm-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 14px 16px 16px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(212, 175, 92, 0.55) rgba(8, 11, 18, 0.45);
+}
+
+.wydm-modal-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.wydm-modal-body::-webkit-scrollbar-track {
+  background: rgba(8, 11, 18, 0.45);
+}
+
+.wydm-modal-body::-webkit-scrollbar-thumb {
+  background: rgba(212, 175, 92, 0.55);
+  border-radius: 3px;
+}
+
+/* Panel typography & common layout */
+.wydm-section-title {
+  margin: 0 0 4px 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #f9e4b0;
+  letter-spacing: 0.01em;
+}
+
+.wydm-section-subtitle {
+  margin: 0 0 12px 0;
+  font-size: 12px;
+  color: #b7b0a0;
+}
+
+.wydm-card {
+  padding: 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(212, 175, 92, 0.25);
+  background: rgba(15, 19, 29, 0.84);
+  margin-bottom: 10px;
+}
+
+.wydm-card-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #f0d694;
+  margin-bottom: 8px;
+}
+
+.wydm-form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.wydm-form-grid.is-compact {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 6px;
+}
+
+.wydm-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.wydm-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wydm-inline-row {
+  margin-bottom: 10px;
+}
+
+.wydm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  color: #cfc5ae;
+  margin-bottom: 6px;
+}
+
+.wydm-field input[type="number"],
+.wydm-field input[type="text"],
+.wydm-field select {
+  width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(212, 175, 92, 0.36);
+  background: rgba(8, 11, 18, 0.92);
+  color: #f7efdc;
+  font-size: 12px;
+  outline: none;
+}
+
+.wydm-field input:focus,
+.wydm-field select:focus {
+  border-color: #f2c96c;
+}
+
+.wydm-field input[type="range"] {
+  width: 100%;
+  accent-color: #d6a442;
+}
+
+.wydm-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #ece2cc;
+  margin: 4px 0 10px;
+  cursor: pointer;
+}
+
+.wydm-checkbox input[type="checkbox"] {
+  accent-color: #d6a442;
+  width: 15px;
+  height: 15px;
+}
+
+/* Metrics, Badges, Pity Gauge */
+.wydm-metric-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.wydm-metric {
+  display: flex;
+  flex-direction: column;
+}
+
+.wydm-metric-label {
+  font-size: 11px;
+  color: #b7b0a0;
+}
+
+.wydm-metric-value {
+  font-size: 20px;
+  color: #ffe299;
+}
+
+.wydm-badge-row,
+.wydm-arena-meta,
+.wydm-season-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.wydm-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(34, 42, 60, 0.85);
+  color: #e4ebf6;
+}
+
+.wydm-badge.is-gold {
+  border-color: rgba(242, 200, 102, 0.72);
+  background: rgba(164, 118, 30, 0.35);
+  color: #ffe7a3;
+}
+
+.wydm-badge.is-safe {
+  border-color: rgba(94, 210, 146, 0.65);
+  background: rgba(24, 88, 56, 0.42);
+  color: #aef4cc;
+}
+
+.wydm-badge.is-danger {
+  border-color: rgba(242, 102, 92, 0.68);
+  background: rgba(128, 32, 28, 0.45);
+  color: #ffc5bf;
+}
+
+.wydm-badge.is-locked {
+  border-color: rgba(155, 162, 178, 0.35);
+  background: rgba(44, 48, 58, 0.6);
+  color: #aab2c2;
+}
+
+.wydm-bar-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #d6ccb6;
+  margin-bottom: 5px;
+}
+
+.wydm-progress-track {
+  width: 100%;
+  height: 11px;
+  border-radius: 999px;
+  background: rgba(7, 9, 15, 0.92);
+  border: 1px solid rgba(212, 175, 92, 0.35);
+  overflow: hidden;
+}
+
+.wydm-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #b87b24, #f5cd70);
+  transition: width 160ms ease;
+}
+
+/* Guard Banner */
+.wydm-guard-banner {
+  padding: 8px 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 10px;
+  border: 1px solid transparent;
+}
+
+.wydm-guard-banner.is-valid {
+  background: rgba(24, 86, 54, 0.34);
+  border-color: rgba(94, 210, 146, 0.52);
+  color: #b7f5d0;
+}
+
+.wydm-guard-banner.is-invalid {
+  background: rgba(126, 30, 26, 0.38);
+  border-color: rgba(242, 108, 98, 0.6);
+  color: #ffc8c2;
+}
+
+/* Preset Editor */
+.wydm-subtabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.wydm-subtab-btn {
+  padding: 5px 12px;
+  border-radius: 7px;
+  border: 1px solid rgba(212, 175, 92, 0.38);
+  background: rgba(24, 30, 44, 0.8);
+  color: #e3d8be;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wydm-subtab-btn.is-active {
+  background: linear-gradient(180deg, #d7ab4e, #91651c);
+  color: #120e07;
+  border-color: #ffecba;
+}
+
+.wydm-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+
+.wydm-slot-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px;
+  border-radius: 7px;
+  border: 1px solid rgba(212, 175, 92, 0.25);
+  background: rgba(14, 18, 28, 0.84);
+  font-size: 10px;
+  color: #c5baa4;
+}
+
+.wydm-slot-cell input {
+  width: 100%;
+  min-width: 0;
+  padding: 4px 6px;
+  border-radius: 5px;
+  border: 1px solid rgba(212, 175, 92, 0.34);
+  background: rgba(7, 10, 16, 0.92);
+  color: #fff3d6;
+  font-size: 12px;
+}
+
+/* Season Pass Table */
+.wydm-season-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.wydm-season-row {
+  display: grid;
+  grid-template-columns: 56px 1fr 1fr;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(212, 175, 92, 0.2);
+  background: rgba(15, 20, 30, 0.84);
+}
+
+.wydm-season-row.is-header {
+  background: rgba(28, 34, 48, 0.85);
+  font-size: 11px;
+  font-weight: 700;
+  color: #e6cf96;
+  margin-bottom: 5px;
+}
+
+.wydm-season-row.is-unreached {
+  opacity: 0.72;
+}
+
+.wydm-season-tier-num {
+  font-size: 12px;
+  font-weight: 800;
+  color: #f4d68c;
+}
+
+.wydm-season-track-cell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.wydm-reward-text {
+  font-size: 11px;
+  color: #ded4be;
+  white-space: nowrap;
+}
+
+/* Royal Arena */
+.wydm-arena-score {
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffe3a0;
+  margin-bottom: 10px;
+}
+
+/* Buttons & Status */
+.wydm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.wydm-btn {
+  padding: 7px 14px;
+  border-radius: 7px;
+  border: 1px solid rgba(212, 175, 92, 0.45);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 120ms ease, opacity 120ms ease;
+}
+
+.wydm-btn-sm {
+  padding: 5px 10px;
+  font-size: 11px;
+}
+
+.wydm-btn-primary {
+  background: linear-gradient(180deg, #dfae4e, #99691c);
+  color: #140f07;
+  border-color: #ffecb8;
+}
+
+.wydm-btn-secondary {
+  background: rgba(28, 36, 52, 0.88);
+  color: #efe4cb;
+}
+
+.wydm-btn-danger {
+  background: rgba(132, 36, 30, 0.88);
+  border-color: rgba(242, 126, 114, 0.65);
+  color: #ffe7e4;
+}
+
+.wydm-btn:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.wydm-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  filter: grayscale(0.4);
+}
+
+.wydm-claim-btn.is-claimable {
+  background: linear-gradient(180deg, #dfae4e, #99691c);
+  color: #140f07;
+  border-color: #ffecb8;
+}
+
+.wydm-claim-btn.is-claimed {
+  background: rgba(28, 76, 52, 0.6);
+  border-color: rgba(94, 210, 146, 0.45);
+  color: #aeeec9;
+}
+
+.wydm-claim-btn.is-premium_locked,
+.wydm-claim-btn.is-locked {
+  background: rgba(36, 40, 50, 0.72);
+  border-color: rgba(145, 154, 170, 0.35);
+  color: #9ba3b4;
+}
+
+.wydm-status {
+  min-height: 16px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: #c2baa8;
+}
+
+.wydm-status.is-ok {
+  color: #9af0be;
+}
+
+.wydm-status.is-warn {
+  color: #ffd38c;
+}
+
+/* Responsive Mobile Landscape (915x412 and similar) */
+@media (max-height: 520px), (max-width: 960px) {
+  .wydm-dock {
+    top: max(48px, calc(env(safe-area-inset-top, 8px) + 40px));
+    right: max(10px, env(safe-area-inset-right, 10px));
+    left: auto;
+    max-width: calc(100vw - 312px);
+    padding: 4px 5px;
+    gap: 4px;
+  }
+
+  .wydm-dock-brand,
+  .wydm-dock-btn {
+    padding: 4px 6px;
+    font-size: 10px;
+  }
+
+  .wydm-overlay {
+    padding: 8px;
+  }
+
+  .wydm-modal {
+    width: min(660px, calc(100vw - 16px));
+    max-height: 92dvh;
+  }
+
+  .wydm-modal-header {
+    padding: 7px 10px;
+  }
+
+  .wydm-tab-btn {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+
+  .wydm-modal-body {
+    padding: 10px 12px 12px;
+  }
+
+  .wydm-section-title {
+    font-size: 14px;
+  }
+
+  .wydm-section-subtitle {
+    margin-bottom: 8px;
+    font-size: 11px;
+  }
+
+  .wydm-card {
+    padding: 9px;
+    margin-bottom: 8px;
+  }
+
+  .wydm-preset-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+  }
+}
+
+@media (max-width: 560px) {
+  .wydm-two-col,
+  .wydm-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .wydm-preset-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wydm-season-row {
+    grid-template-columns: 42px 1fr 1fr;
+    gap: 5px;
+  }
+}

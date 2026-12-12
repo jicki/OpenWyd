@@ -1123,14 +1123,14 @@
     canvasEl.addEventListener('mousemove', (event) => {
       sendMouseEvent(WM_MOUSEMOVE, event);
     });
-    const isInsideMobileHud = (target) =>
-      Boolean(target && typeof target.closest === 'function' && target.closest('#openwyd-mobile-hud'));
+    const isInsideOverlayUi = (target) =>
+      Boolean(target && typeof target.closest === 'function' && target.closest('#openwyd-mobile-hud, #openwyd-wydm-panels'));
     window.addEventListener('mousemove', (event) => {
-      if (event.target === canvasEl || !event.buttons || isInsideMobileHud(event.target)) return;
+      if (event.target === canvasEl || !event.buttons || isInsideOverlayUi(event.target)) return;
       sendMouseEvent(WM_MOUSEMOVE, event);
     });
     canvasEl.addEventListener('mousedown', (event) => {
-      if (isInsideMobileHud(event.target)) return;
+      if (isInsideOverlayUi(event.target) || document.body.classList.contains('wydm-panel-open')) return;
       event.preventDefault();
       resumeClientAudio();
       canvasEl.focus({ preventScroll: true });
@@ -1138,7 +1138,7 @@
       queueMicrotask(syncTextInputFocus);
     });
     window.addEventListener('mouseup', (event) => {
-      if (isInsideMobileHud(event.target)) return;
+      if (isInsideOverlayUi(event.target)) return;
       sendMouseEvent(mouseMsgForButton(event.button, false), event);
     });
     canvasEl.addEventListener('wheel', (event) => {
@@ -1191,11 +1191,15 @@
         canvasEl.focus({ preventScroll: true });
       }
     };
-    const routeKeyboardToClient = () =>
-      (publicPlayMode && !displayControlsEl.contains(document.activeElement)) ||
-      document.activeElement === canvasEl ||
-      document.activeElement === textInputEl ||
-      document.activeElement === document.body;
+    const routeKeyboardToClient = () => {
+      if (document.body.classList.contains('wydm-panel-open') || isInsideOverlayUi(document.activeElement)) {
+        return false;
+      }
+      return (publicPlayMode && !displayControlsEl.contains(document.activeElement)) ||
+        document.activeElement === canvasEl ||
+        document.activeElement === textInputEl ||
+        document.activeElement === document.body;
+    };
     const keyCodeForEvent = (event) => {
       if (event.keyCode) return event.keyCode;
       const named = {
@@ -1915,9 +1919,11 @@
   <script src="./tmproject_startup.js"></script>
   <script type="module">
     import { mountMobileHud, shouldMountMobileHud } from './mobile-ui/index.mjs';
+    import { mountWydMPanels } from './wydm-ui/panel_host.mjs';
     if (shouldMountMobileHud(window)) {
       mountMobileHud({ rootDocument: document, getModule: () => window.Module });
     }
+    mountWydMPanels({ rootDocument: document, getModule: () => window.Module });
     const bannerEl = document.getElementById('openwyd-network-banner');
     let reconnectTimer = null;
     const cancelReconnectTimer = () => {
