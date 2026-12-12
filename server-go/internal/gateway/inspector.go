@@ -64,11 +64,17 @@ func ClassifyOpcode(opcode uint16) DomainRoute {
 		0x0366, // _MSG_Action2
 		0x0368, // _MSG_Action3
 		0x036A, // _MSG_Motion
+		0x4101, // _MSG_SkillPresetSync
+		0x4102, // _MSG_TranscendenceCast
+		0x4105, // _MSG_SeasonProgress
+		0x4106, // _MSG_SeasonClaim
 		protocol.OpDBSaveMob,
 		protocol.OpSavingQuit:
 		return RouteWorld
 	case 0x036B, // _MSG_UpdateEquip
-		0x0376: // _MSG_TradingItem
+		0x0376, // _MSG_TradingItem
+		0x4103, // _MSG_EquipEnhanceV2
+		0x4104: // _MSG_EquipTransfer
 		return RouteEconomy
 	case protocol.OpGuildInfo,
 		protocol.OpWar,

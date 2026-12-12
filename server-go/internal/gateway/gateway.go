@@ -9,6 +9,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/netip"
 	"strconv"
 	"strings"
 	"sync"
@@ -160,11 +161,42 @@ func (g *Gateway) resolveTarget(r *http.Request) (string, error) {
 }
 
 func clientIP(r *http.Request) string {
-	host, _, err := net.SplitHostPort(strings.TrimSpace(r.RemoteAddr))
-	if err == nil && host != "" {
-		return host
+	remoteHost := strings.TrimSpace(r.RemoteAddr)
+	if host, _, err := net.SplitHostPort(remoteHost); err == nil && host != "" {
+		remoteHost = host
 	}
-	return strings.TrimSpace(r.RemoteAddr)
+	remoteAddr, err := netip.ParseAddr(remoteHost)
+	if err == nil && isTrustedProxyAddr(remoteAddr) {
+		if xff := strings.TrimSpace(r.Header.Get("X-Forwarded-For")); xff != "" {
+			parts := strings.Split(xff, ",")
+			for i := len(parts) - 1; i >= 0; i-- {
+				candidate := strings.TrimSpace(parts[i])
+				addr, parseErr := netip.ParseAddr(candidate)
+				if parseErr != nil {
+					break
+				}
+				unmapped := addr.Unmap()
+				if isTrustedProxyAddr(unmapped) {
+					continue
+				}
+				return unmapped.String()
+			}
+		}
+		if xri := strings.TrimSpace(r.Header.Get("X-Real-IP")); xri != "" {
+			if addr, parseErr := netip.ParseAddr(xri); parseErr == nil {
+				return addr.Unmap().String()
+			}
+		}
+	}
+	if err == nil {
+		return remoteAddr.Unmap().String()
+	}
+	return remoteHost
+}
+
+func isTrustedProxyAddr(addr netip.Addr) bool {
+	unmapped := addr.Unmap()
+	return unmapped.IsLoopback() || unmapped.IsPrivate()
 }
 
 func (g *Gateway) handleWS(w http.ResponseWriter, r *http.Request) {
