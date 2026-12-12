@@ -54,11 +54,11 @@
 - Produces:
   - 统一响应式面板宿主 `mountWydMPanels({ rootDocument, getModule, locale })`，支持桌面 `1280x720` 与移动横屏 `915x412`，全面阻止事件穿透至 3D 画布，并提供中/英/葡三语切换。
 
-- [ ] **Step 1: 编写失败测试 `webclient/wydm-ui/test/panels.test.mjs`**
+- [x] **Step 1: 编写失败测试 `webclient/wydm-ui/test/panels.test.mjs`**
 
 断言：各面板状态机校验（保底进度显示、跨部位转移前置禁用、未解锁 Premium 置灰、打开任一面板时自动阻断 `mousedown`/`mouseup` 穿透、三语词条完整无缺键）。
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run:
 ```bash
@@ -66,9 +66,9 @@ node --test webclient/wydm-ui/test/*.test.mjs
 ```
 Expected: FAIL。
 
-- [ ] **Step 3: 实现 `webclient/wydm-ui/` 全部原创面板并集成到 `startup_harness.html` / `prepare_pages_site.py` / `docker/web.Dockerfile`**
+- [x] **Step 3: 实现 `webclient/wydm-ui/` 全部原创面板并集成到 `startup_harness.html` / `prepare_pages_site.py` / `docker/web.Dockerfile`**
 
-- [ ] **Step 4: 运行 Node 单测 + Docker 构建 + 桌面/移动横屏 Playwright 截图复核**
+- [x] **Step 4: 运行 Node 单测 + Docker 构建 + 桌面/移动横屏 Playwright 截图复核**
 
 Run:
 ```bash
@@ -78,7 +78,7 @@ docker compose -f compose.yaml -f compose.postgres.yaml -f compose.override.yaml
 ```
 Expected: 单测 100% PASS，桌面与 `915x412` 实拍截图无遮挡、无溢出、`glErrorTotal == 0`。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add webclient/wydm-ui/ webclient/client-wasm/build/link/startup_harness.html webclient/client-wasm/tools/prepare_pages_site.py docker/web.Dockerfile
@@ -99,9 +99,9 @@ git commit -m "feat(ui): add original WYD M system panels for enhance, transfer,
   - 3 个独立 content-addressed 资产包：`openwyd_tier0_boot.<hash>.{js,data}`（Brotli ≤ 45MB）、`openwyd_tier1_armia.<hash>.{js,data}`（Brotli ≤ 65MB）、`openwyd_tier2_ondemand.<hash>.{js,data}`
   - 运行期 `?assetMode=tiered` 挂载门闸：仅等待 `tier0_boot` 即可进入选服/选角；进入野外场景前自动等待并挂载 `tier1_armia`；后台静默预取 `tier2_ondemand`。
 
-- [ ] **Step 1: 编写失败测试 `test_wasm_tiered_loader.py` 断言三层包清单完整性、无重复路径与 Brotli 体积上限**
+- [x] **Step 1: 编写失败测试 `test_wasm_tiered_loader.py` 断言三层包清单完整性、无重复路径与 Brotli 体积上限**
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 Run:
 ```bash
@@ -109,9 +109,9 @@ python3 -m unittest discover -s webclient/client-wasm/tools -p 'test_wasm_tiered
 ```
 Expected: FAIL。
 
-- [ ] **Step 3: 升级 `build_wasm_asset_bundle.py`（支持 `--tiered`）、`prepare_pages_site.py`、`docker/web.Dockerfile` 与 `startup_harness.html` 分级挂载状态机**
+- [x] **Step 3: 升级 `build_wasm_asset_bundle.py`（支持 `--tiered`）、`prepare_pages_site.py`、`docker/web.Dockerfile` 与 `startup_harness.html` 分级挂载状态机**
 
-- [ ] **Step 4: 重新构建镜像并用 Playwright 实测 `?assetMode=tiered` 首屏传输量与选服→选角→野外零白模切换**
+- [x] **Step 4: 重新构建镜像并用 Playwright 实测 `?assetMode=tiered` 首屏传输量与选服→选角→野外零白模切换**
 
 Run:
 ```bash
@@ -123,7 +123,7 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/google-chrome \
 ```
 Expected: 首屏传输 `<= 47,185,920 B`，切野外 `glErrors == 0`，截图无白模。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add webclient/client-wasm/ docker/web.Dockerfile
@@ -143,17 +143,17 @@ git commit -m "feat(wasm): implement real tiered streaming asset bundles for fas
   - `wyd_compat::Utf8SafeTruncate(const char* src, size_t maxBytes)`（绝不截断半个多字节 UTF-8 字符）
   - 浏览器字体光栅器支持 `UTF8ToString` + CJK 系统/内置字体回退，中文聊天、道具名与 IME 输入正常渲染（不再输出 `?`）。
 
-- [ ] **Step 1: 在 `phase10_ui_tiered_utf8_smoke.mjs` 增加中文 IME 提交（`"战士测试"`）与文本宽度/像素非空断言**
+- [x] **Step 1: 在 `phase10_ui_tiered_utf8_smoke.mjs` 增加中文 IME 提交（`"战士测试"`）与文本宽度/像素非空断言**
 
-- [ ] **Step 2: 运行测试确认失败（当前中文映射为 `?`）**
+- [x] **Step 2: 运行测试确认失败（当前中文映射为 `?`）**
 
-- [ ] **Step 3: 实现 UTF-8 光栅化路径与安全截断，接入 `startup_harness.html` 与 `compat_gdi_text.cpp`**
+- [x] **Step 3: 实现 UTF-8 光栅化路径与安全截断，接入 `startup_harness.html` 与 `compat_gdi_text.cpp`**
 
-- [ ] **Step 4: 重新构建并运行 `phase10_ui_tiered_utf8_smoke.mjs` 与截图核对**
+- [x] **Step 4: 重新构建并运行 `phase10_ui_tiered_utf8_smoke.mjs` 与截图核对**
 
 Expected: 中文/英文/葡语全部清晰渲染，`glErrors == 0`，`consoleErrors == []`。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add webclient/client-wasm/
@@ -173,19 +173,25 @@ git commit -m "feat(i18n): add UTF-8 text rasterization and CJK/PT/EN IME parity
 - Consumes: `docs/research/02-asset-format-baseline.md`（`.msh`/`.bon`/`.ani`/`.wys` 格式规范）。
 - Produces: Warrior 独立外观、待机/跑动/攻击/超越技能动画在选角与野外场景零报错渲染。
 
-- [ ] **Step 1: 编写失败的视觉回归脚本 `warrior_visual_regression_smoke.mjs`（断言 Warrior 不再命中 TK 占位标志，且动作帧推进 + `glErrorTotal == 0`）**
+- [x] **Step 1: 编写失败的视觉回归脚本 `warrior_visual_regression_smoke.mjs`（断言 Warrior 不再命中 TK 占位标志，且动作帧推进 + `glErrorTotal == 0`）**
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
-- [ ] **Step 3: 接入 Warrior 原创 3D 资产并更新 `TMHuman.cpp` 与预加载清单**
+- [x] **Step 3: 接入 Warrior 原创 3D 资产并更新 `TMHuman.cpp` 与预加载清单**
 
-- [ ] **Step 4: 重新构建 Web 镜像，运行 `warrior_visual_regression_smoke.mjs` 并人工核对选角与野外实拍截图**
+- [x] **Step 4: 重新构建 Web 镜像，运行 `warrior_visual_regression_smoke.mjs` 并人工核对选角与野外实拍截图**
 
 Expected: `ok: true`, `glErrors == 0`, Warrior 独立模型与特效渲染清晰无破面。
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add webclient/client-wasm/ Projects/TMProject/
 git commit -m "feat(assets): integrate original 5th class Warrior 3D mesh, animations, and skill VFX"
 ```
+
+---
+
+## Completion Record (2026-12-12)
+- Branch: `feat/wydm-launch-08-12`, commits `862a5f4..53ceb23`
+- All 4 tasks implemented, independently reviewed, and verified (Node `wydm-ui`+`mobile-ui` 15/15 PASS, Python WASM tools 45/45 PASS, native `test_compat_utf8` PASS, `?assetMode=tiered` boot 34.76 MiB Br <= 45 MiB, UTF-8 ZH/PT/EN + Legacy & Optimized atlas reuse 0 ghost pixels, original 5th class Warrior 3D mesh/greatsword/VFX visually verified in both SelectChar & live Armia Field with `glErrorTotal == 0`).
