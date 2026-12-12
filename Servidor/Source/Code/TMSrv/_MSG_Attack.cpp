@@ -2732,7 +2732,7 @@ void ApplyTranscendenceHit(int attacker, int hitTarget, int hitDamage, const wyd
 		hpDam.Size = sizeof(MSG_SetHpDam);
 		hpDam.ID = hitTarget;
 		hpDam.Hp = pMob[hitTarget].MOB.CurrentScore.Hp;
-		hpDam.Dam = hitDamage;
+		hpDam.Dam = -hitDamage;
 		GridMulticast(
 			pMob[hitTarget].TargetX,
 			pMob[hitTarget].TargetY,
