@@ -108,6 +108,8 @@ class TestComposeProdConfig(unittest.TestCase):
         env = dbsrv.get("environment", {})
         self.assertEqual(str(env.get("OPENWYD_PUBLIC_DEMO")), "0")
         self.assertEqual(env.get("OPENWYD_ENV"), "production")
+        self.assertIn("OPENWYD_ADMIN_TOKEN", env)
+        self.assertEqual(env.get("OPENWYD_ADMIN_TOKEN") or "", "")
 
         pg_dsn = str(env.get("OPENWYD_PG_DSN", ""))
         self.assertIn(STRONG_TEST_PASSWORD, pg_dsn)
@@ -227,12 +229,13 @@ class TestComposeProdConfig(unittest.TestCase):
         self.assertIn("location /api/auth/", content)
         self.assertIn("proxy_pass http://dbsrv:7515/v1/auth/;", content)
 
-        # Explicit /v1/admin block returning 403
-        self.assertRegex(
-            content,
-            r"location\s+[^\{]*\/v1\/admin[^\{]*\{[^}]*return\s+403;",
-            "nginx.prod.conf must explicitly block /v1/admin with 403",
-        )
+        # Explicit /v1/admin, /api/admin, and /api/v1/admin blocks returning 403
+        for admin_prefix in (r"\/v1\/admin", r"\/api\/admin", r"\/api\/v1\/admin"):
+            self.assertRegex(
+                content,
+                rf"location\s+[^\{{]*{admin_prefix}[^\{{]*\{{[^}}]*return\s+403;",
+                f"nginx.prod.conf must explicitly block {admin_prefix} with 403",
+            )
 
         # Every location declaring Cache-Control must repeat security headers so Nginx does not drop them
         location_blocks = re.findall(
@@ -267,6 +270,7 @@ class TestComposeProdConfig(unittest.TestCase):
         self.assertIn("OPENWYD_GATEWAY_ALLOWED_ORIGINS=", content)
         self.assertIn("OPENWYD_GATEWAY_PING_INTERVAL=", content)
         self.assertIn("OPENWYD_GATEWAY_IDLE_TIMEOUT=", content)
+        self.assertIn("OPENWYD_ADMIN_TOKEN=", content)
         self.assertNotIn("openwyd_dev", content)
 
 

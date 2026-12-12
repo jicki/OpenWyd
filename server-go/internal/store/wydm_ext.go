@@ -653,3 +653,253 @@ func (r *Repository) GetActiveSeasonConfig(ctx context.Context) (*SeasonConfig, 
 	}
 	return &cfg, nil
 }
+
+// ItemAuditLog represents one row from item_audit_logs for GM economy auditing.
+type ItemAuditLog struct {
+	ID             int64
+	EventID        string
+	IdempotencyKey string
+	ActorID        int64
+	Action         string
+	FromOwnerType  string
+	FromOwnerID    int64
+	FromSlot       int16
+	ToOwnerType    string
+	ToOwnerID      int64
+	ToSlot         int16
+	ItemSnapshot   map[string]any
+	CreatedAt      time.Time
+}
+
+// AdminAuditLog represents one row from admin_audit_logs recording GM actions.
+type AdminAuditLog struct {
+	ID        int64
+	Actor     string
+	Action    string
+	Target    string
+	Reason    string
+	Details   map[string]any
+	CreatedAt time.Time
+}
+
+// ListItemAuditLogs queries recent item_audit_logs rows, optionally filtered by characterID (> 0).
+func (r *Repository) ListItemAuditLogs(ctx context.Context, characterID int64, limit int) ([]ItemAuditLog, error) {
+	if r == nil || r.pool == nil {
+		return nil, fmt.Errorf("%w: repository pool is nil", ErrInvalidArgument)
+	}
+	if characterID < 0 {
+		return nil, fmt.Errorf("%w: character_id must be non-negative", ErrInvalidArgument)
+	}
+	if limit <= 0 {
+		limit = 50
+	}
+	if limit > 200 {
+		limit = 200
+	}
+
+	var (
+		rows pgx.Rows
+		err  error
+	)
+	if characterID > 0 {
+		rows, err = r.pool.Query(ctx, `
+			SELECT id, event_id, idempotency_key, actor_id, action,
+			       from_owner_type, from_owner_id, from_slot,
+			       to_owner_type, to_owner_id, to_slot,
+			       item_snapshot, created_at
+			FROM item_audit_logs
+			WHERE actor_id = $1
+			   OR (from_owner_type IN ('equip', 'carry') AND from_owner_id = $1)
+			   OR (to_owner_type IN ('equip', 'carry') AND to_owner_id = $1)
+			ORDER BY created_at DESC, id DESC
+			LIMIT $2
+		`, characterID, limit)
+	} else {
+		rows, err = r.pool.Query(ctx, `
+			SELECT id, event_id, idempotency_key, actor_id, action,
+			       from_owner_type, from_owner_id, from_slot,
+			       to_owner_type, to_owner_id, to_slot,
+			       item_snapshot, created_at
+			FROM item_audit_logs
+			ORDER BY created_at DESC, id DESC
+			LIMIT $1
+		`, limit)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("store: list item audit logs: %w", err)
+	}
+	defer rows.Close()
+
+	var logs []ItemAuditLog
+	for rows.Next() {
+		var (
+			entry       ItemAuditLog
+			snapshotRaw []byte
+		)
+		if err := rows.Scan(
+			&entry.ID, &entry.EventID, &entry.IdempotencyKey, &entry.ActorID, &entry.Action,
+			&entry.FromOwnerType, &entry.FromOwnerID, &entry.FromSlot,
+			&entry.ToOwnerType, &entry.ToOwnerID, &entry.ToSlot,
+			&snapshotRaw, &entry.CreatedAt,
+		); err != nil {
+			return nil, fmt.Errorf("store: scan item audit log: %w", err)
+		}
+		if len(snapshotRaw) > 0 && string(snapshotRaw) != "{}" {
+			_ = json.Unmarshal(snapshotRaw, &entry.ItemSnapshot)
+		}
+		logs = append(logs, entry)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("store: iterate item audit logs: %w", err)
+	}
+	return logs, nil
+}
+
+// ListAdminAuditLogs returns recent GM administrative audit log entries ordered newest first.
+func (r *Repository) ListAdminAuditLogs(ctx context.Context, limit int) ([]AdminAuditLog, error) {
+	if r == nil || r.pool == nil {
+		return nil, fmt.Errorf("%w: repository pool is nil", ErrInvalidArgument)
+	}
+	if limit <= 0 {
+		limit = 50
+	}
+	if limit > 200 {
+		limit = 200
+	}
+	rows, err := r.pool.Query(ctx, `
+		SELECT id, actor, action, target, reason, details, created_at
+		FROM admin_audit_logs
+		ORDER BY created_at DESC, id DESC
+		LIMIT $1
+	`, limit)
+	if err != nil {
+		return nil, fmt.Errorf("store: list admin audit logs: %w", err)
+	}
+	defer rows.Close()
+
+	var logs []AdminAuditLog
+	for rows.Next() {
+		var (
+			entry      AdminAuditLog
+			detailsRaw []byte
+		)
+		if err := rows.Scan(
+			&entry.ID, &entry.Actor, &entry.Action, &entry.Target, &entry.Reason,
+			&detailsRaw, &entry.CreatedAt,
+		); err != nil {
+			return nil, fmt.Errorf("store: scan admin audit log: %w", err)
+		}
+		if len(detailsRaw) > 0 && string(detailsRaw) != "{}" {
+			_ = json.Unmarshal(detailsRaw, &entry.Details)
+		}
+		logs = append(logs, entry)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("store: iterate admin audit logs: %w", err)
+	}
+	return logs, nil
+}
+
+// SetActiveSeasonConfig atomically deactivates previous active seasons, upserts and
+// activates cfg in season_configs, and writes an admin_audit_logs entry in the same tx.
+func (r *Repository) SetActiveSeasonConfig(ctx context.Context, cfg SeasonConfig, actor, reason string) (*SeasonConfig, error) {
+	if cfg.SeasonID <= 0 {
+		return nil, fmt.Errorf("%w: season_id must be positive", ErrInvalidArgument)
+	}
+	name := strings.TrimSpace(cfg.Name)
+	if name == "" {
+		return nil, fmt.Errorf("%w: season name is required", ErrInvalidArgument)
+	}
+	actor = strings.TrimSpace(actor)
+	if actor == "" {
+		actor = "admin"
+	}
+	reason = strings.TrimSpace(reason)
+
+	startsAt := cfg.StartsAt.UTC()
+	if startsAt.IsZero() {
+		startsAt = time.Now().UTC()
+	}
+	endsAt := cfg.EndsAt.UTC()
+	if endsAt.IsZero() {
+		endsAt = startsAt.Add(90 * 24 * time.Hour)
+	}
+	if !endsAt.After(startsAt) {
+		return nil, fmt.Errorf("%w: ends_at must be after starts_at", ErrInvalidArgument)
+	}
+
+	cfgMap := cfg.Config
+	if cfgMap == nil {
+		cfgMap = map[string]any{}
+	}
+	cfgJSON, err := json.Marshal(cfgMap)
+	if err != nil {
+		return nil, fmt.Errorf("store: marshal season config_json: %w", err)
+	}
+
+	out := SeasonConfig{
+		SeasonID: cfg.SeasonID,
+		Name:     name,
+		StartsAt: startsAt,
+		EndsAt:   endsAt,
+		Active:   true,
+		Config:   cfgMap,
+	}
+
+	// Fixed transaction-scoped advisory lock key ("OWYD_SEA" in ASCII) serializing
+	// concurrent active-season switches so only one row can remain active=TRUE.
+	const seasonSwitchAdvisoryLockKey int64 = 0x4F5759445F534541
+
+	err = r.withTx(ctx, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, seasonSwitchAdvisoryLockKey); err != nil {
+			return fmt.Errorf("store: acquire season switch lock: %w", err)
+		}
+
+		if _, err := tx.Exec(ctx, `
+			UPDATE season_configs
+			SET active = FALSE, updated_at = NOW()
+			WHERE active = TRUE AND season_id <> $1
+		`, cfg.SeasonID); err != nil {
+			return fmt.Errorf("store: deactivate previous seasons: %w", err)
+		}
+
+		if err := tx.QueryRow(ctx, `
+			INSERT INTO season_configs (
+				season_id, name, starts_at, ends_at, active, config_json, updated_at
+			) VALUES ($1, $2, $3, $4, TRUE, $5, NOW())
+			ON CONFLICT (season_id) DO UPDATE SET
+				name        = EXCLUDED.name,
+				starts_at   = EXCLUDED.starts_at,
+				ends_at     = EXCLUDED.ends_at,
+				active      = TRUE,
+				config_json = EXCLUDED.config_json,
+				updated_at  = NOW()
+			RETURNING starts_at, ends_at, updated_at
+		`, cfg.SeasonID, name, startsAt, endsAt, cfgJSON).Scan(&out.StartsAt, &out.EndsAt, &out.UpdatedAt); err != nil {
+			return fmt.Errorf("store: upsert active season %d: %w", cfg.SeasonID, err)
+		}
+
+		detailsJSON, err := json.Marshal(map[string]any{
+			"season_id":   out.SeasonID,
+			"name":        out.Name,
+			"starts_at":   out.StartsAt.UTC().Format(time.RFC3339),
+			"ends_at":     out.EndsAt.UTC().Format(time.RFC3339),
+			"config_json": cfgMap,
+		})
+		if err != nil {
+			return fmt.Errorf("store: marshal season audit details: %w", err)
+		}
+
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO admin_audit_logs (actor, action, target, reason, details)
+			VALUES ($1, 'season_activate', $2, $3, $4)
+		`, actor, fmt.Sprintf("%d", out.SeasonID), reason, detailsJSON); err != nil {
+			return fmt.Errorf("store: insert season admin audit log: %w", err)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}

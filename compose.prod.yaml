@@ -30,6 +30,7 @@ services:
       OPENWYD_ENV: "production"
       OPENWYD_PUBLIC_DEMO: "0"
       OPENWYD_PG_DSN: "postgres://${OPENWYD_PG_USER:-openwyd}:${OPENWYD_PG_PASSWORD:?must set strong postgres password}@postgres:5432/${OPENWYD_PG_DB:-openwyd}?sslmode=disable"
+      OPENWYD_ADMIN_TOKEN: "${OPENWYD_ADMIN_TOKEN:-}"
     ports: !reset []
     logging: *prod-logging
     deploy:

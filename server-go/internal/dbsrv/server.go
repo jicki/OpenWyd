@@ -50,6 +50,12 @@ type Store interface {
 	RecordRoyalArenaResult(ctx context.Context, rec store.RoyalArenaResult) (int64, error)
 	ListRoyalArenaResults(ctx context.Context, limit int) ([]store.RoyalArenaResult, error)
 	GetActiveSeasonConfig(ctx context.Context) (*store.SeasonConfig, error)
+
+	GetAdminSummaryCounts(ctx context.Context) (store.AdminSummaryCounts, error)
+	SetAccountBlocked(ctx context.Context, username string, blocked bool, reason, actor string) (*store.AccountRecord, error)
+	ListItemAuditLogs(ctx context.Context, characterID int64, limit int) ([]store.ItemAuditLog, error)
+	ListAdminAuditLogs(ctx context.Context, limit int) ([]store.AdminAuditLog, error)
+	SetActiveSeasonConfig(ctx context.Context, cfg store.SeasonConfig, actor, reason string) (*store.SeasonConfig, error)
 }
 
 var _ Store = (*store.Repository)(nil)
@@ -178,6 +184,16 @@ func NewServer(st Store, cfg Config) *Server {
 // Registry returns the Prometheus registry used by this DBServer.
 func (s *Server) Registry() *prometheus.Registry {
 	return s.metricsRegistry
+}
+
+// ActiveSessionCount returns the number of currently active logged-in account sessions.
+func (s *Server) ActiveSessionCount() int {
+	if s == nil {
+		return 0
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return len(s.sessions)
 }
 
 // RecordPacketMetric records a packet count and duration sample for Prometheus.

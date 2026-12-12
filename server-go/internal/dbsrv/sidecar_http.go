@@ -18,15 +18,27 @@ const (
 	maxEnhanceTransferLimit       = 500
 )
 
+// SidecarConfig configures the HTTP :7515 internal sidecar API mux.
+type SidecarConfig struct {
+	AuthOptions  []AuthOption
+	AdminOptions []AdminOption
+}
+
 // NewSidecarHandler builds the HTTP :7515 internal sidecar API mux exposing
-// /healthz, /metrics, /v1/auth/*, and Phase 04 WYD M extension endpoints.
+// /healthz, /metrics, /v1/auth/*, /v1/admin/* (disabled by default), and Phase 04 WYD M extension endpoints.
 func NewSidecarHandler(srv *Server, st Store) http.Handler {
-	return NewSidecarHandlerWithAuthOptions(srv, st)
+	return NewSidecarHandlerWithConfig(srv, st, SidecarConfig{})
 }
 
 // NewSidecarHandlerWithAuthOptions builds the HTTP :7515 internal sidecar API mux
 // with customizable auth endpoint options (such as rate-limiting parameters).
 func NewSidecarHandlerWithAuthOptions(srv *Server, st Store, authOpts ...AuthOption) http.Handler {
+	return NewSidecarHandlerWithConfig(srv, st, SidecarConfig{AuthOptions: authOpts})
+}
+
+// NewSidecarHandlerWithConfig builds the HTTP :7515 internal sidecar API mux
+// with customizable auth and admin endpoint options.
+func NewSidecarHandlerWithConfig(srv *Server, st Store, cfg SidecarConfig) http.Handler {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
@@ -313,16 +325,7 @@ func NewSidecarHandlerWithAuthOptions(srv *Server, st Store, authOpts ...AuthOpt
 	mux.HandleFunc("GET /v1/seasons/active", func(w http.ResponseWriter, r *http.Request) {
 		cfg, err := st.GetActiveSeasonConfig(r.Context())
 		if errors.Is(err, store.ErrNotFound) {
-			writeJSON(w, http.StatusOK, seasonConfigPayload{
-				SeasonID: 1,
-				Name:     "Season 1",
-				Active:   true,
-				Default:  true,
-				Config: map[string]any{
-					"max_tier":        60,
-					"points_per_tier": 100,
-				},
-			})
+			writeJSON(w, http.StatusOK, defaultActiveSeasonPayload())
 			return
 		}
 		if err != nil {
@@ -450,7 +453,8 @@ func NewSidecarHandlerWithAuthOptions(srv *Server, st Store, authOpts ...AuthOpt
 		})
 	})
 
-	RegisterAuthRoutes(mux, st, authOpts...)
+	RegisterAuthRoutes(mux, st, cfg.AuthOptions...)
+	RegisterAdminRoutes(mux, srv, st, cfg.AdminOptions...)
 
 	return mux
 }

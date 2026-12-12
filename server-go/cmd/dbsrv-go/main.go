@@ -35,6 +35,7 @@ func main() {
 	publicDemo := envBool("OPENWYD_PUBLIC_DEMO", false)
 	seedDbsrvDir := strings.TrimSpace(os.Getenv("OPENWYD_SEED_DBSRV_DIR"))
 	seedCommonDir := strings.TrimSpace(os.Getenv("OPENWYD_SEED_COMMON_DIR"))
+	adminToken := strings.TrimSpace(os.Getenv("OPENWYD_ADMIN_TOKEN"))
 
 	if err := validateProductionConfig(env, publicDemo, dsn); err != nil {
 		logger.Fatalf("[dbsrv-go] unsafe production configuration: %v", err)
@@ -89,9 +90,14 @@ func main() {
 	}
 	logger.Printf("[dbsrv-go] listening TCP 7.69 DBServer on %s (public_demo=%v)", tcpAddr, publicDemo)
 
+	var sidecarCfg dbsrv.SidecarConfig
+	if adminToken != "" {
+		sidecarCfg.AdminOptions = append(sidecarCfg.AdminOptions, dbsrv.WithAdminToken(adminToken))
+	}
+
 	httpSrv := &http.Server{
 		Addr:              httpAddr,
-		Handler:           dbsrv.NewSidecarHandler(srv, repo),
+		Handler:           dbsrv.NewSidecarHandlerWithConfig(srv, repo, sidecarCfg),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

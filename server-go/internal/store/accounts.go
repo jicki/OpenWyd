@@ -643,7 +643,7 @@ func (r *Repository) SaveAccountSnapshot(ctx context.Context, acc *savefmt.Accou
 				year_day           = EXCLUDED.year_day,
 				storage_coin       = EXCLUDED.storage_coin,
 				donate_balance     = EXCLUDED.donate_balance,
-				is_blocked         = EXCLUDED.is_blocked,
+				is_blocked         = accounts.is_blocked OR EXCLUDED.is_blocked,
 				received_item      = EXCLUDED.received_item,
 				raw_compat_blob    = EXCLUDED.raw_compat_blob,
 				updated_at         = NOW()
@@ -1019,4 +1019,83 @@ func (r *Repository) LoadAccountSnapshot(ctx context.Context, username string) (
 		return nil, err
 	}
 	return acc, nil
+}
+
+// AdminSummaryCounts holds aggregate account and active character counts for GM monitoring.
+type AdminSummaryCounts struct {
+	TotalAccounts   int64
+	TotalCharacters int64
+}
+
+// GetAdminSummaryCounts returns total accounts and non-deleted characters atomically.
+func (r *Repository) GetAdminSummaryCounts(ctx context.Context) (AdminSummaryCounts, error) {
+	if r == nil || r.pool == nil {
+		return AdminSummaryCounts{}, fmt.Errorf("%w: repository pool is nil", ErrInvalidArgument)
+	}
+	var counts AdminSummaryCounts
+	err := r.pool.QueryRow(ctx, `
+		SELECT
+			(SELECT COUNT(*) FROM accounts),
+			(SELECT COUNT(*) FROM characters WHERE deleted_at IS NULL)
+	`).Scan(&counts.TotalAccounts, &counts.TotalCharacters)
+	if err != nil {
+		return AdminSummaryCounts{}, fmt.Errorf("store: get admin summary counts: %w", err)
+	}
+	return counts, nil
+}
+
+// SetAccountBlocked updates accounts.is_blocked for username and records an entry
+// in admin_audit_logs within the same ACID transaction.
+func (r *Repository) SetAccountBlocked(ctx context.Context, username string, blocked bool, reason, actor string) (*AccountRecord, error) {
+	username = strings.TrimSpace(username)
+	if username == "" {
+		return nil, fmt.Errorf("%w: empty username", ErrInvalidArgument)
+	}
+	actor = strings.TrimSpace(actor)
+	if actor == "" {
+		actor = "admin"
+	}
+	reason = strings.TrimSpace(reason)
+
+	action := "account_unban"
+	if blocked {
+		action = "account_ban"
+	}
+
+	var rec AccountRecord
+	err := r.withTx(ctx, func(tx pgx.Tx) error {
+		err := tx.QueryRow(ctx, `
+			UPDATE accounts
+			SET is_blocked = $2,
+			    updated_at = NOW()
+			WHERE LOWER(username) = LOWER($1)
+			RETURNING id, username, is_blocked, updated_at
+		`, username, blocked).Scan(&rec.ID, &rec.Username, &rec.IsBlocked, &rec.UpdatedAt)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return fmt.Errorf("store: update is_blocked for %q: %w", username, err)
+		}
+
+		detailsJSON, err := json.Marshal(map[string]any{
+			"account_id": rec.ID,
+			"is_blocked": rec.IsBlocked,
+		})
+		if err != nil {
+			return fmt.Errorf("store: marshal admin audit details: %w", err)
+		}
+
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO admin_audit_logs (actor, action, target, reason, details)
+			VALUES ($1, $2, $3, $4, $5)
+		`, actor, action, rec.Username, reason, detailsJSON); err != nil {
+			return fmt.Errorf("store: insert admin audit log for %q: %w", rec.Username, err)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &rec, nil
 }

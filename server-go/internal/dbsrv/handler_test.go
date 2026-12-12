@@ -41,6 +41,8 @@ type memStore struct {
 	royalArenaKeys    map[string]bool
 	royalArenaResults []store.RoyalArenaResult
 	seasonConfigs     map[int32]store.SeasonConfig
+	itemAuditLogs     []store.ItemAuditLog
+	adminAuditLogs    []store.AdminAuditLog
 	nextID            int64
 }
 
@@ -305,13 +307,20 @@ func (m *memStore) SaveAccountSnapshot(_ context.Context, acc *savefmt.AccountFi
 	}
 	m.ensureAccountIDLocked(key)
 	// Mirror PostgreSQL SaveAccountSnapshot protection: never let a general gameplay
-	// snapshot overwrite or downgrade an existing Argon2id numeric_token_hash.
-	if prev, ok := m.accounts[key]; ok && store.IsArgon2idHash(prev.Info.NumericToken) {
-		cloned.Info.NumericToken = prev.Info.NumericToken
+	// snapshot overwrite or downgrade an existing Argon2id numeric_token_hash or unban an account.
+	if prev, ok := m.accounts[key]; ok {
+		if prev.IsBlocked {
+			cloned.IsBlocked = true
+		}
+		if store.IsArgon2idHash(prev.Info.NumericToken) {
+			cloned.Info.NumericToken = prev.Info.NumericToken
+		} else if store.IsArgon2idHash(acc.Info.NumericToken) {
+			cloned.Info.NumericToken = acc.Info.NumericToken
+		} else if acc.Info.NumericToken == "" {
+			cloned.Info.NumericToken = prev.Info.NumericToken
+		}
 	} else if store.IsArgon2idHash(acc.Info.NumericToken) {
 		cloned.Info.NumericToken = acc.Info.NumericToken
-	} else if prev, ok := m.accounts[key]; ok && acc.Info.NumericToken == "" {
-		cloned.Info.NumericToken = prev.Info.NumericToken
 	}
 	m.accounts[key] = cloned
 	if _, exists := m.passwords[key]; !exists || acc.Info.AccountPass != "" {
@@ -439,6 +448,31 @@ func (m *memStore) RecordEnhanceTransfer(_ context.Context, rec store.EnhanceTra
 	rec.ID = m.nextID
 	m.nextID++
 	m.enhanceRecords = append(m.enhanceRecords, rec)
+	auditID := m.nextID
+	m.nextID++
+	status := strings.TrimSpace(rec.Status)
+	if status == "" {
+		status = "completed"
+	}
+	m.itemAuditLogs = append(m.itemAuditLogs, store.ItemAuditLog{
+		ID:             auditID,
+		EventID:        fmt.Sprintf("evt-%d", auditID),
+		IdempotencyKey: "enhance:" + rec.IdempotencyKey,
+		ActorID:        rec.CharacterID,
+		Action:         "enhance_transfer",
+		FromSlot:       -1,
+		ToSlot:         -1,
+		ItemSnapshot: map[string]any{
+			"enhance_transfer_id":  rec.ID,
+			"character_id":         rec.CharacterID,
+			"source_enhance_level": rec.SourceEnhanceLevel,
+			"target_enhance_level": rec.TargetEnhanceLevel,
+			"pity_counter":         rec.PityCounter,
+			"transferred_attrs":    rec.TransferredAttrs,
+			"status":               status,
+		},
+		CreatedAt: time.Now().UTC(),
+	})
 	return nil
 }
 
@@ -601,6 +635,179 @@ func (m *memStore) GetActiveSeasonConfig(_ context.Context) (*store.SeasonConfig
 		return nil, store.ErrNotFound
 	}
 	return best, nil
+}
+
+func (m *memStore) GetAdminSummaryCounts(_ context.Context) (store.AdminSummaryCounts, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return store.AdminSummaryCounts{
+		TotalAccounts:   int64(len(m.accounts)),
+		TotalCharacters: int64(len(m.charOwners)),
+	}, nil
+}
+
+func (m *memStore) SetAccountBlocked(_ context.Context, username string, blocked bool, reason, actor string) (*store.AccountRecord, error) {
+	username = strings.TrimSpace(username)
+	if username == "" {
+		return nil, store.ErrInvalidArgument
+	}
+	actor = strings.TrimSpace(actor)
+	if actor == "" {
+		actor = "admin"
+	}
+	reason = strings.TrimSpace(reason)
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	key := strings.ToLower(username)
+	acc, ok := m.accounts[key]
+	if !ok {
+		return nil, store.ErrNotFound
+	}
+	acc.IsBlocked = blocked
+	accID := m.ensureAccountIDLocked(key)
+	now := time.Now().UTC()
+
+	action := "account_unban"
+	if blocked {
+		action = "account_ban"
+	}
+	auditID := m.nextID
+	m.nextID++
+	m.adminAuditLogs = append(m.adminAuditLogs, store.AdminAuditLog{
+		ID:     auditID,
+		Actor:  actor,
+		Action: action,
+		Target: acc.Info.AccountName,
+		Reason: reason,
+		Details: map[string]any{
+			"account_id": accID,
+			"is_blocked": blocked,
+		},
+		CreatedAt: now,
+	})
+	return &store.AccountRecord{
+		ID:        accID,
+		Username:  acc.Info.AccountName,
+		IsBlocked: acc.IsBlocked,
+		UpdatedAt: now,
+	}, nil
+}
+
+func (m *memStore) ListItemAuditLogs(_ context.Context, characterID int64, limit int) ([]store.ItemAuditLog, error) {
+	if characterID < 0 {
+		return nil, store.ErrInvalidArgument
+	}
+	if limit <= 0 {
+		limit = 50
+	}
+	if limit > 200 {
+		limit = 200
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var out []store.ItemAuditLog
+	for i := len(m.itemAuditLogs) - 1; i >= 0; i-- {
+		entry := m.itemAuditLogs[i]
+		if characterID > 0 {
+			matches := entry.ActorID == characterID ||
+				((entry.FromOwnerType == store.OwnerTypeEquip || entry.FromOwnerType == store.OwnerTypeCarry) && entry.FromOwnerID == characterID) ||
+				((entry.ToOwnerType == store.OwnerTypeEquip || entry.ToOwnerType == store.OwnerTypeCarry) && entry.ToOwnerID == characterID)
+			if !matches {
+				continue
+			}
+		}
+		out = append(out, entry)
+		if len(out) >= limit {
+			break
+		}
+	}
+	return out, nil
+}
+
+func (m *memStore) ListAdminAuditLogs(_ context.Context, limit int) ([]store.AdminAuditLog, error) {
+	if limit <= 0 {
+		limit = 50
+	}
+	if limit > 200 {
+		limit = 200
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var out []store.AdminAuditLog
+	for i := len(m.adminAuditLogs) - 1; i >= 0; i-- {
+		out = append(out, m.adminAuditLogs[i])
+		if len(out) >= limit {
+			break
+		}
+	}
+	return out, nil
+}
+
+func (m *memStore) SetActiveSeasonConfig(_ context.Context, cfg store.SeasonConfig, actor, reason string) (*store.SeasonConfig, error) {
+	if cfg.SeasonID <= 0 || strings.TrimSpace(cfg.Name) == "" {
+		return nil, store.ErrInvalidArgument
+	}
+	actor = strings.TrimSpace(actor)
+	if actor == "" {
+		actor = "admin"
+	}
+	reason = strings.TrimSpace(reason)
+
+	startsAt := cfg.StartsAt.UTC()
+	if startsAt.IsZero() {
+		startsAt = time.Now().UTC()
+	}
+	endsAt := cfg.EndsAt.UTC()
+	if endsAt.IsZero() {
+		endsAt = startsAt.Add(90 * 24 * time.Hour)
+	}
+	if !endsAt.After(startsAt) {
+		return nil, store.ErrInvalidArgument
+	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for id, existing := range m.seasonConfigs {
+		if existing.Active && id != cfg.SeasonID {
+			existing.Active = false
+			m.seasonConfigs[id] = existing
+		}
+	}
+	cfgCopy := make(map[string]any, len(cfg.Config))
+	for k, v := range cfg.Config {
+		cfgCopy[k] = v
+	}
+	now := time.Now().UTC()
+	saved := store.SeasonConfig{
+		SeasonID:  cfg.SeasonID,
+		Name:      strings.TrimSpace(cfg.Name),
+		StartsAt:  startsAt,
+		EndsAt:    endsAt,
+		Active:    true,
+		Config:    cfgCopy,
+		UpdatedAt: now,
+	}
+	m.seasonConfigs[saved.SeasonID] = saved
+
+	auditID := m.nextID
+	m.nextID++
+	m.adminAuditLogs = append(m.adminAuditLogs, store.AdminAuditLog{
+		ID:     auditID,
+		Actor:  actor,
+		Action: "season_activate",
+		Target: fmt.Sprintf("%d", saved.SeasonID),
+		Reason: reason,
+		Details: map[string]any{
+			"season_id":   saved.SeasonID,
+			"name":        saved.Name,
+			"starts_at":   saved.StartsAt.Format(time.RFC3339),
+			"ends_at":     saved.EndsAt.Format(time.RFC3339),
+			"config_json": cfgCopy,
+		},
+		CreatedAt: now,
+	})
+	return &saved, nil
 }
 
 func startTestDBServer(t *testing.T, st dbsrv.Store, cfg dbsrv.Config) (string, *dbsrv.Server) {
