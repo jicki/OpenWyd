@@ -8495,18 +8495,26 @@ namespace {
 
 wydm::TransferLedger g_EnhanceV2Ledger;
 
-int FindCarrySlotByItemId(int conn, short itemId, int excludeSlot)
+int FindCarrySlotByItemId(int conn, short itemId, int excludeSlot, int minAmount = 1)
 {
 	if (itemId <= 0)
 		return -1;
+	int fallbackSlot = -1;
 	for (int s = 0; s < MAX_CARRY - 4; ++s)
 	{
 		if (s == excludeSlot)
 			continue;
-		if (pMob[conn].MOB.Carry[s].sIndex == itemId)
+		if (pMob[conn].MOB.Carry[s].sIndex != itemId)
+			continue;
+		if (fallbackSlot < 0)
+			fallbackSlot = s;
+		int amount = BASE_GetItemAmount(&pMob[conn].MOB.Carry[s]);
+		if (amount <= 0)
+			amount = 1;
+		if (amount >= minAmount)
 			return s;
 	}
-	return -1;
+	return fallbackSlot;
 }
 
 int FindCarrySlotByItemIds(int conn, const std::vector<short>& itemIds, int excludeSlot1, int excludeSlot2)
@@ -8548,14 +8556,20 @@ void Exec_MSG_EquipEnhanceV2(int conn, char* pMsg)
 
 	const wydm::EnhanceConfig& enhanceCfg = wydm::ActiveEnhanceConfig();
 	const int currentLevel = wydm::DecodeItemSanc(*item);
+	const int64_t requiredGoldCost = wydm::GoldCostForLevel(currentLevel, enhanceCfg);
+	const int requiredStoneCost = wydm::MaterialCostForLevel(currentLevel, enhanceCfg);
 
-	int stoneSlot = FindCarrySlotByItemId(conn, enhanceCfg.enhance.stoneItemId, m->CarrySlot);
+	int stoneSlot = -1;
 	int stoneCount = 0;
-	if (stoneSlot >= 0)
+	if (requiredStoneCost > 0)
 	{
-		stoneCount = BASE_GetItemAmount(&pMob[conn].MOB.Carry[stoneSlot]);
-		if (stoneCount <= 0)
-			stoneCount = 1;
+		stoneSlot = FindCarrySlotByItemId(conn, enhanceCfg.enhance.stoneItemId, m->CarrySlot, requiredStoneCost);
+		if (stoneSlot >= 0)
+		{
+			stoneCount = BASE_GetItemAmount(&pMob[conn].MOB.Carry[stoneSlot]);
+			if (stoneCount <= 0)
+				stoneCount = 1;
+		}
 	}
 	const int stoneCountBefore = stoneCount;
 
@@ -8581,8 +8595,8 @@ void Exec_MSG_EquipEnhanceV2(int conn, char* pMsg)
 	req.idempotencyKey = m->IdempotencyKey;
 	req.characterId = charId;
 	req.itemPos = g_pItemList[item->sIndex].nPos;
-	req.goldCost = wydm::GoldCostForLevel(currentLevel, enhanceCfg);
-	req.stoneCost = wydm::MaterialCostForLevel(currentLevel, enhanceCfg);
+	req.goldCost = requiredGoldCost;
+	req.stoneCost = requiredStoneCost;
 	req.useConfigCosts = true;
 	req.useProtection = (m->UseProtection != 0);
 	req.item = item;
