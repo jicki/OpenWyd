@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"openwyd/server-go/internal/dbsrv"
+	"openwyd/server-go/internal/liveops"
 	"openwyd/server-go/internal/migrate"
 	"openwyd/server-go/internal/store"
 	"openwyd/server-go/migrations"
@@ -90,7 +91,22 @@ func main() {
 	}
 	logger.Printf("[dbsrv-go] listening TCP 7.69 DBServer on %s (public_demo=%v)", tcpAddr, publicDemo)
 
+	liveOpsCC, err := liveops.NewConfigCenter(repo)
+	if err != nil {
+		logger.Fatalf("[dbsrv-go] init liveops config center: %v", err)
+	}
+	if err := liveOpsCC.LoadFromStore(ctx); err != nil {
+		logger.Printf("[dbsrv-go] warn: load liveops config center (using embedded defaults): %v", err)
+	}
+	liveOpsSvc := liveops.NewService(repo, liveOpsCC)
+
 	var sidecarCfg dbsrv.SidecarConfig
+	sidecarCfg.LiveOpsConfigCenter = liveOpsCC
+	sidecarCfg.LiveOpsService = liveOpsSvc
+	sidecarCfg.LiveOpsHTTPConfig = liveops.HTTPConfig{
+		AdminToken:   adminToken,
+		ConfigCenter: liveOpsCC,
+	}
 	if adminToken != "" {
 		sidecarCfg.AdminOptions = append(sidecarCfg.AdminOptions, dbsrv.WithAdminToken(adminToken))
 	}

@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"openwyd/server-go/internal/dbsrv"
+	"openwyd/server-go/internal/liveops"
 )
 
 func TestSidecarHTTPPersistsSkillPresetsAndMetrics(t *testing.T) {
@@ -558,5 +559,56 @@ func TestSidecarHTTPRejectsInvalidSeasonIDs(t *testing.T) {
 		if rec.Code != http.StatusBadRequest {
 			t.Fatalf("PUT %s status=%d want 400 body=%s", tc.name, rec.Code, rec.Body.String())
 		}
+	}
+}
+
+func TestSidecarMountsLiveOpsAndWiresSeasonVersionBump(t *testing.T) {
+	st := newMemStore()
+	srv := dbsrv.NewServer(st, dbsrv.Config{})
+	cc, err := liveops.NewConfigCenter(nil)
+	if err != nil {
+		t.Fatalf("NewConfigCenter: %v", err)
+	}
+	svc := liveops.NewService(nil, cc)
+
+	handler := dbsrv.NewSidecarHandlerWithConfig(srv, st, dbsrv.SidecarConfig{
+		AdminOptions:        []dbsrv.AdminOption{dbsrv.WithAdminToken("sidecar-secret")},
+		LiveOpsConfigCenter: cc,
+		LiveOpsService:      svc,
+		LiveOpsHTTPConfig: liveops.HTTPConfig{
+			AdminToken:   "sidecar-secret",
+			ConfigCenter: cc,
+		},
+	})
+
+	initialVer := cc.Version()
+
+	// 1. Admin liveops route mounted alongside /v1/admin/* without mux conflict
+	req := httptest.NewRequest(http.MethodGet, "/v1/admin/liveops/configs/quests", nil)
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("unauthenticated GET /v1/admin/liveops/configs/quests status=%d want 401", rec.Code)
+	}
+
+	req = httptest.NewRequest(http.MethodGet, "/v1/admin/liveops/configs/quests", nil)
+	req.Header.Set("Authorization", "Bearer sidecar-secret")
+	rec = httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("authenticated GET /v1/admin/liveops/configs/quests status=%d want 200 body=%s", rec.Code, rec.Body.String())
+	}
+
+	// 2. PUT /v1/admin/seasons/active triggers WithOnSeasonUpdated -> cc.BumpVersion()
+	seasonBody := `{"season_id":2,"name":"Season 2","points_per_tier":1000,"max_tier":30}`
+	req = httptest.NewRequest(http.MethodPut, "/v1/admin/seasons/active", strings.NewReader(seasonBody))
+	req.Header.Set("Authorization", "Bearer sidecar-secret")
+	rec = httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("PUT /v1/admin/seasons/active status=%d want 200 body=%s", rec.Code, rec.Body.String())
+	}
+	if cc.Version() <= initialVer {
+		t.Fatalf("expected ConfigCenter version to bump after season update: before=%d after=%d", initialVer, cc.Version())
 	}
 }

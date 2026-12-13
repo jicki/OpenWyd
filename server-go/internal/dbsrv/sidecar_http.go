@@ -10,6 +10,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
+	"openwyd/server-go/internal/liveops"
 	"openwyd/server-go/internal/store"
 )
 
@@ -20,9 +21,12 @@ const (
 
 // SidecarConfig configures the HTTP :7515 internal sidecar API mux.
 type SidecarConfig struct {
-	AuthOptions  []AuthOption
-	AdminOptions []AdminOption
-	QuestCatalog *store.QuestCatalog
+	AuthOptions         []AuthOption
+	AdminOptions        []AdminOption
+	QuestCatalog        *store.QuestCatalog
+	LiveOpsService      *liveops.Service
+	LiveOpsConfigCenter *liveops.ConfigCenter
+	LiveOpsHTTPConfig   liveops.HTTPConfig
 }
 
 // NewSidecarHandler builds the HTTP :7515 internal sidecar API mux exposing
@@ -465,9 +469,29 @@ func NewSidecarHandlerWithConfig(srv *Server, st Store, cfg SidecarConfig) http.
 		})
 	})
 
+	adminOpts := append([]AdminOption(nil), cfg.AdminOptions...)
+	if cfg.LiveOpsConfigCenter != nil {
+		cc := cfg.LiveOpsConfigCenter
+		adminOpts = append(adminOpts, WithOnSeasonUpdated(func() {
+			cc.BumpVersion()
+		}))
+	}
+
 	RegisterAuthRoutes(mux, st, cfg.AuthOptions...)
-	RegisterAdminRoutes(mux, srv, st, cfg.AdminOptions...)
-	RegisterQuestRoutes(mux, st, cfg.QuestCatalog)
+	RegisterAdminRoutes(mux, srv, st, adminOpts...)
+	if cfg.LiveOpsConfigCenter != nil {
+		cc := cfg.LiveOpsConfigCenter
+		RegisterQuestRoutesWithProvider(mux, st, cc.QuestCatalog)
+	} else {
+		RegisterQuestRoutes(mux, st, cfg.QuestCatalog)
+	}
+	if cfg.LiveOpsService != nil {
+		loCfg := cfg.LiveOpsHTTPConfig
+		if loCfg.ConfigCenter == nil {
+			loCfg.ConfigCenter = cfg.LiveOpsConfigCenter
+		}
+		liveops.RegisterRoutes(mux, cfg.LiveOpsService, loCfg)
+	}
 
 	return mux
 }
