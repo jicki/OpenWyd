@@ -52,6 +52,18 @@ struct JsonValue {
         return false;
     }
 
+    bool AsDouble(double& out) const {
+        if (type == Type::Double) {
+            out = doubleVal;
+            return true;
+        }
+        if (type == Type::Int) {
+            out = static_cast<double>(intVal);
+            return true;
+        }
+        return false;
+    }
+
     bool AsBool(bool& out) const {
         if (type == Type::Bool) {
             out = boolVal;
@@ -1452,6 +1464,364 @@ QuestWarpResult SidecarClient::RequestQuestWarp(int64_t characterId, int32_t que
     result.targetX = static_cast<int32_t>(tx);
     result.targetY = static_cast<int32_t>(ty);
     result.ok = true;
+    return result;
+}
+
+namespace {
+
+bool ParseActiveSeasonObject(const JsonValue& root, ActiveSeasonPayload& out) {
+    if (root.type != JsonValue::Type::Object) {
+        return false;
+    }
+    ActiveSeasonPayload parsed{};
+    const JsonValue* sidVal = root.Find("season_id");
+    int64_t sid = 0;
+    if (sidVal == nullptr || !sidVal->AsInt64(sid) || sid <= 0 ||
+        sid > static_cast<int64_t>(std::numeric_limits<uint32_t>::max())) {
+        return false;
+    }
+    parsed.seasonId = static_cast<uint32_t>(sid);
+
+    if (const JsonValue* nameVal = root.Find("name")) {
+        (void)nameVal->AsString(parsed.name);
+    }
+    if (const JsonValue* activeVal = root.Find("active")) {
+        if (!activeVal->AsBool(parsed.active)) {
+            return false;
+        }
+    } else {
+        parsed.active = true;
+    }
+    if (const JsonValue* defaultVal = root.Find("default")) {
+        (void)defaultVal->AsBool(parsed.isDefault);
+    }
+
+    if (const JsonValue* cfgVal = root.Find("config_json");
+        cfgVal != nullptr && cfgVal->type == JsonValue::Type::Object) {
+        if (const JsonValue* pptVal = cfgVal->Find("points_per_tier")) {
+            int64_t ppt = 0;
+            if (pptVal->AsInt64(ppt) && ppt > 0) {
+                parsed.pointsPerTier = ppt;
+            }
+        }
+        if (const JsonValue* mtVal = cfgVal->Find("max_tier")) {
+            int64_t mt = 0;
+            if (mtVal->AsInt64(mt) && mt >= 1 && mt <= 60) {
+                parsed.maxTier = static_cast<uint16_t>(mt);
+            }
+        }
+    }
+    out = std::move(parsed);
+    return true;
+}
+
+} // namespace
+
+bool SidecarClient::ParseLiveOpsRuntimeConfigJson(const std::string& json, LiveOpsRuntimePayload& out) {
+    JsonValue root;
+    JsonParser parser(json);
+    if (!parser.Parse(root) || root.type != JsonValue::Type::Object) {
+        return false;
+    }
+
+    LiveOpsRuntimePayload parsed{};
+    int64_t ver = 0;
+    if (const JsonValue* verVal = root.Find("config_version"); verVal != nullptr && verVal->AsInt64(ver) && ver >= 0) {
+        parsed.configVersion = ver;
+    }
+
+    double mult = 1.0;
+    if (const JsonValue* expVal = root.Find("exp_multiplier"); expVal != nullptr && expVal->AsDouble(mult)) {
+        parsed.expMultiplier = static_cast<float>(mult);
+    }
+    if (const JsonValue* dropVal = root.Find("drop_multiplier"); dropVal != nullptr && dropVal->AsDouble(mult)) {
+        parsed.dropMultiplier = static_cast<float>(mult);
+    }
+
+    if (const JsonValue* seasonVal = root.Find("active_season");
+        seasonVal != nullptr && seasonVal->type == JsonValue::Type::Object) {
+        ActiveSeasonPayload season{};
+        if (ParseActiveSeasonObject(*seasonVal, season)) {
+            parsed.hasActiveSeason = true;
+            parsed.activeSeason = std::move(season);
+        }
+    }
+
+    if (const JsonValue* annsVal = root.Find("marquee_announcements");
+        annsVal != nullptr && annsVal->type == JsonValue::Type::Array) {
+        for (const auto& item : annsVal->arrayVal) {
+            if (item.type != JsonValue::Type::Object) {
+                continue;
+            }
+            LiveOpsAnnouncementPayload ann{};
+            int64_t id = 0;
+            if (const JsonValue* idVal = item.Find("id"); idVal != nullptr && idVal->AsInt64(id) && id > 0) {
+                ann.id = id;
+            } else {
+                continue;
+            }
+            if (const JsonValue* t = item.Find("title")) {
+                (void)t->AsString(ann.title);
+            }
+            if (const JsonValue* b = item.Find("body")) {
+                (void)b->AsString(ann.body);
+            }
+            if (const JsonValue* c = item.Find("category")) {
+                (void)c->AsString(ann.category);
+            }
+            int64_t prio = 0;
+            if (const JsonValue* p = item.Find("priority"); p != nullptr && p->AsInt64(prio)) {
+                ann.priority = static_cast<int32_t>(prio);
+            }
+            if (const JsonValue* u = item.Find("updated_at")) {
+                (void)u->AsString(ann.updatedAt);
+            }
+            parsed.marqueeAnnouncements.push_back(std::move(ann));
+        }
+    }
+
+    out = std::move(parsed);
+    return true;
+}
+
+LiveOpsRuntimeResult SidecarClient::FetchLiveOpsRuntimeConfig() {
+    LiveOpsRuntimeResult result{};
+    if (transport_ == nullptr) {
+        result.error = "invalid transport";
+        return result;
+    }
+    SidecarHttpResponse resp = transport_->Send(SidecarHttpRequest{"GET", "/internal/wydm/liveops/runtime-config", ""});
+    result.statusCode = resp.statusCode;
+    if (resp.statusCode < 200 || resp.statusCode >= 300) {
+        result.error = resp.error.empty() ? "fetch liveops runtime config http error" : resp.error;
+        return result;
+    }
+    if (!ParseLiveOpsRuntimeConfigJson(resp.body, result.config)) {
+        result.error = "invalid liveops runtime config json";
+        return result;
+    }
+    result.ok = true;
+    return result;
+}
+
+void SidecarClient::FetchLiveOpsRuntimeConfigAsync() {
+    bool expected = false;
+    if (!runtimeConfigInFlight_.compare_exchange_strong(expected, true, std::memory_order_acq_rel)) {
+        return;
+    }
+    const bool enqueued = Dispatcher().Enqueue([this]() {
+        LiveOpsRuntimeResult res = this->FetchLiveOpsRuntimeConfig();
+        {
+            std::lock_guard<std::mutex> lock(this->runtimeConfigMu_);
+            this->pendingRuntimeConfig_ = std::move(res);
+        }
+        this->runtimeConfigInFlight_.store(false, std::memory_order_release);
+    });
+    if (!enqueued) {
+        runtimeConfigInFlight_.store(false, std::memory_order_release);
+    }
+}
+
+std::optional<LiveOpsRuntimeResult> SidecarClient::DrainLiveOpsRuntimeConfig() {
+    std::lock_guard<std::mutex> lock(runtimeConfigMu_);
+    if (!pendingRuntimeConfig_.has_value()) {
+        return std::nullopt;
+    }
+    auto out = std::move(pendingRuntimeConfig_);
+    pendingRuntimeConfig_.reset();
+    return out;
+}
+
+MailListResult SidecarClient::ListMails(int64_t characterId) {
+    MailListResult result{};
+    if (transport_ == nullptr || characterId <= 0) {
+        result.error = "invalid transport or character id";
+        return result;
+    }
+    SidecarHttpRequest req{"GET", "/internal/wydm/liveops/mail/" + std::to_string(characterId), ""};
+    SidecarHttpResponse resp = transport_->Send(req);
+    result.statusCode = resp.statusCode;
+    if (resp.statusCode < 200 || resp.statusCode >= 300) {
+        result.error = resp.error.empty() ? "list mails http error" : resp.error;
+        return result;
+    }
+    JsonValue root;
+    JsonParser parser(resp.body);
+    if (!parser.Parse(root) || root.type != JsonValue::Type::Object) {
+        result.error = "invalid list mails json";
+        return result;
+    }
+    int64_t unread = 0;
+    if (const JsonValue* uc = root.Find("unread_count"); uc != nullptr && uc->AsInt64(unread) && unread >= 0) {
+        result.unreadCount = static_cast<uint16_t>(std::min<int64_t>(unread, 65535));
+    }
+    if (const JsonValue* mailsVal = root.Find("mails");
+        mailsVal != nullptr && mailsVal->type == JsonValue::Type::Array) {
+        for (const auto& m : mailsVal->arrayVal) {
+            if (m.type != JsonValue::Type::Object) {
+                continue;
+            }
+            MailItemPayload item{};
+            int64_t v = 0;
+            if (const JsonValue* idVal = m.Find("mail_id"); idVal != nullptr && idVal->AsInt64(v) && v > 0) {
+                item.mailId = static_cast<uint32_t>(v);
+            } else {
+                continue;
+            }
+            if (const JsonValue* sc = m.Find("scope")) {
+                (void)sc->AsString(item.scope);
+            }
+            if (const JsonValue* sn = m.Find("sender_name")) {
+                (void)sn->AsString(item.senderName);
+            }
+            if (const JsonValue* t = m.Find("title")) {
+                (void)t->AsString(item.title);
+            }
+            if (const JsonValue* b = m.Find("body")) {
+                (void)b->AsString(item.body);
+            }
+            if (const JsonValue* rd = m.Find("read")) {
+                (void)rd->AsBool(item.read);
+            }
+            if (const JsonValue* cl = m.Find("claimed")) {
+                (void)cl->AsBool(item.claimed);
+            }
+            if (const JsonValue* ha = m.Find("has_attachment")) {
+                (void)ha->AsBool(item.hasAttachment);
+            }
+            if (const JsonValue* re = m.Find("reward_exp"); re != nullptr && re->AsInt64(v) && v >= 0) {
+                item.rewardExp = static_cast<uint32_t>(v);
+            }
+            if (const JsonValue* rg = m.Find("reward_gold"); rg != nullptr && rg->AsInt64(v) && v >= 0) {
+                item.rewardGold = static_cast<uint32_t>(v);
+            }
+            if (const JsonValue* rid = m.Find("reward_item_id"); rid != nullptr && rid->AsInt64(v) && v >= 0) {
+                item.rewardItemId = static_cast<uint16_t>(v);
+            }
+            if (const JsonValue* rqty = m.Find("reward_item_qty"); rqty != nullptr && rqty->AsInt64(v) && v >= 0) {
+                item.rewardItemQty = static_cast<uint16_t>(v);
+            }
+            result.mails.push_back(std::move(item));
+        }
+    }
+    result.ok = true;
+    return result;
+}
+
+SidecarResult SidecarClient::MarkMailRead(int64_t characterId, uint32_t mailId) {
+    SidecarResult result{};
+    if (transport_ == nullptr || characterId <= 0 || mailId == 0) {
+        result.error = "invalid mark mail read request";
+        return result;
+    }
+    std::ostringstream json;
+    json << "{\"mail_id\":" << mailId << "}";
+    SidecarHttpRequest req{
+        "POST",
+        "/internal/wydm/liveops/mail/" + std::to_string(characterId) + "/read",
+        json.str(),
+    };
+    SidecarHttpResponse resp = transport_->Send(req);
+    result.statusCode = resp.statusCode;
+    result.ok = (resp.statusCode >= 200 && resp.statusCode < 300);
+    if (!result.ok) {
+        result.error = resp.error.empty() ? "mark mail read http error" : resp.error;
+    }
+    return result;
+}
+
+MailClaimResult SidecarClient::ClaimMail(int64_t characterId, uint32_t mailId, int freeCarrySlots) {
+    MailClaimResult result{};
+    result.mailId = mailId;
+    if (transport_ == nullptr || characterId <= 0 || mailId == 0 || freeCarrySlots < 0) {
+        result.error = "invalid claim mail request";
+        return result;
+    }
+    std::ostringstream json;
+    json << "{\"mail_id\":" << mailId << ",\"free_carry_slots\":" << freeCarrySlots << "}";
+    SidecarHttpRequest req{
+        "POST",
+        "/internal/wydm/liveops/mail/" + std::to_string(characterId) + "/claim",
+        json.str(),
+    };
+    SidecarHttpResponse resp = transport_->Send(req);
+    result.statusCode = resp.statusCode;
+    if (resp.statusCode == 409) {
+        result.duplicateConflict = true;
+        result.ok = false;
+        result.error = "mail already claimed";
+        return result;
+    }
+    if (resp.statusCode == 422) {
+        result.inventoryFull = true;
+        result.ok = false;
+        result.error = "inventory full";
+        return result;
+    }
+    if (resp.statusCode == 404) {
+        result.notFound = true;
+        result.ok = false;
+        result.error = "mail not found";
+        return result;
+    }
+    if (resp.statusCode < 200 || resp.statusCode >= 300) {
+        result.error = resp.error.empty() ? "claim mail http error" : resp.error;
+        return result;
+    }
+    JsonValue root;
+    JsonParser parser(resp.body);
+    if (!parser.Parse(root) || root.type != JsonValue::Type::Object) {
+        result.error = "invalid claim mail json";
+        return result;
+    }
+    bool alreadyClaimed = false;
+    if (const JsonValue* ac = root.Find("already_claimed")) {
+        (void)ac->AsBool(alreadyClaimed);
+    }
+    if (alreadyClaimed) {
+        result.duplicateConflict = true;
+        result.ok = false;
+        return result;
+    }
+    int64_t v = 0;
+    if (const JsonValue* mid = root.Find("mail_id"); mid != nullptr && mid->AsInt64(v) && v > 0) {
+        result.mailId = static_cast<uint32_t>(v);
+    }
+    if (const JsonValue* re = root.Find("reward_exp"); re != nullptr && re->AsInt64(v) && v >= 0) {
+        result.rewardExp = static_cast<uint32_t>(v);
+    }
+    if (const JsonValue* rg = root.Find("reward_gold"); rg != nullptr && rg->AsInt64(v) && v >= 0) {
+        result.rewardGold = static_cast<uint32_t>(v);
+    }
+    if (const JsonValue* rid = root.Find("reward_item_id"); rid != nullptr && rid->AsInt64(v) && v >= 0) {
+        result.rewardItemId = static_cast<uint16_t>(v);
+    }
+    if (const JsonValue* rqty = root.Find("reward_item_qty"); rqty != nullptr && rqty->AsInt64(v) && v >= 0) {
+        result.rewardItemQty = static_cast<uint16_t>(v);
+    }
+    result.ok = true;
+    return result;
+}
+
+SidecarResult SidecarClient::DeleteMail(int64_t characterId, uint32_t mailId) {
+    SidecarResult result{};
+    if (transport_ == nullptr || characterId <= 0 || mailId == 0) {
+        result.error = "invalid delete mail request";
+        return result;
+    }
+    std::ostringstream json;
+    json << "{\"mail_id\":" << mailId << "}";
+    SidecarHttpRequest req{
+        "POST",
+        "/internal/wydm/liveops/mail/" + std::to_string(characterId) + "/delete",
+        json.str(),
+    };
+    SidecarHttpResponse resp = transport_->Send(req);
+    result.statusCode = resp.statusCode;
+    result.ok = (resp.statusCode >= 200 && resp.statusCode < 300);
+    if (!result.ok) {
+        result.error = resp.error.empty() ? "delete mail http error" : resp.error;
+    }
     return result;
 }
 

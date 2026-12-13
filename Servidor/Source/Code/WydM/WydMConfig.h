@@ -14,6 +14,9 @@ constexpr uint16_t kOpEquipTransfer      = 0x4104;
 constexpr uint16_t kOpSeasonProgress     = 0x4105;
 constexpr uint16_t kOpSeasonClaim        = 0x4106;
 constexpr uint16_t kOpRoyalArenaQueue    = 0x4107;
+constexpr uint16_t kOpAutoHuntConfig     = 0x4108;
+constexpr uint16_t kOpQuestProgress      = 0x4109;
+constexpr uint16_t kOpMailAction         = 0x410A;
 
 const char* RulesetVersion() noexcept;
 

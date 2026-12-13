@@ -28,6 +28,7 @@
 #include "../WydM/ClassSystem.h"
 #include "../WydM/DungeonAndWarRules.h"
 #include "../WydM/EnhanceConfig.h"
+#include "../WydM/LiveOpsRuntime.h"
 #include "../WydM/SeasonConfig.h"
 #include "../WydM/SeasonPass.h"
 #include "../WydM/SessionRegistry.h"
@@ -11930,6 +11931,26 @@ bool HasFreeCarrySlot(int conn)
 	return false;
 }
 
+int CountFreeCarrySlots(int conn)
+{
+	if (conn <= 0 || conn >= MAX_USER || pUser[conn].Mode != USER_PLAY)
+		return 0;
+
+	int maxCarry = pMob[conn].MaxCarry;
+	if (maxCarry <= 0)
+		return 0;
+	if (maxCarry > MAX_CARRY - 4)
+		maxCarry = MAX_CARRY - 4;
+
+	int freeSlots = 0;
+	for (int i = 0; i < maxCarry; ++i)
+	{
+		if (pMob[conn].MOB.Carry[i].sIndex == 0)
+			++freeSlots;
+	}
+	return freeSlots;
+}
+
 void WydM_NotifySeasonMission(int conn, wydm::SeasonMissionType missionType)
 {
 	if (conn <= 0 || conn >= MAX_USER || pUser[conn].Mode != USER_PLAY)
@@ -12658,4 +12679,249 @@ void Exec_MSG_QuestProgress(int conn, char* pMsg)
 		}
 		return;
 	}
+}
+
+namespace
+{
+	void CopyUtf8CString(char* dst, size_t dstCap, const std::string& src)
+	{
+		if (!dst || dstCap == 0)
+			return;
+		std::memset(dst, 0, dstCap);
+		if (src.empty())
+			return;
+		size_t n = std::min(src.size(), dstCap - 1u);
+		if (n < src.size())
+		{
+			while (n > 0 && (static_cast<unsigned char>(src[n]) & 0xC0u) == 0x80u)
+			{
+				--n;
+			}
+		}
+		std::memcpy(dst, src.data(), n);
+		dst[n] = '\0';
+	}
+
+	void SendMailListPackets(int conn, const wydm::MailListResult& listRes)
+	{
+		if (conn <= 0 || conn >= MAX_USER || pUser[conn].Mode != USER_PLAY)
+			return;
+
+		constexpr size_t kMaxSyncMails = 20u;
+		const size_t count = std::min(listRes.mails.size(), kMaxSyncMails);
+		if (count == 0)
+		{
+			MSG_MailAction pkt{};
+			pkt.Size = sizeof(MSG_MailAction);
+			pkt.Type = _MSG_MailAction;
+			pkt.ID = static_cast<unsigned short>(conn);
+			pkt.Action = 0u;
+			pkt.Status = 0u;
+			pkt.UnreadCount = listRes.unreadCount;
+			pkt.Index = 0u;
+			pkt.Total = 0u;
+			pUser[conn].cSock.SendOneMessage(reinterpret_cast<char*>(&pkt), sizeof(pkt));
+			return;
+		}
+
+		for (size_t i = 0; i < count; ++i)
+		{
+			const auto& item = listRes.mails[i];
+			MSG_MailAction pkt{};
+			pkt.Size = sizeof(MSG_MailAction);
+			pkt.Type = _MSG_MailAction;
+			pkt.ID = static_cast<unsigned short>(conn);
+			pkt.Action = 0u;
+			pkt.Status = 0u;
+			pkt.UnreadCount = listRes.unreadCount;
+			pkt.MailId = item.mailId;
+			pkt.RewardExp = item.rewardExp;
+			pkt.RewardGold = item.rewardGold;
+			pkt.RewardItemId = item.rewardItemId;
+			pkt.RewardItemQty = item.rewardItemQty;
+			pkt.Flags = (item.read ? 0x01u : 0x00u) |
+				(item.claimed ? 0x02u : 0x00u) |
+				(item.hasAttachment ? 0x04u : 0x00u);
+			pkt.Index = static_cast<uint8_t>(i);
+			pkt.Total = static_cast<uint8_t>(count);
+			CopyUtf8CString(pkt.TitleUtf8, sizeof(pkt.TitleUtf8), item.title);
+			CopyUtf8CString(pkt.BodyUtf8, sizeof(pkt.BodyUtf8), item.body);
+			pUser[conn].cSock.SendOneMessage(reinterpret_cast<char*>(&pkt), sizeof(pkt));
+		}
+	}
+
+	void SendMailActionAck(int conn,
+		uint8_t action,
+		uint8_t status,
+		uint32_t mailId,
+		uint16_t unreadCount = 0,
+		uint32_t rewardExp = 0,
+		uint32_t rewardGold = 0,
+		uint16_t rewardItemId = 0,
+		uint16_t rewardItemQty = 0,
+		uint8_t flags = 0)
+	{
+		if (conn <= 0 || conn >= MAX_USER || pUser[conn].Mode != USER_PLAY)
+			return;
+
+		MSG_MailAction pkt{};
+		pkt.Size = sizeof(MSG_MailAction);
+		pkt.Type = _MSG_MailAction;
+		pkt.ID = static_cast<unsigned short>(conn);
+		pkt.Action = action;
+		pkt.Status = status;
+		pkt.UnreadCount = unreadCount;
+		pkt.MailId = mailId;
+		pkt.RewardExp = rewardExp;
+		pkt.RewardGold = rewardGold;
+		pkt.RewardItemId = rewardItemId;
+		pkt.RewardItemQty = rewardItemQty;
+		pkt.Flags = flags;
+		pUser[conn].cSock.SendOneMessage(reinterpret_cast<char*>(&pkt), sizeof(pkt));
+	}
+} // namespace
+
+void WydM_SyncMailList(int conn)
+{
+	if (conn <= 0 || conn >= MAX_USER || pUser[conn].Mode != USER_PLAY)
+		return;
+	const int64_t charId = wydm::PlayerSessionRegistry::Default().CharacterIdFor(conn);
+	if (charId <= 0)
+		return;
+	const auto listRes = wydm::SidecarClient::DefaultClient().ListMails(charId);
+	if (!listRes.ok)
+		return;
+	SendMailListPackets(conn, listRes);
+}
+
+void Exec_MSG_MailAction(int conn, char* pMsg)
+{
+	if (conn <= 0 || conn >= MAX_USER || pUser[conn].Mode != USER_PLAY || !pMsg)
+		return;
+	MSG_MailAction* m = reinterpret_cast<MSG_MailAction*>(pMsg);
+	if (m->Size < static_cast<short>(sizeof(MSG_MailAction)))
+		return;
+	const int64_t charId = wydm::PlayerSessionRegistry::Default().CharacterIdFor(conn);
+	if (charId <= 0)
+	{
+		SendMailActionAck(conn, m->Action, /*status=*/3u, m->MailId);
+		return;
+	}
+
+	auto& sidecar = wydm::SidecarClient::DefaultClient();
+	const uint8_t action = m->Action;
+
+	if (action == 0u) // ListSync
+	{
+		const auto listRes = sidecar.ListMails(charId);
+		if (!listRes.ok)
+		{
+			SendMailActionAck(conn, action, /*status=*/3u, 0);
+			return;
+		}
+		SendMailListPackets(conn, listRes);
+		return;
+	}
+
+	if (action == 1u) // MarkRead
+	{
+		const auto res = sidecar.MarkMailRead(charId, m->MailId);
+		const uint8_t st = res.ok ? 0u : (res.statusCode == 404 ? 2u : 3u);
+		uint16_t unread = 0;
+		if (res.ok)
+		{
+			const auto fresh = sidecar.ListMails(charId);
+			if (fresh.ok)
+				unread = fresh.unreadCount;
+		}
+		SendMailActionAck(conn, action, st, m->MailId, unread, 0, 0, 0, 0, res.ok ? 0x01u : 0x00u);
+		return;
+	}
+
+	if (action == 2u) // ClaimAttachment
+	{
+		const int freeSlots = CountFreeCarrySlots(conn);
+		const auto claim = sidecar.ClaimMail(charId, m->MailId, freeSlots);
+		if (claim.duplicateConflict)
+		{
+			SendMailActionAck(conn, action, /*status=*/1u, m->MailId);
+			return;
+		}
+		if (claim.inventoryFull)
+		{
+			SendMailActionAck(conn, action, /*status=*/4u, m->MailId);
+			return;
+		}
+		if (claim.notFound)
+		{
+			SendMailActionAck(conn, action, /*status=*/2u, m->MailId);
+			return;
+		}
+
+		const bool applied = wydm::ApplyMailClaimReward(
+			claim,
+			[conn](uint32_t exp) {
+				pMob[conn].MOB.Exp += static_cast<long long>(exp);
+				while (pMob[conn].CheckGetLevel() == 4) {}
+				SendScore(conn);
+				SendEtc(conn);
+			},
+			[conn](uint32_t gold) {
+				const int64_t curCoin = static_cast<int64_t>(pMob[conn].MOB.Coin);
+				int64_t nextCoin = curCoin + static_cast<int64_t>(gold);
+				if (nextCoin > MAX_COIN) nextCoin = MAX_COIN;
+				pMob[conn].MOB.Coin = static_cast<int>(nextCoin);
+				SendEtc(conn);
+			},
+			[conn](uint16_t itemId, uint16_t qty) {
+				if (itemId == 0 || itemId >= MAX_ITEMLIST || qty == 0)
+					return;
+				STRUCT_ITEM rewardItem{};
+				rewardItem.sIndex = static_cast<short>(itemId);
+				if (qty > 1)
+					BASE_SetItemAmount(&rewardItem, static_cast<int>(qty));
+				PutItem(conn, &rewardItem);
+			});
+
+		if (!applied)
+		{
+			SendMailActionAck(conn, action, /*status=*/3u, m->MailId);
+			return;
+		}
+
+		uint16_t unread = 0;
+		const auto fresh = sidecar.ListMails(charId);
+		if (fresh.ok)
+			unread = fresh.unreadCount;
+
+		SendMailActionAck(
+			conn,
+			action,
+			/*status=*/0u,
+			m->MailId,
+			unread,
+			claim.rewardExp,
+			claim.rewardGold,
+			claim.rewardItemId,
+			claim.rewardItemQty,
+			/*flags=*/0x03u);
+		return;
+	}
+
+	if (action == 3u) // Delete
+	{
+		const auto res = sidecar.DeleteMail(charId, m->MailId);
+		const uint8_t st = res.ok ? 0u : (res.statusCode == 404 ? 2u : 3u);
+		uint16_t unread = 0;
+		if (res.ok)
+		{
+			const auto fresh = sidecar.ListMails(charId);
+			if (fresh.ok)
+				unread = fresh.unreadCount;
+		}
+		SendMailActionAck(conn, action, st, m->MailId, unread);
+		return;
+	}
+
+	SendMailActionAck(conn, action, /*status=*/3u, m->MailId);
 }

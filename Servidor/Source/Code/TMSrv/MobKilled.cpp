@@ -22,6 +22,7 @@
 #include "BossCamp.h"
 #include "GuildHall.h"
 #include "InvadeArmia.h"
+#include "../WydM/LiveOpsRuntime.h"
 
 void MobKilled(int target, int a_iConn, int PosX, int PosY)
 {
@@ -560,6 +561,7 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 
 									//if (DOUBLEMODE)
 									exp *= DOUBLEMODE;
+									exp = wydm::LiveOpsRuntime::Default().ScaleExp(exp);
 
 									if (KefraLive == 0)
 										exp /= 2;
@@ -714,6 +716,7 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 
 									//if (DOUBLEMODE)
 									exp *= DOUBLEMODE;
+									exp = wydm::LiveOpsRuntime::Default().ScaleExp(exp);
 
 									if (KefraLive == 0)
 										exp /= 2;
@@ -834,6 +837,7 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 
 									//if (DOUBLEMODE)
 									exp *= DOUBLEMODE;
+									exp = wydm::LiveOpsRuntime::Default().ScaleExp(exp);
 
 									if (KefraLive == 0)
 										exp /= 2;
@@ -994,6 +998,7 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 
 									//if (DOUBLEMODE)
 									exp *= DOUBLEMODE;
+									exp = wydm::LiveOpsRuntime::Default().ScaleExp(exp);
 
 									if (KefraLive == 0)
 										exp /= 2;
@@ -1152,6 +1157,7 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 
 									//if (DOUBLEMODE)
 									exp *= DOUBLEMODE;
+									exp = wydm::LiveOpsRuntime::Default().ScaleExp(exp);
 
 									if (KefraLive == 0)
 										exp /= 2;
@@ -1309,6 +1315,7 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 
 									//if (DOUBLEMODE)
 									exp *= DOUBLEMODE;
+									exp = wydm::LiveOpsRuntime::Default().ScaleExp(exp);
 
 									if (KefraLive == 0)
 										exp /= 2;
@@ -1475,6 +1482,7 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 
 									//if (DOUBLEMODE)
 									exp *= DOUBLEMODE;
+									exp = wydm::LiveOpsRuntime::Default().ScaleExp(exp);
 
 									if (KefraLive == 0)
 										exp /= 2;
@@ -3245,6 +3253,9 @@ void MobKilled(int target, int a_iConn, int PosX, int PosY)
 
 									if (droprate >= 32000)
 										droprate = 32000;
+
+									if (droprate > 0)
+										droprate = wydm::LiveOpsRuntime::Default().ScaleDropRate(droprate);
 
 									if (droprate <= 0)
 										droprate = 0;

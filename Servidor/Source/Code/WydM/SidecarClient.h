@@ -1,12 +1,14 @@
 #pragma once
 
 #include <array>
+#include <atomic>
 #include <condition_variable>
 #include <cstdint>
 #include <deque>
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <thread>
 #include <utility>
@@ -218,6 +220,88 @@ inline bool ApplyQuestClaimReward(const QuestClaimResult& claim,
     return true;
 }
 
+struct LiveOpsAnnouncementPayload {
+    int64_t id = 0;
+    std::string title;
+    std::string body;
+    std::string category;
+    int32_t priority = 0;
+    std::string updatedAt;
+};
+
+struct LiveOpsRuntimePayload {
+    int64_t configVersion = 0;
+    bool hasActiveSeason = false;
+    ActiveSeasonPayload activeSeason{};
+    float expMultiplier = 1.0f;
+    float dropMultiplier = 1.0f;
+    std::vector<LiveOpsAnnouncementPayload> marqueeAnnouncements;
+};
+
+struct LiveOpsRuntimeResult {
+    bool ok = false;
+    int statusCode = 0;
+    std::string error;
+    LiveOpsRuntimePayload config{};
+};
+
+struct MailItemPayload {
+    uint32_t mailId = 0;
+    std::string scope;
+    std::string senderName;
+    std::string title;
+    std::string body;
+    bool read = false;
+    bool claimed = false;
+    bool hasAttachment = false;
+    uint32_t rewardExp = 0;
+    uint32_t rewardGold = 0;
+    uint16_t rewardItemId = 0;
+    uint16_t rewardItemQty = 0;
+};
+
+struct MailListResult {
+    bool ok = false;
+    int statusCode = 0;
+    std::string error;
+    uint16_t unreadCount = 0;
+    std::vector<MailItemPayload> mails;
+};
+
+struct MailClaimResult {
+    bool ok = false;
+    bool duplicateConflict = false;
+    bool inventoryFull = false;
+    bool notFound = false;
+    int statusCode = 0;
+    std::string error;
+    uint32_t mailId = 0;
+    uint32_t rewardExp = 0;
+    uint32_t rewardGold = 0;
+    uint16_t rewardItemId = 0;
+    uint16_t rewardItemQty = 0;
+};
+
+template <typename GrantExpFn, typename GrantGoldFn, typename GrantItemFn>
+inline bool ApplyMailClaimReward(const MailClaimResult& claim,
+                                 GrantExpFn&& grantExp,
+                                 GrantGoldFn&& grantGold,
+                                 GrantItemFn&& grantItem) {
+    if (!claim.ok || claim.duplicateConflict || claim.inventoryFull || claim.notFound || claim.statusCode != 200) {
+        return false;
+    }
+    if (claim.rewardExp > 0) {
+        grantExp(claim.rewardExp);
+    }
+    if (claim.rewardGold > 0) {
+        grantGold(claim.rewardGold);
+    }
+    if (claim.rewardItemId > 0 && claim.rewardItemQty > 0) {
+        grantItem(claim.rewardItemId, claim.rewardItemQty);
+    }
+    return true;
+}
+
 class AsyncSidecarDispatcher {
 public:
     explicit AsyncSidecarDispatcher(size_t maxQueueSize = 1024);
@@ -285,6 +369,16 @@ public:
                                     int32_t value = 0);
     QuestClaimResult ClaimQuestReward(int64_t characterId, int32_t questId);
     QuestWarpResult RequestQuestWarp(int64_t characterId, int32_t questId);
+
+    LiveOpsRuntimeResult FetchLiveOpsRuntimeConfig();
+    void FetchLiveOpsRuntimeConfigAsync();
+    std::optional<LiveOpsRuntimeResult> DrainLiveOpsRuntimeConfig();
+    MailListResult ListMails(int64_t characterId);
+    SidecarResult MarkMailRead(int64_t characterId, uint32_t mailId);
+    MailClaimResult ClaimMail(int64_t characterId, uint32_t mailId, int freeCarrySlots);
+    SidecarResult DeleteMail(int64_t characterId, uint32_t mailId);
+    static bool ParseLiveOpsRuntimeConfigJson(const std::string& json, LiveOpsRuntimePayload& out);
+
     static SidecarClient& DefaultClient();
 
 private:
@@ -293,6 +387,9 @@ private:
     ISidecarTransport* transport_;
     std::mutex hydratedMu_;
     std::deque<HydratedSessionResult> hydratedQueue_;
+    std::atomic<bool> runtimeConfigInFlight_{false};
+    std::mutex runtimeConfigMu_;
+    std::optional<LiveOpsRuntimeResult> pendingRuntimeConfig_;
     std::mutex dispatcherMu_;
     std::unique_ptr<AsyncSidecarDispatcher> dispatcher_;
 };

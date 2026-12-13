@@ -22,6 +22,7 @@
 #include "WarOfKingdom.h"
 #include "../WydM/AutoHunt.h"
 #include "../WydM/DungeonAndWarRules.h"
+#include "../WydM/LiveOpsRuntime.h"
 #include "../WydM/SessionRegistry.h"
 #include "../WydM/SidecarClient.h"
 #include "AltarOfKing.h"
@@ -133,7 +134,37 @@ lbl_PST1:
 			if (sessionReg.ApplyHydratedSession(hydrated.conn, hydrated.generation, hydrated.data))
 			{
 				WydM_SyncQuestState(hydrated.conn);
+				WydM_SyncMailList(hydrated.conn);
 			}
+		}
+
+		if (auto runtimeRes = wydm::SidecarClient::DefaultClient().DrainLiveOpsRuntimeConfig();
+			runtimeRes.has_value() && runtimeRes->ok)
+		{
+			auto outcome = wydm::LiveOpsRuntime::Default().ApplyRuntimeConfig(runtimeRes->config, true);
+			for (const auto& ann : outcome.newMarquees)
+			{
+				std::string msg = ann.title.empty()
+					? ann.body
+					: ("[" + ann.title + "] " + ann.body);
+				if (!msg.empty())
+				{
+					char noticeBuf[96]{};
+					size_t n = std::min(msg.size(), sizeof(noticeBuf) - 1u);
+					if (n < msg.size())
+					{
+						while (n > 0 && (static_cast<unsigned char>(msg[n]) & 0xC0u) == 0x80u)
+							--n;
+					}
+					std::memcpy(noticeBuf, msg.data(), n);
+					noticeBuf[n] = '\0';
+					SendNotice(noticeBuf);
+				}
+			}
+		}
+		if (SecCounter == 1 || (SecCounter % 15) == 0)
+		{
+			wydm::SidecarClient::DefaultClient().FetchLiveOpsRuntimeConfigAsync();
 		}
 
 		const auto autoHuntNowMs = static_cast<uint64_t>(wydm::AutoHuntNowMs());

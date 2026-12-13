@@ -45,7 +45,7 @@
   - Structs in `store`: `LiveOpsConfigRecord`, `LiveOpsAnnouncement`, `LiveOpsEvent`, `MailAttachment` (`Exp uint32`, `Gold uint32`, `ItemID uint16`, `ItemQty uint16`), `LiveOpsMail`, `MailView`, `MailClaimResult`, `LiveOpsSettlement`, `ArenaWinStanding`, `GuildStanding`.
   - `*store.Repository` methods: `GetLiveOpsConfig`, `UpsertLiveOpsConfig`, `CreateAnnouncement`, `UpdateAnnouncement`, `DeleteAnnouncement`, `ListAnnouncements`, `ListActiveAnnouncements`, `CreateLiveOpsEvent`, `UpdateLiveOpsEvent`, `DeleteLiveOpsEvent`, `ListLiveOpsEvents`, `ListActiveLiveOpsEvents`, `CreateLiveOpsMail`, `ListCharacterMails`, `MarkMailRead`, `ClaimCharacterMail`, `DeleteCharacterMail`, `GetSettlementByKey`, `ListSettlements`, `RecordSettlement`, `ListGuildMemberCharacterIDs`, `ListTopCharactersByLevel`, `ListArenaWinStandings`, `ListGuildStandings`, `ReplaceRankingsCategory`, `InsertAdminAuditLog`.
 
-- [ ] **Step 1: Update `server-go/migrations/embed_test.go` and write failing store tests in `server-go/internal/store/liveops_test.go`**
+- [x] **Step 1: Update `server-go/migrations/embed_test.go` and write failing store tests in `server-go/internal/store/liveops_test.go`**
 
 In `server-go/migrations/embed_test.go`, update expected embedded migration count from `6` to `7` and assert `list[6]` contains all 6 table names plus `ux_liveops_mail_receipts_account_claim` in `upSQL` and drops all 6 tables in `downSQL`.
 
@@ -55,23 +55,23 @@ In `server-go/internal/store/liveops_test.go`, add unit tests validating:
 - `DefaultEligibleCutoff(scope string, startsAt time.Time, allowNew bool) *time.Time` returns `&startsAt` for `global`/`account` when `allowNew == false`, and `nil` when `scope == "character"` or `allowNew == true` (Review Focus #1).
 - Integration test helper (guarded by `OPENWYD_TEST_PG_DSN` like `store_integration_test.go`) covering `ClaimCharacterMail` with `freeCarrySlots == 0` -> `ErrInventoryFull` (Review Focus #2) and second character on same account claiming `account`-scoped mail -> `ErrMailAlreadyClaimed` (Review Focus #1).
 
-- [ ] **Step 2: Run Go tests to verify failure**
+- [x] **Step 2: Run Go tests to verify failure**
 
 Run: `cd server-go && go test -race ./migrations ./internal/store -run '0004|LiveOps|Mail|Multiplier'`
 Expected: FAIL (migration count mismatch + undefined `store` liveops symbols).
 
-- [ ] **Step 3: Create Migration `0007` up/down SQL and implement `server-go/internal/store/liveops.go`**
+- [x] **Step 3: Create Migration `0007` up/down SQL and implement `server-go/internal/store/liveops.go`**
 
 - Write `0007_liveops_mail_events_and_settlement.up.sql` with the exact 6 tables, `server_id INTEGER NOT NULL DEFAULT 0`, `eligible_created_before TIMESTAMPTZ`, and partial unique index `ux_liveops_mail_receipts_account_claim ON liveops_mail_receipts (mail_id, account_id) WHERE mail_scope = 'account' AND claimed_at IS NOT NULL`.
 - Write `0007_liveops_mail_events_and_settlement.down.sql` dropping all 6 tables in reverse dependency order.
 - Implement `server-go/internal/store/liveops.go`: in `ClaimCharacterMail(ctx, charID, mailID, freeCarrySlots)`, run inside `r.withTx`, lock/verify character (`account_id`, `created_at`), verify mail scope/target/expiry/`eligible_created_before`, check `if att.ItemID > 0 && att.ItemQty > 0 && freeCarrySlots < 1 { return nil, ErrInventoryFull }` BEFORE inserting/updating `liveops_mail_receipts.claimed_at`, and map unique-violation on `ux_liveops_mail_receipts_account_claim` or existing `claimed_at IS NOT NULL` to `ErrMailAlreadyClaimed`.
 
-- [ ] **Step 4: Run Go tests to verify pass**
+- [x] **Step 4: Run Go tests to verify pass**
 
 Run: `cd server-go && go test -race -count=1 ./migrations ./internal/store`
 Expected: PASS.
 
-- [ ] **Step 5: Commit Task 1**
+- [x] **Step 5: Commit Task 1**
 
 ```bash
 git add server-go/migrations/0007_liveops_mail_events_and_settlement.*.sql server-go/migrations/embed_test.go server-go/internal/store/liveops.go server-go/internal/store/liveops_test.go
@@ -103,7 +103,7 @@ git commit -m "feat(r2): add migration 0007 and PostgreSQL liveops repository"
     - `SettleGuildSiege(ctx, req GuildSiegeSettlementRequest, actor string) (*store.LiveOpsSettlement, error)`, `SettleRoyalArenaSeason(ctx, req ArenaSettlementRequest, actor string) (*store.LiveOpsSettlement, error)`, `SettleLevelRanking(ctx, req LevelRankingSettlementRequest, actor string) (*store.LiveOpsSettlement, error)`, `ListSettlements(ctx, limit int) ([]store.LiveOpsSettlement, error)`.
   - `dbsrv.RegisterQuestRoutesWithProvider(mux, st, provider func() *store.QuestCatalog)` and `dbsrv.WithOnSeasonUpdated(fn func()) AdminOption`.
 
-- [ ] **Step 1: Write failing Go unit tests in `server-go/internal/liveops/service_test.go`**
+- [x] **Step 1: Write failing Go unit tests in `server-go/internal/liveops/service_test.go`**
 
 Using an in-memory fake implementing `liveops.Store`, cover:
 - `TestConfigCenterQuestHotReloadAndMalformedRejection`: valid `quests` JSON updates `QuestCatalog()` atomically and increments `Version()`; malformed JSON returns `store.ErrInvalidArgument` while keeping prior catalog and version unchanged (Review Focus #3).
@@ -112,23 +112,23 @@ Using an in-memory fake implementing `liveops.Store`, cover:
 - `TestMailClaimInventoryFullPreservesUnclaimed`: `ClaimMail(..., freeCarrySlots=0)` on item-bearing mail returns `store.ErrInventoryFull` and leaves mail claimable on retry with `freeCarrySlots=1` (Review Focus #2).
 - `TestSettlementsIdempotentAndGuildRelationGuard`: `SettleGuildSiege` delivers mail to all guild members with deterministic key `settle:<key>:char:<id>`, skips `UpsertGuildRelation` when `PreviousOwnerGuildID == 0` or `== WinnerGuildID`, updates `guild_relations('siege_owner')` when distinct, and returns `store.ErrSettlementAlreadyExists` on duplicate `settlement_key`; `SettleRoyalArenaSeason` and `SettleLevelRanking` snapshot `rankings` and emit tiered reward mails idempotently (Review Focus #4).
 
-- [ ] **Step 2: Run Go tests to verify failure**
+- [x] **Step 2: Run Go tests to verify failure**
 
 Run: `cd server-go && go test -race ./internal/liveops/...`
 Expected: FAIL (package/types not yet defined).
 
-- [ ] **Step 3: Implement `server-go/internal/liveops/{store,config_center,service}.go` and wire providers in `quests_http.go` & `admin_http.go`**
+- [x] **Step 3: Implement `server-go/internal/liveops/{store,config_center,service}.go` and wire providers in `quests_http.go` & `admin_http.go`**
 
 - Implement `ConfigCenter` using `atomic.Pointer[store.QuestCatalog]` and `atomic.Int64` version counter.
 - Implement `Service` with deterministic reward-mail idempotency keys (`settle:<settlement_key>:char:<char_id>` and `settle:<settlement_key>:leader:<char_id>`), built-in default reward tiers (Top 1 / Top 2–3 / Top 4–10) overridable via request payload, and audit logging on every GM write.
 - Update `quests_http.go` to add `RegisterQuestRoutesWithProvider` (keeping `RegisterQuestRoutes` as a wrapper so existing tests remain green) and `admin_http.go` to invoke `cfg.onSeasonUpdated()` after `SetActiveSeasonConfig` succeeds.
 
-- [ ] **Step 4: Run Go `-race` tests**
+- [x] **Step 4: Run Go `-race` tests**
 
 Run: `cd server-go && go test -race -count=1 ./internal/liveops/... ./internal/dbsrv/...`
 Expected: PASS.
 
-- [ ] **Step 5: Commit Task 2**
+- [x] **Step 5: Commit Task 2**
 
 ```bash
 git add server-go/internal/liveops/ server-go/internal/dbsrv/quests_http.go server-go/internal/dbsrv/admin_http.go
@@ -160,7 +160,7 @@ git commit -m "feat(r2): add liveops domain module, quest/season hot-reload, and
   - `gateway.ClassifyOpcode(0x410A) == RouteWorld`.
   - Nginx blocks `/internal` (`403`) and proxies `/api/liveops/` (`GET`/`HEAD` only; others `405`/`403`) -> `http://dbsrv:7515/v1/liveops/public/`.
 
-- [ ] **Step 1: Write failing HTTP & gateway tests in `server-go/internal/liveops/http_test.go` and `server-go/internal/gateway/inspector_test.go`**
+- [x] **Step 1: Write failing HTTP & gateway tests in `server-go/internal/liveops/http_test.go` and `server-go/internal/gateway/inspector_test.go`**
 
 Cover:
 - `/v1/admin/liveops/*` returns `403` when `AdminToken == ""`, `401` on invalid Bearer token, and `200`/`201` on valid token (Review Focus #5).
@@ -169,22 +169,22 @@ Cover:
 - `GET /v1/liveops/public/feed` and `GET /v1/liveops/public/rankings?category=level` succeed and enforce per-IP rate limiting (`429` when burst exhausted) (Review Focus #5).
 - `ClassifyOpcode(0x410A) == RouteWorld`.
 
-- [ ] **Step 2: Run Go tests to verify failure**
+- [x] **Step 2: Run Go tests to verify failure**
 
 Run: `cd server-go && go test -race ./internal/liveops ./internal/gateway -run 'HTTP|Admin|Mail|0x410A|Classify'`
 Expected: FAIL (undefined `RegisterRoutes` and `0x410A` classified as `passthrough`).
 
-- [ ] **Step 3: Implement `server-go/internal/liveops/http.go`, wire `sidecar_http.go` + `cmd/dbsrv-go/main.go`, update `inspector.go` and Nginx configs**
+- [x] **Step 3: Implement `server-go/internal/liveops/http.go`, wire `sidecar_http.go` + `cmd/dbsrv-go/main.go`, update `inspector.go` and Nginx configs**
 
 - Wire `liveops.ConfigCenter` in `cmd/dbsrv-go/main.go` (loading from PG with embedded fallback), pass `LiveOpsService` + `QuestCatalogProvider` + `WithOnSeasonUpdated(cc.BumpVersion)` into `SidecarConfig`.
 - In `docker/nginx.conf` and `docker/nginx.prod.conf`, add `location ^~ /internal { return 403; }` and `location /api/liveops/ { limit_except GET HEAD { deny all; } proxy_pass http://dbsrv:7515/v1/liveops/public/; ... }` (returning `403`/`405` on non-read methods).
 
-- [ ] **Step 4: Run full Go `-race` suite**
+- [x] **Step 4: Run full Go `-race` suite**
 
 Run: `cd server-go && go test -race -count=1 ./...`
 Expected: All packages PASS.
 
-- [ ] **Step 5: Commit Task 3**
+- [x] **Step 5: Commit Task 3**
 
 ```bash
 git add server-go/internal/liveops/http*.go server-go/internal/dbsrv/ server-go/cmd/dbsrv-go/main.go server-go/internal/gateway/ docker/nginx.conf docker/nginx.prod.conf
@@ -214,7 +214,7 @@ git commit -m "feat(r2): mount liveops HTTP routes, 0x410A gateway metrics, and 
   - `wydm::LiveOpsRuntime`: thread-safe atomic accessors `ExpMultiplier()`, `DropMultiplier()`, `ConfigVersion()`, `ApplyRuntimeConfig(const LiveOpsRuntimePayload&)`, `ScaleExp(int64_t baseExp)`, `ScaleDropRate(int baseDropRate)`, and `ApplySeasonHotSwapIfChanged(uint32_t& sessionSeasonId, ...)`.
   - `SidecarClient` methods: `FetchLiveOpsRuntimeConfig()`, `ListMails(int64_t charId)`, `MarkMailRead(int64_t charId, uint32_t mailId)`, `ClaimMail(int64_t charId, uint32_t mailId, int freeCarrySlots)`, `DeleteMail(int64_t charId, uint32_t mailId)`.
 
-- [ ] **Step 1: Write failing C++ ASan+UBSan tests in `Servidor/Tests/test_phase14_liveops_mail_and_runtime.cpp`**
+- [x] **Step 1: Write failing C++ ASan+UBSan tests in `Servidor/Tests/test_phase14_liveops_mail_and_runtime.cpp`**
 
 Cover:
 - `static_assert(sizeof(MSG_MailAction) == 180)` and exact field offsets.
@@ -223,12 +223,12 @@ Cover:
 - `SidecarClient::ClaimMail` sends `free_carry_slots`, returns `status=0` with rewards on `200`, `duplicateConflict=true` with zero rewards on `409`, and `inventoryFull=true` with zero rewards on `422` (Review Focus #2).
 - Hot-swapping `ActiveSeasonConfig` updates `ActiveSeasonConfig().seasonId` and resets an online player's `SeasonPass` session state on next season action when `sessionSeasonId != activeSeasonId`.
 
-- [ ] **Step 2: Configure & build C++ ASan+UBSan tests to verify failure**
+- [x] **Step 2: Configure & build C++ ASan+UBSan tests to verify failure**
 
 Run: `cmake -S Servidor -B build-asan -DOPENWYD_SANITIZE=ON -DOPENWYD_BUILD_TESTS=ON && cmake --build build-asan --target openwyd_gameplay_tests -j`
 Expected: FAIL (missing `MSG_MailAction`, `LiveOpsRuntime.h`, and `SidecarClient` mail/runtime methods).
 
-- [ ] **Step 3: Implement `MSG_MailAction`, `LiveOpsRuntime`, `SidecarClient` extensions, and `TMSrv` hooks**
+- [x] **Step 3: Implement `MSG_MailAction`, `LiveOpsRuntime`, `SidecarClient` extensions, and `TMSrv` hooks**
 
 - Add `MSG_MailAction` (`0x410A`) in `Basedef.h` and `kOpMailAction` in `WydMConfig.h`.
 - Implement `LiveOpsRuntime.{h,cpp}` with `std::atomic` fields + mutex-guarded announcement deduplication and `SeasonConfig` hot-swap.
@@ -237,12 +237,12 @@ Expected: FAIL (missing `MSG_MailAction`, `LiveOpsRuntime.h`, and `SidecarClient
 - In `MobKilled.cpp`, apply `LiveOpsRuntime::Default().ScaleExp(...)` after `DOUBLEMODE` and `ScaleDropRate(droprate)` before the `rand() % droprate` roll.
 - In `PacketHandler.cpp` / `Server.cpp`, handle `_MSG_MailAction`: count empty `Carry` slots before `ClaimMail`, apply `rewardExp`/`rewardGold`/`PutItem` atomically only on `200 OK`, and return `Status=1` on `409` or `Status=4` on `422`; on `_MSG_SeasonProgress` / `_MSG_SeasonClaim`, reset in-memory session season state if `session.seasonId != ActiveSeasonConfig().seasonId`.
 
-- [ ] **Step 4: Build & run C++ ASan+UBSan tests (and verify `tmsrv` compiles cleanly)**
+- [x] **Step 4: Build & run C++ ASan+UBSan tests (and verify `tmsrv` compiles cleanly)**
 
 Run: `cmake --build build-asan --target openwyd_gameplay_tests tmsrv -j && ./build-asan/openwyd_gameplay_tests`
 Expected: All C++ tests PASS with 0 ASan/UBSan findings and `tmsrv` links cleanly.
 
-- [ ] **Step 5: Commit Task 4**
+- [x] **Step 5: Commit Task 4**
 
 ```bash
 git add Servidor/Source/Code/Basedef.h Servidor/Source/Code/WydM/ Servidor/Source/Code/TMSrv/ Servidor/Tests/test_phase14_liveops_mail_and_runtime.cpp

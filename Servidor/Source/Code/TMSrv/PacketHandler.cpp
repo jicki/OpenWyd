@@ -211,6 +211,10 @@ void  ProcessClientMessage(int a_iConn, char *pMsg, BOOL isServer)
 		Exec_MSG_QuestProgress(a_iConn, pMsg);
 		break;
 
+	case _MSG_MailAction:
+		Exec_MSG_MailAction(a_iConn, pMsg);
+		break;
+
 	case _MSG_Attack:
 	case _MSG_AttackOne:
 	case _MSG_AttackTwo:

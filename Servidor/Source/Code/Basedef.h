@@ -2909,6 +2909,27 @@ struct		 MSG_QuestProgress
 	char     TitleUtf8[64];
 };
 
+const short _MSG_MailAction					= static_cast<short>(0x410A);
+struct		 MSG_MailAction
+{
+	_MSG;
+	uint8_t  Action;        // 0 = ListSync, 1 = MarkRead, 2 = ClaimAttachment, 3 = Delete
+	uint8_t  Status;        // 0 = OK, 1 = AlreadyClaimed, 2 = NotFound, 3 = Error, 4 = InventoryFull
+	uint16_t UnreadCount;
+	uint32_t MailId;
+	uint32_t RewardExp;
+	uint32_t RewardGold;
+	uint16_t RewardItemId;
+	uint16_t RewardItemQty;
+	uint8_t  Flags;         // bit0 = read, bit1 = claimed, bit2 = hasAttachment
+	uint8_t  Index;         // 0-based index in ListSync stream
+	uint8_t  Total;         // total mails in ListSync stream (0 = empty)
+	uint8_t  Reserved;      // 0
+	char     TitleUtf8[48];
+	char     BodyUtf8[96];
+};
+static_assert(sizeof(MSG_MailAction) == 180, "MSG_MailAction must be 180 bytes");
+
 
 typedef struct {
 	_MSG;
