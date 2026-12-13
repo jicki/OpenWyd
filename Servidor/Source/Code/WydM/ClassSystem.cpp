@@ -111,6 +111,20 @@ int ResolveLearnSkillIndex(int mobClass, int detail) noexcept {
     return skillIndex;
 }
 
+bool PopulateWarriorSkillShopList(int mobClass, STRUCT_ITEM* list, int listCount) noexcept {
+    if (mobClass != static_cast<int>(CharacterClass::WR) || list == nullptr || listCount < 27) {
+        return false;
+    }
+    std::memset(list, 0, sizeof(STRUCT_ITEM) * static_cast<size_t>(listCount));
+    for (int line = 0; line < 3; ++line) {
+        for (int col = 0; col < 8; ++col) {
+            const int slot = line * 9 + col;
+            list[slot].sIndex = static_cast<short>(kWarriorSkillItemStart + line * 8 + col);
+        }
+    }
+    return true;
+}
+
 bool CanEquipItemEntry(const STRUCT_ITEMLIST& itemDef,
                        const STRUCT_SCORE& score,
                        int pos,
@@ -254,6 +268,31 @@ STRUCT_MOB BuildWarriorFallbackBaseMob(const STRUCT_MOB& tkTemplate) noexcept {
     wr.BaseScore.Con = 8;
     wr.CurrentScore = wr.BaseScore;
     return wr;
+}
+
+bool RestoreMobExtraFromExt2Trailer(const STRUCT_EXT2& ext2, int fallbackFaceIndex, STRUCT_MOBExtra& outExtra) noexcept {
+    const bool hasMagic =
+        ext2.Dummy[118] == 'W' &&
+        ext2.Dummy[119] == 'Y' &&
+        ext2.Dummy[120] == 'D' &&
+        ext2.Dummy[121] == 'E';
+
+    if (!hasMagic) {
+        outExtra.ClassMaster = static_cast<short>(MORTAL);
+        if (outExtra.MortalFace == 0) {
+            outExtra.MortalFace = static_cast<short>(fallbackFaceIndex);
+        }
+        return false;
+    }
+
+    const int rawClassMaster = static_cast<unsigned char>(ext2.Dummy[122]);
+    outExtra.ClassMaster = (rawClassMaster >= 1 && rawClassMaster <= 5)
+        ? static_cast<short>(rawClassMaster)
+        : static_cast<short>(MORTAL);
+    outExtra.Citizen = ext2.Dummy[123];
+    const int rawFace = static_cast<unsigned char>(ext2.Dummy[124]);
+    outExtra.MortalFace = static_cast<short>(rawFace != 0 ? rawFace : fallbackFaceIndex);
+    return true;
 }
 
 } // namespace wydm

@@ -340,6 +340,34 @@ func DecodeDBCNFCharacterLogin(raw []byte) (DBCNFCharacterLoginPacket, error) {
 	return p, nil
 }
 
+const (
+	ext2WydeOffset = Ext2Size - 8 // 352 == Dummy[118..125]
+)
+
+// SetExt2WydeExtra embeds a backwards-compatible 8-byte 'WYDE' trailer at the end of Ext2.Dummy
+// carrying ClassMaster, Citizen, and MortalFace without changing the 1,728-byte packet size.
+func (p *DBCNFCharacterLoginPacket) SetExt2WydeExtra(classMaster, citizen, mortalFace uint8) {
+	p.Ext2[ext2WydeOffset+0] = 'W'
+	p.Ext2[ext2WydeOffset+1] = 'Y'
+	p.Ext2[ext2WydeOffset+2] = 'D'
+	p.Ext2[ext2WydeOffset+3] = 'E'
+	p.Ext2[ext2WydeOffset+4] = classMaster
+	p.Ext2[ext2WydeOffset+5] = citizen
+	p.Ext2[ext2WydeOffset+6] = mortalFace
+	p.Ext2[ext2WydeOffset+7] = 0
+}
+
+// ParseExt2WydeExtra decodes the 'WYDE' trailer from Ext2.Dummy if present.
+func (p DBCNFCharacterLoginPacket) ParseExt2WydeExtra() (classMaster, citizen, mortalFace uint8, ok bool) {
+	if p.Ext2[ext2WydeOffset+0] != 'W' ||
+		p.Ext2[ext2WydeOffset+1] != 'Y' ||
+		p.Ext2[ext2WydeOffset+2] != 'D' ||
+		p.Ext2[ext2WydeOffset+3] != 'E' {
+		return 0, 0, 0, false
+	}
+	return p.Ext2[ext2WydeOffset+4], p.Ext2[ext2WydeOffset+5], p.Ext2[ext2WydeOffset+6], true
+}
+
 // DBSavingQuitPacket mirrors the 32-byte C++ MSG_DBSavingQuit (0x040A, DB -> Game).
 type DBSavingQuitPacket struct {
 	Header      Header

@@ -7,6 +7,7 @@
 #include "Server.h"
 #include "Language.h"
 #include "TitleSystem.h"
+#include "WydM/ClassSystem.h"
 
 void SendClientMsg(int conn, char *Message)
 {
@@ -1489,15 +1490,22 @@ void SendShopList(int conn, int MobIndex, int ShopType)
 
 	sm_sl.ShopType = ShopType;
 
-	for (int i = 0; i < MAX_SHOPLIST; i++)
+	if (ShopType == 3 && wydm::PopulateWarriorSkillShopList(pMob[conn].MOB.Class, sm_sl.List, MAX_SHOPLIST))
 	{
-		int tx = i / 9;
-		int ty = i % 9 + MAX_SHOPLIST * i / 9;
+		// Warrior (Class 4) shares Skill Master NPCs in Armia and receives all 24 Warrior skills (5460..5483).
+	}
+	else
+	{
+		for (int i = 0; i < MAX_SHOPLIST; i++)
+		{
+			int tx = i / 9;
+			int ty = i % 9 + MAX_SHOPLIST * i / 9;
 
-		int invpos = (i % 9) + ((i / 9) * MAX_SHOPLIST);
+			int invpos = (i % 9) + ((i / 9) * MAX_SHOPLIST);
 
 
-		memcpy(&sm_sl.List[i], &pMob[MobIndex].MOB.Carry[invpos], sizeof(STRUCT_ITEM));
+			memcpy(&sm_sl.List[i], &pMob[MobIndex].MOB.Carry[invpos], sizeof(STRUCT_ITEM));
+		}
 	}
 
 	int posX = pMob[MobIndex].TargetX;

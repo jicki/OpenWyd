@@ -2924,7 +2924,7 @@ void RenderDevice::RenderGeomRectImage(GeomControl* ipControl)
 		if (pUISet == nullptr)
 			return;
 
-		if (pUISet->nCount < ipControl->nTextureIndex)
+		if (ipControl->nTextureIndex < 0 || ipControl->nTextureIndex >= pUISet->nCount)
 			return;
 
 		if (pUISet->pTextureCoord == nullptr)
@@ -3219,6 +3219,9 @@ void RenderDevice::RenderGeomRectImage(GeomControl* ipControl)
 		if (pUISet != nullptr)
 		{
 			if (pUISet->pTextureCoord == nullptr)
+				return;
+
+			if (ipControl->nTextureIndex < 0 || ipControl->nTextureIndex >= pUISet->nCount)
 				return;
 
 			LPDIRECT3DTEXTURE9 pTexture = g_pTextureManager->GetUITexture(pUISet->pTextureCoord[ipControl->nTextureIndex].nTextureIndex,

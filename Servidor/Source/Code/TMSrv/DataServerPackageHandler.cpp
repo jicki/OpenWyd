@@ -17,6 +17,7 @@
 #include "ProcessClientMessage.h"
 #include "GetFunc.h"
 #include "SendFunc.h"
+#include "../WydM/ClassSystem.h"
 #include "../WydM/DungeonAndWarRules.h"
 #include "../WydM/SeasonConfig.h"
 #include "../WydM/SeasonPass.h"
@@ -768,6 +769,9 @@ void ProcessDBMessage(char *Msg)
 													 sm.MOB.Carry[j].sIndex = 0;
 											 }
 										 }
+										 memset(&pMob[conn].Extra, 0, sizeof(STRUCT_MOBExtra));
+										 wydm::RestoreMobExtraFromExt2Trailer(m->Ext2, m->MOB.Equip[0].sIndex, pMob[conn].Extra);
+
 										 if (pMob[conn].Extra.ClassMaster == MORTAL)
 										 {
 											 m->MOB.Equip[0].stEffect[1].cEffect = 98;

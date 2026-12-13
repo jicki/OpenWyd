@@ -1147,3 +1147,63 @@ func TestAccountLoginClientIDReuseReleasesPreviousLock(t *testing.T) {
 		t.Fatalf("expected BOB login lock to be held")
 	}
 }
+
+func TestHandleDBCharacterLoginDefaultsZeroClassMasterToMortal(t *testing.T) {
+	st := newMemStore()
+	st.seedAccount("LEGACY", "pass")
+	st.mu.Lock()
+	st.accounts["legacy"].Char[0] = protocol.Mob{
+		MobName: "LegacyWr",
+		Class:   4,
+		SPX:     2100,
+		SPY:     2100,
+	}
+	st.accounts["legacy"].Char[0].Equip[0].Index = 45
+	// Leave MobExtra[0] completely zeroed (simulating legacy pre-M0 DB row with class_master=0).
+	st.mu.Unlock()
+
+	addr, _ := startTestDBServer(t, st, dbsrv.Config{})
+
+	conn, err := net.DialTimeout("tcp", addr, 2*time.Second)
+	if err != nil {
+		t.Fatalf("net.Dial: %v", err)
+	}
+	defer conn.Close()
+
+	if err := protocol.WriteInitCode(conn); err != nil {
+		t.Fatalf("WriteInitCode: %v", err)
+	}
+	sr := protocol.NewInitializedStreamReader()
+	_ = readPacketOfType(t, conn, sr, protocol.OpDBSetIndex)
+
+	const clientID uint16 = 21
+	loginRaw, err := protocol.EncodeAccountLogin(protocol.AccountLoginPacket{
+		Header:          protocol.Header{Type: protocol.OpDBAccountLogin, ID: clientID},
+		AccountName:     "LEGACY",
+		AccountPassword: "pass",
+	})
+	if err != nil {
+		t.Fatalf("EncodeAccountLogin: %v", err)
+	}
+	sendCPSockPacket(t, conn, loginRaw, 0x41)
+	_ = readPacketOfType(t, conn, sr, protocol.OpDBCNFAccountLogin)
+
+	charLoginRaw, err := protocol.EncodeDBCharacterLogin(protocol.DBCharacterLoginPacket{
+		Header: protocol.Header{Type: protocol.OpDBCharacterLogin, ID: clientID},
+		Slot:   0,
+	})
+	if err != nil {
+		t.Fatalf("EncodeDBCharacterLogin: %v", err)
+	}
+	sendCPSockPacket(t, conn, charLoginRaw, 0x42)
+
+	cnfCharRaw := readPacketOfType(t, conn, sr, protocol.OpDBCNFCharacterLogin)
+	cnfChar, err := protocol.DecodeDBCNFCharacterLogin(cnfCharRaw)
+	if err != nil {
+		t.Fatalf("DecodeDBCNFCharacterLogin: %v", err)
+	}
+	cm, _, _, ok := cnfChar.ParseExt2WydeExtra()
+	if !ok || cm != 2 {
+		t.Fatalf("expected WYDE trailer with ClassMaster=2 (MORTAL), got cm=%d ok=%v", cm, ok)
+	}
+}

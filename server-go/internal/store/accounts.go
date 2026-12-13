@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/base64"
+	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -685,24 +686,29 @@ func (r *Repository) SaveAccountSnapshot(ctx context.Context, acc *savefmt.Accou
 			if classID < 0 || classID > 4 {
 				return fmt.Errorf("%w: character %q has unsupported class_id %d (valid 0..4)", ErrInvalidArgument, mob.MobName, classID)
 			}
+			classMaster := int16(binary.LittleEndian.Uint16(acc.MobExtra[slot][0:2]))
+			if classMaster < 1 || classMaster > 5 {
+				classMaster = 2 // MORTAL default
+			}
 			learned := int64((uint64(mob.Learned[1]) << 32) | uint64(mob.Learned[0]))
 
 			var charID int64
 			err = tx.QueryRow(ctx, `
 				INSERT INTO characters (
-					account_id, server_id, slot, name, class_id, clan, merchant,
+					account_id, server_id, slot, name, class_id, class_master, clan, merchant,
 					guild_id, guild_level, level, exp, coin, pos_x, pos_y,
 					base_score, current_score, learned_skills, short_skills, mob_extra,
 					current_kill, total_kill
 				) VALUES (
-					$1, 0, $2, $3, $4, $5, $6,
-					$7, $8, $9, $10, $11, $12, $13,
-					$14, $15, $16, $17, $18,
-					$19, $20
+					$1, 0, $2, $3, $4, $5, $6, $7,
+					$8, $9, $10, $11, $12, $13, $14,
+					$15, $16, $17, $18, $19,
+					$20, $21
 				)
 				ON CONFLICT (account_id, slot) WHERE deleted_at IS NULL DO UPDATE SET
 					name           = EXCLUDED.name,
 					class_id       = EXCLUDED.class_id,
+					class_master   = EXCLUDED.class_master,
 					clan           = EXCLUDED.clan,
 					merchant       = EXCLUDED.merchant,
 					guild_id       = EXCLUDED.guild_id,
@@ -722,7 +728,7 @@ func (r *Repository) SaveAccountSnapshot(ctx context.Context, acc *savefmt.Accou
 					updated_at     = NOW()
 				RETURNING id
 			`,
-				accountID, slot, mob.MobName, classID, int16(mob.Clan), int16(mob.Merchant),
+				accountID, slot, mob.MobName, classID, classMaster, int16(mob.Clan), int16(mob.Merchant),
 				int32(mob.Guild), int16(mob.GuildLevel), mob.BaseScore.Level, mob.Exp, int64(mob.Coin), int32(mob.SPX), int32(mob.SPY),
 				baseScoreJSON, currScoreJSON, learned, acc.ShortSkill[slot][:], acc.MobExtra[slot][:],
 				int32(mob.CurrentKill), int32(mob.TotalKill),

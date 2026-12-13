@@ -455,3 +455,83 @@ TEST_CASE(phase09_warrior_24_skills_csv_and_bin_parity) {
         EXPECT_EQ(binRec.SkillIndex, sid + 1);
     }
 }
+
+TEST_CASE(phase09_warrior_skill_master_shop_population) {
+    // Warrior skill learning detail decode + class validation
+    EXPECT_EQ(wydm::ResolveLearnSkillIndex(4, wydm::kWarriorSkillItemStart), 120);
+    EXPECT_EQ(wydm::ResolveLearnSkillIndex(4, wydm::kWarriorSkillItemStart + 23), 143);
+    EXPECT_EQ(wydm::ResolveLearnSkillIndex(0, wydm::kWarriorSkillItemStart), -1);
+
+    // Warrior skill master shop list populates 3x8 grid slots (0..7, 9..16, 18..25) with 5460..5483
+    std::array<STRUCT_ITEM, MAX_SHOPLIST> shopList{};
+    EXPECT_FALSE(wydm::PopulateWarriorSkillShopList(0, shopList.data(), MAX_SHOPLIST));
+    EXPECT_FALSE(wydm::PopulateWarriorSkillShopList(4, nullptr, MAX_SHOPLIST));
+    EXPECT_FALSE(wydm::PopulateWarriorSkillShopList(4, shopList.data(), 26));
+    EXPECT_TRUE(wydm::PopulateWarriorSkillShopList(4, shopList.data(), MAX_SHOPLIST));
+
+    for (int line = 0; line < 3; ++line) {
+        for (int col = 0; col < 8; ++col) {
+            const int slot = line * 9 + col;
+            const int expectedItem = wydm::kWarriorSkillItemStart + line * 8 + col;
+            EXPECT_EQ(shopList[static_cast<size_t>(slot)].sIndex, expectedItem);
+            EXPECT_EQ(
+                wydm::ResolveLearnSkillIndex(4, shopList[static_cast<size_t>(slot)].sIndex),
+                wydm::kWarriorBaseSkillStart + line * 8 + col);
+        }
+        EXPECT_EQ(shopList[static_cast<size_t>(line * 9 + 8)].sIndex, 0);
+    }
+}
+
+TEST_CASE(ClassMasterFallbackPreventsLv0HpMpInflation) {
+    auto computeLv0MaxHp = [](int cls, int classMaster, int level) -> int {
+        constexpr int baseHp[5] = {80, 60, 70, 70, 95};
+        const int effectiveLevel = (classMaster == ARCH || classMaster == MORTAL) ? level : (level + MAX_LEVEL);
+        return baseHp[cls] + effectiveLevel * wydm::HpIncrementPerLevel(cls);
+    };
+
+    // 1. Zeroed/missing Ext2 trailer must clamp ClassMaster to MORTAL (2) so Lv0 HP is not inflated by +MAX_LEVEL.
+    STRUCT_EXT2 legacyExt2{};
+    STRUCT_MOBExtra extra{};
+    extra.ClassMaster = 0;
+    extra.Citizen = 0;
+    extra.MortalFace = 0;
+    EXPECT_FALSE(wydm::RestoreMobExtraFromExt2Trailer(legacyExt2, 45, extra));
+    EXPECT_EQ(extra.ClassMaster, MORTAL);
+    EXPECT_EQ(extra.MortalFace, 45);
+    EXPECT_EQ(computeLv0MaxHp(4, extra.ClassMaster, 0), 95);
+    EXPECT_EQ(computeLv0MaxHp(0, extra.ClassMaster, 0), 80);
+
+    // 2. Valid WYDE trailer with ARCH (1) or CELESTIAL (3) must be preserved.
+    STRUCT_EXT2 archExt2{};
+    archExt2.Dummy[118] = 'W';
+    archExt2.Dummy[119] = 'Y';
+    archExt2.Dummy[120] = 'D';
+    archExt2.Dummy[121] = 'E';
+    archExt2.Dummy[122] = static_cast<char>(ARCH);
+    archExt2.Dummy[123] = 2;
+    archExt2.Dummy[124] = 45;
+    archExt2.Dummy[125] = 0;
+    STRUCT_MOBExtra archExtra{};
+    EXPECT_TRUE(wydm::RestoreMobExtraFromExt2Trailer(archExt2, 1, archExtra));
+    EXPECT_EQ(archExtra.ClassMaster, ARCH);
+    EXPECT_EQ(archExtra.Citizen, 2);
+    EXPECT_EQ(archExtra.MortalFace, 45);
+    EXPECT_EQ(computeLv0MaxHp(4, archExtra.ClassMaster, 0), 95);
+
+    STRUCT_EXT2 celExt2 = archExt2;
+    celExt2.Dummy[122] = static_cast<char>(CELESTIAL);
+    STRUCT_MOBExtra celExtra{};
+    EXPECT_TRUE(wydm::RestoreMobExtraFromExt2Trailer(celExt2, 45, celExtra));
+    EXPECT_EQ(celExtra.ClassMaster, CELESTIAL);
+    EXPECT_EQ(computeLv0MaxHp(4, celExtra.ClassMaster, 0), 95 + MAX_LEVEL * 4);
+
+    // 3. Corrupt WYDE trailer with out-of-range ClassMaster=0 or 99 still clamps to MORTAL.
+    STRUCT_EXT2 badExt2 = archExt2;
+    badExt2.Dummy[122] = 0;
+    STRUCT_MOBExtra badExtra{};
+    EXPECT_TRUE(wydm::RestoreMobExtraFromExt2Trailer(badExt2, 45, badExtra));
+    EXPECT_EQ(badExtra.ClassMaster, MORTAL);
+    badExt2.Dummy[122] = 99;
+    EXPECT_TRUE(wydm::RestoreMobExtraFromExt2Trailer(badExt2, 45, badExtra));
+    EXPECT_EQ(badExtra.ClassMaster, MORTAL);
+}

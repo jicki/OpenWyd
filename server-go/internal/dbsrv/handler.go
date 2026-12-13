@@ -3,6 +3,7 @@ package dbsrv
 import (
 	"context"
 	"crypto/subtle"
+	"encoding/binary"
 	"errors"
 	"strings"
 	"time"
@@ -411,9 +412,20 @@ func (s *Server) handleDBCharacterLogin(_ context.Context, gc *gameConn, raw []b
 	sess.slot = slot
 	shortSkill := sess.account.ShortSkill[slot]
 	affects := sess.account.Affect[slot]
+	mobExtra := sess.account.MobExtra[slot]
 	s.mu.Unlock()
 
-	respRaw, err := protocol.EncodeDBCNFCharacterLogin(protocol.DBCNFCharacterLoginPacket{
+	classMaster := binary.LittleEndian.Uint16(mobExtra[0:2])
+	if classMaster < 1 || classMaster > 5 {
+		classMaster = 2 // MORTAL fallback for legacy/zeroed MobExtra
+	}
+	citizen := mobExtra[2]
+	mortalFace := uint8(binary.LittleEndian.Uint16(mobExtra[14:16]))
+	if mortalFace == 0 {
+		mortalFace = uint8(mob.Equip[0].Index)
+	}
+
+	respPkt := protocol.DBCNFCharacterLoginPacket{
 		Header:     protocol.Header{Type: protocol.OpDBCNFCharacterLogin, ID: pkt.Header.ID},
 		PosX:       int16(mob.SPX),
 		PosY:       int16(mob.SPY),
@@ -422,7 +434,10 @@ func (s *Server) handleDBCharacterLogin(_ context.Context, gc *gameConn, raw []b
 		ClientID:   pkt.Header.ID,
 		ShortSkill: shortSkill,
 		Affect:     affects,
-	})
+	}
+	respPkt.SetExt2WydeExtra(uint8(classMaster), citizen, mortalFace)
+
+	respRaw, err := protocol.EncodeDBCNFCharacterLogin(respPkt)
 	if err != nil {
 		return err
 	}

@@ -6372,7 +6372,7 @@ int TMFieldScene::OnMouseEvent(unsigned int dwFlags, unsigned int wParam, int nX
 				{
 					if (dwFlags == 513 && pPanel->IsVisible() == 1 && g_pCursor->m_pAttachedItem)
 					{
-						if (g_pCursor->m_pAttachedItem->m_pItem->sIndex >= 5000 && g_pCursor->m_pAttachedItem->m_pItem->sIndex < 5096)
+						if (IsSkill(g_pCursor->m_pAttachedItem->m_pItem->sIndex))
 							return 1;
 
 						DropItem(dwServerTime);
@@ -13411,6 +13411,12 @@ void TMFieldScene::UpdateScoreUI(unsigned int unFlag)
 	sprintf(szStr, "%d", pMobData->CurrentScore.Hp);
 	if (m_pCHP)
 		m_pCHP->SetText(szStr, 0);
+	if (m_pMaxHPText)
+	{
+		char szMaxHp[32]{};
+		sprintf(szMaxHp, "/ %d", pMobData->CurrentScore.MaxHp);
+		m_pMaxHPText->SetText(szMaxHp, 0);
+	}
 
 	// HP on "C"
 	sprintf(szStr, "%d", pMobData->CurrentScore.Hp);
@@ -13425,6 +13431,12 @@ void TMFieldScene::UpdateScoreUI(unsigned int unFlag)
 	sprintf(szStr, "%d", pMobData->CurrentScore.Mp);
 	if (m_pCMP)
 		m_pCMP->SetText(szStr, 0);
+	if (m_pMaxMPText)
+	{
+		char szMaxMp[32]{};
+		sprintf(szMaxMp, "/ %d", pMobData->CurrentScore.MaxMp);
+		m_pMaxMPText->SetText(szMaxMp, 0);
+	}
 	if (m_pCIMP)
 		m_pCIMP->SetText(szStr, 0);
 
@@ -13452,8 +13464,10 @@ void TMFieldScene::UpdateScoreUI(unsigned int unFlag)
 		sprintf(szStr, g_pMessageStringTable[304], g_pObjectManager->m_nFakeExp, nLevelCount);
 		if (m_pGridCharFace)
 		{
+			const int portraitClass = (pMobData->Class >= 0 && pMobData->Class < 4) ? pMobData->Class : 0;
+			const int portraitTier = (ckind >= 0 && ckind < 3) ? ckind : 0;
 			m_pGridCharFace->m_GCPanel.nTextureSetIndex = 541;
-			m_pGridCharFace->m_GCPanel.nTextureIndex = ckind + 3 * pMobData->Class;
+			m_pGridCharFace->m_GCPanel.nTextureIndex = portraitTier + 3 * portraitClass;
 		}
 		if (m_pCIFakeExp)
 		{
@@ -13832,7 +13846,8 @@ void TMFieldScene::UpdateScoreUI(unsigned int unFlag)
 				}
 			}
 		}
-		if (m_pSLPanel1 && !pMobData->Class)
+		const bool useBaseKnightSkillPanel = (pMobData->Class == 0 || pMobData->Class == 4);
+		if (m_pSLPanel1 && useBaseKnightSkillPanel)
 			m_pSLPanel1->SetVisible(0);
 		else if (m_pSLPanel1)
 		{
@@ -13844,7 +13859,7 @@ void TMFieldScene::UpdateScoreUI(unsigned int unFlag)
 			if (pMobData->Class == 3)
 				m_pSLPanel1->m_GCPanel.nTextureIndex = 2;
 		}
-		if (m_pSLPanel2 && !pMobData->Class)
+		if (m_pSLPanel2 && useBaseKnightSkillPanel)
 			m_pSLPanel2->SetVisible(0);
 		else if (m_pSLPanel2)
 		{
@@ -13856,7 +13871,7 @@ void TMFieldScene::UpdateScoreUI(unsigned int unFlag)
 			if (pMobData->Class == 3)
 				m_pSLPanel2->m_GCPanel.nTextureIndex = 2;
 		}
-		if (m_pSLPanel3 && !pMobData->Class)
+		if (m_pSLPanel3 && useBaseKnightSkillPanel)
 			m_pSLPanel3->SetVisible(0);
 		else if (m_pSLPanel3)
 		{
@@ -13868,7 +13883,7 @@ void TMFieldScene::UpdateScoreUI(unsigned int unFlag)
 			if (pMobData->Class == 3)
 				m_pSLPanel3->m_GCPanel.nTextureIndex = 2;
 		}
-		if (m_pSkillCover && !pMobData->Class)
+		if (m_pSkillCover && useBaseKnightSkillPanel)
 			m_pSkillCover->SetVisible( 0);
 		else if (m_pSkillCover)
 		{
@@ -19578,28 +19593,39 @@ int TMFieldScene::OnPacketShopList(MSG_STANDARD* pStd)
 	{
 		m_pGridSkillMaster->Empty();
 
-		switch ((pShopList->List[0].sIndex - 5000) / 24)
+		const int firstSkillItem = pShopList->List[0].sIndex;
+		if (firstSkillItem >= kClientWarriorSkillItemStart &&
+			firstSkillItem < kClientWarriorSkillItemStart + kClientWarriorSkillItemCount)
 		{
-		case 0:
-			m_pSkillMSec1->SetText(g_pMessageStringTable[107], 0);
-			m_pSkillMSec2->SetText(g_pMessageStringTable[108], 0);
-			m_pSkillMSec3->SetText(g_pMessageStringTable[109], 0);
-			break;
-		case 1:
-			m_pSkillMSec1->SetText(g_pMessageStringTable[110], 0);
-			m_pSkillMSec2->SetText(g_pMessageStringTable[111], 0);
-			m_pSkillMSec3->SetText(g_pMessageStringTable[112], 0);
-			break;
-		case 2:
-			m_pSkillMSec1->SetText(g_pMessageStringTable[113], 0);
-			m_pSkillMSec2->SetText(g_pMessageStringTable[114], 0);
-			m_pSkillMSec3->SetText(g_pMessageStringTable[115], 0);
-			break;
-		case 3:
-			m_pSkillMSec1->SetText(g_pMessageStringTable[133], 0);
-			m_pSkillMSec2->SetText(g_pMessageStringTable[134], 0);
-			m_pSkillMSec3->SetText(g_pMessageStringTable[135], 0);
-			break;
+			m_pSkillMSec1->SetText((char*)"狂战士", 0);
+			m_pSkillMSec2->SetText((char*)"先锋卫", 0);
+			m_pSkillMSec3->SetText((char*)"战神统帅", 0);
+		}
+		else
+		{
+			switch ((firstSkillItem - 5000) / 24)
+			{
+			case 0:
+				m_pSkillMSec1->SetText(g_pMessageStringTable[107], 0);
+				m_pSkillMSec2->SetText(g_pMessageStringTable[108], 0);
+				m_pSkillMSec3->SetText(g_pMessageStringTable[109], 0);
+				break;
+			case 1:
+				m_pSkillMSec1->SetText(g_pMessageStringTable[110], 0);
+				m_pSkillMSec2->SetText(g_pMessageStringTable[111], 0);
+				m_pSkillMSec3->SetText(g_pMessageStringTable[112], 0);
+				break;
+			case 2:
+				m_pSkillMSec1->SetText(g_pMessageStringTable[113], 0);
+				m_pSkillMSec2->SetText(g_pMessageStringTable[114], 0);
+				m_pSkillMSec3->SetText(g_pMessageStringTable[115], 0);
+				break;
+			case 3:
+				m_pSkillMSec1->SetText(g_pMessageStringTable[133], 0);
+				m_pSkillMSec2->SetText(g_pMessageStringTable[134], 0);
+				m_pSkillMSec3->SetText(g_pMessageStringTable[135], 0);
+				break;
+			}
 		}
 
 		for (int j = 0; j < 27; ++j)
@@ -19684,29 +19710,40 @@ int TMFieldScene::OnPacketRMBShopList(MSG_RMBShopList* pMsg)
 		SetVisibleShop(1);
 	}
 	else if (pMsg->ShopType == 3)
-	{		
-		switch ((pMsg->List[0].sIndex - 5000) / 24)
+	{
+		const int firstSkillItem = pMsg->List[0].sIndex;
+		if (firstSkillItem >= kClientWarriorSkillItemStart &&
+			firstSkillItem < kClientWarriorSkillItemStart + kClientWarriorSkillItemCount)
 		{
-		case 0:
-			m_pSkillMSec1->SetText(g_pMessageStringTable[107], 0);
-			m_pSkillMSec2->SetText(g_pMessageStringTable[108], 0);
-			m_pSkillMSec3->SetText(g_pMessageStringTable[109], 0);
-			break;
-		case 1:
-			m_pSkillMSec1->SetText(g_pMessageStringTable[110], 0);
-			m_pSkillMSec2->SetText(g_pMessageStringTable[111], 0);
-			m_pSkillMSec3->SetText(g_pMessageStringTable[112], 0);
-			break;
-		case 2:
-			m_pSkillMSec1->SetText(g_pMessageStringTable[113], 0);
-			m_pSkillMSec2->SetText(g_pMessageStringTable[114], 0);
-			m_pSkillMSec3->SetText(g_pMessageStringTable[115], 0);
-			break;
-		case 3:
-			m_pSkillMSec1->SetText(g_pMessageStringTable[133], 0);
-			m_pSkillMSec2->SetText(g_pMessageStringTable[134], 0);
-			m_pSkillMSec3->SetText(g_pMessageStringTable[135], 0);
-			break;
+			m_pSkillMSec1->SetText((char*)"狂战士", 0);
+			m_pSkillMSec2->SetText((char*)"先锋卫", 0);
+			m_pSkillMSec3->SetText((char*)"战神统帅", 0);
+		}
+		else
+		{
+			switch ((firstSkillItem - 5000) / 24)
+			{
+			case 0:
+				m_pSkillMSec1->SetText(g_pMessageStringTable[107], 0);
+				m_pSkillMSec2->SetText(g_pMessageStringTable[108], 0);
+				m_pSkillMSec3->SetText(g_pMessageStringTable[109], 0);
+				break;
+			case 1:
+				m_pSkillMSec1->SetText(g_pMessageStringTable[110], 0);
+				m_pSkillMSec2->SetText(g_pMessageStringTable[111], 0);
+				m_pSkillMSec3->SetText(g_pMessageStringTable[112], 0);
+				break;
+			case 2:
+				m_pSkillMSec1->SetText(g_pMessageStringTable[113], 0);
+				m_pSkillMSec2->SetText(g_pMessageStringTable[114], 0);
+				m_pSkillMSec3->SetText(g_pMessageStringTable[115], 0);
+				break;
+			case 3:
+				m_pSkillMSec1->SetText(g_pMessageStringTable[133], 0);
+				m_pSkillMSec2->SetText(g_pMessageStringTable[134], 0);
+				m_pSkillMSec3->SetText(g_pMessageStringTable[135], 0);
+				break;
+			}
 		}
 
 		for (int j = 0; j < 27; ++j)

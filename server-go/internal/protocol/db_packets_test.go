@@ -115,3 +115,40 @@ func TestDBPacketRoundTrips(t *testing.T) {
 		t.Fatalf("expected trailing NUL in buf[15], got 0x%02x", buf[15])
 	}
 }
+
+func TestDBCNFCharacterLoginWydeTrailer(t *testing.T) {
+	pkt := protocol.DBCNFCharacterLoginPacket{
+		Header:   protocol.Header{Type: protocol.OpDBCNFCharacterLogin, ID: 9},
+		PosX:     2100,
+		PosY:     2100,
+		Slot:     0,
+		ClientID: 9,
+		Mob:      protocol.Mob{MobName: "WarriorOne", Class: 4},
+	}
+	pkt.SetExt2WydeExtra(2, 1, 45)
+
+	raw, err := protocol.EncodeDBCNFCharacterLogin(pkt)
+	if err != nil {
+		t.Fatalf("EncodeDBCNFCharacterLogin: %v", err)
+	}
+	if len(raw) != 1728 {
+		t.Fatalf("len(raw) = %d, want 1728", len(raw))
+	}
+
+	got, err := protocol.DecodeDBCNFCharacterLogin(raw)
+	if err != nil {
+		t.Fatalf("DecodeDBCNFCharacterLogin: %v", err)
+	}
+	cm, citizen, mortalFace, ok := got.ParseExt2WydeExtra()
+	if !ok || cm != 2 || citizen != 1 || mortalFace != 45 {
+		t.Fatalf("ParseExt2WydeExtra = (%d, %d, %d, %v), want (2, 1, 45, true)", cm, citizen, mortalFace, ok)
+	}
+
+	legacy := protocol.DBCNFCharacterLoginPacket{
+		Header: protocol.Header{Type: protocol.OpDBCNFCharacterLogin, ID: 9},
+	}
+	cm, citizen, mortalFace, ok = legacy.ParseExt2WydeExtra()
+	if ok || cm != 0 || citizen != 0 || mortalFace != 0 {
+		t.Fatalf("legacy zeroed Ext2 ParseExt2WydeExtra = (%d, %d, %d, %v), want (0, 0, 0, false)", cm, citizen, mortalFace, ok)
+	}
+}

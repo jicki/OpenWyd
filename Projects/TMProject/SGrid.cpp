@@ -3350,8 +3350,21 @@ int SGridControl::MouseOver(int nCellX, int nCellY, int bPtInRect)
 			else if (l == 2 && m_eGridType == TMEGRIDTYPE::GRID_SKILLM && req)
 			{
 				dwColor = 0xFFFFFFFF;
-				int itemId = (pItem->m_pItem->sIndex - 5000) / 8;
-				sprintf(szDesc, g_pMessageStringTable[55], requirements[itemId], req);
+				const int skillItem = pItem->m_pItem->sIndex;
+				if (skillItem >= kClientWarriorSkillItemStart &&
+					skillItem < kClientWarriorSkillItemStart + kClientWarriorSkillItemCount)
+				{
+					static const char* kWarriorMasteries[3] = { "狂战士", "先锋卫", "战神统帅" };
+					const int lineIdx = (skillItem - kClientWarriorSkillItemStart) / 8;
+					sprintf(szDesc, g_pMessageStringTable[55], kWarriorMasteries[lineIdx % 3], req);
+				}
+				else
+				{
+					int itemId = (skillItem - 5000) / 8;
+					if (itemId < 0 || itemId >= 12)
+						itemId = 0;
+					sprintf(szDesc, g_pMessageStringTable[55], requirements[itemId], req);
+				}
 
 				pFScene->m_pParamText[nLineId]->SetText(szDesc, 0);
 				pFScene->m_pParamText[nLineId]->SetTextColor(dwColor);
