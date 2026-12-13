@@ -9,6 +9,7 @@ import { createInventoryDrawer } from "../drawers/inventory_drawer.mjs";
 import { createSkillsDrawer } from "../drawers/skills_drawer.mjs";
 import { createNpcShopDrawer } from "../drawers/npc_shop_drawer.mjs";
 import { createSettingsDrawer } from "../drawers/settings_drawer.mjs";
+import { createLiveOpsDrawer } from "../drawers/liveops_drawer.mjs";
 import { mountWydMMobileApp, UI_MODE_STORAGE_KEY } from "../index.mjs";
 
 test("drawer_host: opening a new drawer closes the previous drawer and isolates pointer/keyboard events", () => {
@@ -184,4 +185,107 @@ test("mountWydMMobileApp: wires default drawerHost and opens drawers from HUD", 
   assert.equal(seasonSec.hidden, false);
 
   app.dispose();
+});
+
+test("liveops_drawer: renders mails, inventory-full notice, claim action, events feed, and rankings tabs", async () => {
+  const { doc, win } = createFakeDom();
+  const fetchedUrls = [];
+  const fetchImpl = async (url) => {
+    fetchedUrls.push(url);
+    if (url.startsWith("/api/liveops/feed")) {
+      return {
+        ok: true,
+        async json() {
+          return {
+            config_version: 3,
+            announcements: [{ id: 1, title: "维护公告", body: "今晚不停机热更", category: "marquee" }],
+            events: [
+              { id: 10, event_key: "exp_2x", title: "周末双倍经验", description: "全服经验 2.0x", event_type: "double_exp" },
+            ],
+          };
+        },
+      };
+    }
+    if (url.startsWith("/api/liveops/rankings")) {
+      const cat = new URL(`http://localhost${url}`).searchParams.get("category") || "level";
+      const row =
+        cat === "guild"
+          ? { rank: 1, category: "guild", guild_id: 7, name: "战神联盟", level: 5, score: 900, member_count: 12 }
+          : cat === "arena"
+            ? { rank: 1, category: "arena", character_id: 102, name: "竞技王者", level: 220, score: 18 }
+            : { rank: 1, category: "level", character_id: 101, name: "满级战神", level: 355, score: 99999 };
+      return {
+        ok: true,
+        async json() {
+          return { category: cat, rankings: [row] };
+        },
+      };
+    }
+    return { ok: false, status: 404, async json() { return {}; } };
+  };
+
+  const bridge = createMockGameBridge({
+    state: { scene: "field", player: { name: "测试英雄", level: 50, classId: 4 } },
+    mail: {
+      unreadCount: 1,
+      lastStatus: 0,
+      mails: [
+        {
+          mailId: 88,
+          title: "全服补偿",
+          body: "请查收经验与道具",
+          read: false,
+          claimed: false,
+          hasAttachment: true,
+          rewardExp: 1000,
+          rewardGold: 5000,
+          rewardItemId: 413,
+          rewardItemQty: 2,
+        },
+      ],
+    },
+  });
+
+  const drawer = createLiveOpsDrawer({ rootDocument: doc, bridge, fetchImpl });
+  doc.body.appendChild(drawer.root);
+  drawer.render(bridge.getSnapshot());
+
+  // Mail tab: shows mail + dispatches claim (action=2, mailId=88)
+  assert.ok(drawer.root.textContent.includes("全服补偿"));
+  const claimBtn = drawer.root.querySelector('[data-mail-claim="88"]');
+  assert.ok(claimBtn, "claim button must exist");
+  claimBtn.click();
+  assert.deepEqual(bridge.calls.at(-1), { method: "sendMailAction", args: [2, 88] });
+
+  // InventoryFull status (4) displays 背包空间不足 notice
+  bridge.pushPatch({ mail: { lastStatus: 4 } });
+  drawer.render(bridge.getSnapshot());
+  assert.ok(drawer.root.textContent.includes("背包空间不足"), "must display inventory full notice");
+
+  // Events tab loads /api/liveops/feed
+  const eventsTab = drawer.root.querySelector('[data-liveops-tab="events"]');
+  assert.ok(eventsTab);
+  eventsTab.click();
+  await drawer.refreshFeed();
+  assert.ok(fetchedUrls.some((u) => u.startsWith("/api/liveops/feed")));
+  assert.ok(drawer.root.textContent.includes("周末双倍经验"));
+
+  // Rankings tab switches level -> arena -> guild
+  const rankTab = drawer.root.querySelector('[data-liveops-tab="rankings"]');
+  assert.ok(rankTab);
+  rankTab.click();
+  await drawer.refreshRankings("level");
+  assert.ok(drawer.root.textContent.includes("满级战神"));
+  await drawer.refreshRankings("arena");
+  assert.ok(drawer.root.textContent.includes("竞技王者"));
+  await drawer.refreshRankings("guild");
+  assert.ok(drawer.root.textContent.includes("战神联盟"));
+  assert.ok(fetchedUrls.some((u) => u.includes("category=guild")));
+
+  // DrawerHost mounts liveops/mail cleanly
+  const host = createDrawerHost({ rootDocument: doc, targetWindow: win, bridge, fetchImpl });
+  assert.equal(host.open("mail"), true);
+  assert.equal(host.getActiveDrawer(), "liveops");
+  host.dispose();
+  drawer.dispose();
 });

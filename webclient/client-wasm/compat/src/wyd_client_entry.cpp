@@ -1494,3 +1494,52 @@ extern "C" int wyd_mobile_quest_action(int action, int questId, int param) {
              ? 1
              : 0;
 }
+
+extern "C" const char* wyd_bridge_get_mail_json() {
+  static std::string out;
+  out.clear();
+  out.reserve(2048);
+
+  const auto& mb = wydm::ProtocolClient::Instance().MailBox();
+  char buf[256];
+  std::snprintf(
+      buf, sizeof(buf),
+      "{\"unreadCount\":%u,\"lastStatus\":%u,\"mails\":[",
+      static_cast<unsigned int>(mb.unreadCount),
+      static_cast<unsigned int>(mb.lastStatus));
+  out.append(buf);
+
+  for (size_t i = 0; i < mb.count && i < wydm::kMaxCachedMails; ++i) {
+    const auto& m = mb.mails[i];
+    if (i > 0) out.push_back(',');
+    std::snprintf(
+        buf, sizeof(buf),
+        "{\"mailId\":%u,\"read\":%s,\"claimed\":%s,\"hasAttachment\":%s,"
+        "\"rewardExp\":%u,\"rewardGold\":%u,\"rewardItemId\":%u,\"rewardItemQty\":%u,\"title\":",
+        static_cast<unsigned int>(m.mailId),
+        m.read ? "true" : "false",
+        m.claimed ? "true" : "false",
+        m.hasAttachment ? "true" : "false",
+        static_cast<unsigned int>(m.rewardExp),
+        static_cast<unsigned int>(m.rewardGold),
+        static_cast<unsigned int>(m.rewardItemId),
+        static_cast<unsigned int>(m.rewardItemQty));
+    out.append(buf);
+    AppendJsonEscaped(out, m.titleUtf8);
+    out.append(",\"body\":");
+    AppendJsonEscaped(out, m.bodyUtf8);
+    out.push_back('}');
+  }
+
+  out.append("]}");
+  return out.c_str();
+}
+
+extern "C" int wyd_mobile_mail_action(int action, int mailId) {
+  if (action < 0 || action > 3 || mailId < 0) return 0;
+  return wydm::ProtocolClient::Instance().SendMailAction(
+             static_cast<uint8_t>(action),
+             static_cast<uint32_t>(mailId))
+             ? 1
+             : 0;
+}

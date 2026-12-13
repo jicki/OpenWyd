@@ -44,6 +44,7 @@ export function mountWydMMobileApp({
   bridge: providedBridge = null,
   getModule = null,
   pollIntervalMs = 150,
+  fetchImpl = globalThis.fetch,
   onSwitchUiMode = null,
   drawerHostFactory = null,
 } = {}) {
@@ -82,6 +83,7 @@ export function mountWydMMobileApp({
   const fieldHud = createFieldHud({
     rootDocument,
     bridge,
+    fetchImpl,
     onOpenDrawer: openDrawer,
     onTogglePowerSave: togglePowerSave,
   });
@@ -96,6 +98,7 @@ export function mountWydMMobileApp({
     rootDocument,
     targetWindow,
     bridge,
+    fetchImpl,
     onTogglePowerSave: togglePowerSave,
     onSwitchUiMode,
   });
@@ -110,6 +113,7 @@ export function mountWydMMobileApp({
   });
 
   let chromeAppliedOnReady = false;
+  let wasField = false;
   bridge.setUiChromeMode?.(1);
 
   function applySnapshot(snapshot) {
@@ -131,6 +135,10 @@ export function mountWydMMobileApp({
     if (isLogin) loginScene.render(snapshot);
     if (isSelChar) selectCharScene.render(snapshot);
     if (isField) {
+      if (!wasField) {
+        fieldHud.refreshLiveOpsFeed?.();
+        bridge.sendMailAction?.(0, 0);
+      }
       fieldHud.render(snapshot);
       if (powerSave.isActive()) {
         powerSave.render(snapshot);
@@ -138,6 +146,7 @@ export function mountWydMMobileApp({
     } else if (powerSave.isActive()) {
       powerSave.unlock();
     }
+    wasField = isField;
 
     drawerHost?.render?.(snapshot);
   }

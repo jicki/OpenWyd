@@ -419,3 +419,45 @@ test("IGameBridge v1: normalizeSnapshot maps WASM server names, Warrior face->cl
     ]
   );
 });
+
+test("IGameBridge v1: polls _wyd_bridge_get_mail_json and dispatches _wyd_mobile_mail_action(2, 42)", () => {
+  const mailJson = JSON.stringify({
+    unreadCount: 2,
+    lastStatus: 0,
+    mails: [
+      {
+        mailId: 42,
+        title: "开服福利",
+        body: "感谢支持！",
+        read: false,
+        claimed: false,
+        hasAttachment: true,
+        rewardExp: 1000,
+        rewardGold: 5000,
+        rewardItemId: 413,
+        rewardItemQty: 2,
+      },
+    ],
+  });
+  const { mod, calls } = createFakeEmscriptenModule({
+    _wyd_bridge_get_mail_json() {
+      return mailJson;
+    },
+    _wyd_mobile_mail_action(action, mailId) {
+      calls.push(["_wyd_mobile_mail_action", action, mailId]);
+      return 1;
+    },
+  });
+
+  const bridge = createWasmGameBridge({ getModule: () => mod, autoStart: false });
+  const snap = bridge.pollNow();
+  assert.equal(snap.mail.unreadCount, 2);
+  assert.equal(snap.mail.lastStatus, 0);
+  assert.equal(snap.mail.mails.length, 1);
+  assert.equal(snap.mail.mails[0].mailId, 42);
+  assert.equal(snap.mail.mails[0].title, "开服福利");
+
+  assert.equal(bridge.sendMailAction(2, 42), true);
+  assert.deepEqual(calls.at(-1), ["_wyd_mobile_mail_action", 2, 42]);
+  bridge.dispose();
+});

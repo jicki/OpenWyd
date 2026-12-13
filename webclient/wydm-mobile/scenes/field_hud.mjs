@@ -67,7 +67,14 @@ export function runQuestTrackerAction({ bridge, quest, onOpenDrawer }) {
   return "noop";
 }
 
-export function createFieldHud({ rootDocument, bridge, onOpenDrawer, onTogglePowerSave } = {}) {
+export function createFieldHud({
+  rootDocument,
+  bridge,
+  onOpenDrawer,
+  onTogglePowerSave,
+  fetchImpl = globalThis.fetch,
+  feedPollMs = 30000,
+} = {}) {
   const doc = rootDocument;
   const root = doc.createElement("div");
   root.className = "wydm-field-hud";
@@ -137,6 +144,18 @@ export function createFieldHud({ rootDocument, bridge, onOpenDrawer, onTogglePow
   targetCard.appendChild(targetBar);
   root.appendChild(targetCard);
 
+  // Top-center live-ops marquee bar (hidden when no announcements exist)
+  const marqueeBar = doc.createElement("div");
+  marqueeBar.className = "wydm-hud-card wydm-marquee-bar";
+  marqueeBar.setAttribute("data-role", "liveops-marquee");
+  marqueeBar.hidden = true;
+  stopCanvasBleed(marqueeBar);
+  const marqueeText = doc.createElement("span");
+  marqueeText.className = "wydm-marquee-text";
+  marqueeBar.appendChild(marqueeText);
+  marqueeBar.addEventListener("click", () => onOpenDrawer?.("liveops"));
+  root.appendChild(marqueeBar);
+
   // Left main-quest tracker card
   const questCard = doc.createElement("button");
   questCard.type = "button";
@@ -180,16 +199,29 @@ export function createFieldHud({ rootDocument, bridge, onOpenDrawer, onTogglePow
     ["bag", "背包", "inventory"],
     ["skills", "技能", "skills"],
     ["enhance", "强化", "enhance"],
+    ["mail", "邮件", "mail"],
     ["liveops", "活动", "liveops"],
+    ["season", "赛季", "season"],
     ["powersave", "省电", null],
     ["menu", "设置", "settings"],
   ];
+  let mailBadgeEl = null;
   for (const [id, label, drawerName] of quickButtons) {
     const btn = doc.createElement("button");
     btn.type = "button";
     btn.className = "wydm-mini-btn";
     btn.setAttribute("data-action", id === "menu" ? "open-drawer-menu" : `open-drawer-${id}`);
-    btn.textContent = label;
+    if (id === "mail") {
+      const labelSpan = doc.createElement("span");
+      labelSpan.textContent = label;
+      mailBadgeEl = doc.createElement("span");
+      mailBadgeEl.className = "wydm-mail-badge";
+      mailBadgeEl.hidden = true;
+      btn.appendChild(labelSpan);
+      btn.appendChild(mailBadgeEl);
+    } else {
+      btn.textContent = label;
+    }
     stopCanvasBleed(btn);
     btn.addEventListener("click", () => {
       if (id === "powersave") {
@@ -432,12 +464,68 @@ export function createFieldHud({ rootDocument, bridge, onOpenDrawer, onTogglePow
     const msgs = snapshot.chat?.messages || [];
     const lastTwo = msgs.slice(-2).map((m) => m.text).join("\n");
     chatLines.textContent = lastTwo || "[系统] 欢迎来到 WYD M 中文移动版";
+
+    if (mailBadgeEl) {
+      const unread = Number(snapshot.mail?.unreadCount || 0);
+      if (unread > 0) {
+        mailBadgeEl.textContent = unread > 99 ? "99+" : String(unread);
+        mailBadgeEl.hidden = false;
+      } else {
+        mailBadgeEl.textContent = "";
+        mailBadgeEl.hidden = true;
+      }
+    }
+  }
+
+  let disposed = false;
+  async function refreshLiveOpsFeed() {
+    if (disposed || typeof fetchImpl !== "function") return false;
+    try {
+      const res = await fetchImpl("/api/liveops/feed");
+      if (!res || !res.ok) return false;
+      const data = await res.json();
+      if (disposed || !data || typeof data !== "object") return false;
+      const list = Array.isArray(data.announcements) ? data.announcements : [];
+      const marquees = list.filter((a) => a && a.category === "marquee");
+      const activeList = marquees.length > 0 ? marquees : list;
+      const parts = activeList
+        .map((a) => {
+          const title = String(a?.title || "").trim();
+          const body = String(a?.body || "").trim();
+          if (title && body) return `【${title}】${body}`;
+          return body || title;
+        })
+        .filter(Boolean);
+      if (parts.length > 0) {
+        marqueeText.textContent = parts.join("   |   ");
+        marqueeBar.hidden = false;
+      } else {
+        marqueeText.textContent = "";
+        marqueeBar.hidden = true;
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  let feedTimer = null;
+  if (feedPollMs > 0 && typeof fetchImpl === "function") {
+    feedTimer = setInterval(() => {
+      refreshLiveOpsFeed();
+    }, feedPollMs);
   }
 
   return {
     root,
     render,
+    refreshLiveOpsFeed,
     dispose() {
+      disposed = true;
+      if (feedTimer !== null) {
+        clearInterval(feedTimer);
+        feedTimer = null;
+      }
       joystick.dispose();
       root.remove();
     },

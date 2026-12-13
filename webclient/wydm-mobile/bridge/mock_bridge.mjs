@@ -122,6 +122,9 @@ export function createMockGameBridge(initialState = {}) {
     sendQuestAction(action, questId = 0, param = 0) {
       return record("sendQuestAction", [action, questId, param], true);
     },
+    sendMailAction(action, mailId = 0) {
+      return record("sendMailAction", [action, mailId], true);
+    },
     setAutoHuntConfig(cfg) {
       return record("setAutoHuntConfig", [cfg], true);
     },

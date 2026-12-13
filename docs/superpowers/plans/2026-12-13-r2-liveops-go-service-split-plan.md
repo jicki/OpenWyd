@@ -272,25 +272,25 @@ git commit -m "feat(r2): add 0x410A mail protocol, TMSrv liveops runtime hot-rel
   - `createLiveOpsDrawer({ rootDocument, bridge, fetchImpl })` with 3 tabs (`邮件箱`, `活动日历`, `排行榜`) mounted in `drawer_host.mjs` under drawer id `"mail"` / `"liveops"`.
   - `field_hud.mjs` top marquee bar (`.wydm-marquee-bar`, hidden when no active announcements) and unread mail badge.
 
-- [ ] **Step 1: Write failing Python export test and Node bridge/drawer/HUD tests**
+- [x] **Step 1: Write failing Python export test and Node bridge/drawer/HUD tests**
 
 - In `webclient/client-wasm/tools/`, assert `_wyd_bridge_get_mail_json` and `_wyd_mobile_mail_action` are present in `EXPORTED_FUNCTIONS`.
 - In `webclient/wydm-mobile/test/bridge.test.mjs`, test `normalizeSnapshot` + `createWasmGameBridge` polling `_wyd_bridge_get_mail_json` and calling `_wyd_mobile_mail_action(2, 42)`.
 - In `webclient/wydm-mobile/test/drawers.test.mjs`, test `createLiveOpsDrawer` renders mail list, shows `背包空间不足` notice when `mail.lastStatus === 4`, dispatches `bridge.sendMailAction(2, mailId)` on claim click, renders `/api/liveops/feed` events, and switches `/api/liveops/rankings?category=level|arena|guild`.
 - In `webclient/wydm-mobile/test/input_and_hud.test.mjs`, test `field_hud.mjs` hides `.wydm-marquee-bar` when feed has no marquee announcements and displays it when present.
 
-- [ ] **Step 2: Run Node & Python tests to verify failure**
+- [x] **Step 2: Run Node & Python tests to verify failure**
 
 Run: `node --test webclient/wydm-mobile/test/*.test.mjs && python3 -m unittest discover -s webclient/client-wasm/tools -p 'test_*.py'`
 Expected: FAIL (missing exports, `sendMailAction`, and `liveops_drawer.mjs`).
 
-- [ ] **Step 3: Implement WASM `0x410A` bridge, `IGameBridge` mail extension, `liveops_drawer.mjs`, and HUD marquee**
+- [x] **Step 3: Implement WASM `0x410A` bridge, `IGameBridge` mail extension, `liveops_drawer.mjs`, and HUD marquee**
 
 - Implement `0x410A` client receive/send in `WydMProtocol.{h,cpp}`, `TMFieldScene.{h,cpp}`, and `wyd_client_entry.cpp`; register the 2 exports in `link_tmproject_wasm_startup.py`.
 - Extend `game_bridge.mjs` / `wasm_bridge_adapter.mjs` / `mock_bridge.mjs` with `mail` snapshot normalization and `sendMailAction`.
 - Implement `liveops_drawer.mjs` (reusing `stopEventBleed` and dark-gold styling, strictly zero `window.Module`/`_wyd_` references to preserve `R1`), mount it in `drawer_host.mjs`, and add the non-overlapping `.wydm-marquee-bar` + mail button/unread badge in `field_hud.mjs` and `wydm_mobile.css`.
 
-- [ ] **Step 4: Run Node, Python & `R1` isolation checks**
+- [x] **Step 4: Run Node, Python & `R1` isolation checks**
 
 Run:
 ```bash
@@ -300,7 +300,7 @@ grep -rnE "window\.Module|_wyd_" webclient/wydm-mobile/index.mjs webclient/wydm-
 ```
 Expected: All Node & Python tests PASS and output `R1_ISOLATION_CLEAN`.
 
-- [ ] **Step 5: Commit Task 5**
+- [x] **Step 5: Commit Task 5**
 
 ```bash
 git add Projects/TMProject/ webclient/client-wasm/ webclient/wydm-mobile/

@@ -60,6 +60,7 @@ void ProtocolClient::Reset()
 	m_royalArena = RoyalArenaQueueState{};
 	m_autoHunt = AutoHuntConfigState{};
 	m_questProgress = QuestProgressState{};
+	m_mailBox = MailBoxState{};
 }
 
 void ProtocolClient::FillHeader(MSG_STANDARD& header, uint16_t opcode, uint16_t size)
@@ -233,6 +234,115 @@ bool ProtocolClient::HandlePacket(uint16_t opcode, const char* buf, uint16_t siz
 		m_questProgress.rxCount += 1u;
 		return true;
 	}
+	case kOpMailAction:
+	{
+		if (size < sizeof(MSG_MailAction))
+			return false;
+		MSG_MailAction pkt{};
+		std::memcpy(&pkt, buf, sizeof(pkt));
+		m_mailBox.lastAction = pkt.Action;
+		m_mailBox.lastStatus = pkt.Status;
+		m_mailBox.lastMailId = pkt.MailId;
+		m_mailBox.rxCount += 1u;
+
+		if (pkt.Action == 0u) // ListSync
+		{
+			m_mailBox.unreadCount = pkt.UnreadCount;
+			if (pkt.Total == 0u)
+			{
+				m_mailBox.count = 0u;
+				return true;
+			}
+			if (pkt.Index == 0u)
+			{
+				m_mailBox.count = 0u;
+			}
+			if (pkt.MailId > 0u)
+			{
+				size_t targetIdx = m_mailBox.count;
+				for (size_t i = 0; i < m_mailBox.count; ++i)
+				{
+					if (m_mailBox.mails[i].mailId == pkt.MailId)
+					{
+						targetIdx = i;
+						break;
+					}
+				}
+				if (targetIdx < kMaxCachedMails)
+				{
+					auto& entry = m_mailBox.mails[targetIdx];
+					entry.mailId = pkt.MailId;
+					entry.rewardExp = pkt.RewardExp;
+					entry.rewardGold = pkt.RewardGold;
+					entry.rewardItemId = pkt.RewardItemId;
+					entry.rewardItemQty = pkt.RewardItemQty;
+					entry.read = (pkt.Flags & 0x01u) != 0u;
+					entry.claimed = (pkt.Flags & 0x02u) != 0u;
+					entry.hasAttachment = (pkt.Flags & 0x04u) != 0u;
+					CopyBoundedString(entry.titleUtf8, sizeof(entry.titleUtf8), pkt.TitleUtf8);
+					CopyBoundedString(entry.bodyUtf8, sizeof(entry.bodyUtf8), pkt.BodyUtf8);
+					if (targetIdx == m_mailBox.count)
+						m_mailBox.count += 1u;
+				}
+			}
+			return true;
+		}
+		if (pkt.Action == 1u) // MarkRead
+		{
+			if (pkt.Status == 0u)
+			{
+				m_mailBox.unreadCount = pkt.UnreadCount;
+				for (size_t i = 0; i < m_mailBox.count; ++i)
+				{
+					if (m_mailBox.mails[i].mailId == pkt.MailId)
+					{
+						m_mailBox.mails[i].read = true;
+						break;
+					}
+				}
+			}
+			return true;
+		}
+		if (pkt.Action == 2u) // ClaimAttachment
+		{
+			if (pkt.Status == 0u)
+			{
+				m_mailBox.unreadCount = pkt.UnreadCount;
+			}
+			if (pkt.Status == 0u || pkt.Status == 1u)
+			{
+				for (size_t i = 0; i < m_mailBox.count; ++i)
+				{
+					if (m_mailBox.mails[i].mailId == pkt.MailId)
+					{
+						m_mailBox.mails[i].read = true;
+						m_mailBox.mails[i].claimed = true;
+						break;
+					}
+				}
+			}
+			return true;
+		}
+		if (pkt.Action == 3u) // Delete
+		{
+			if (pkt.Status == 0u)
+			{
+				m_mailBox.unreadCount = pkt.UnreadCount;
+				for (size_t i = 0; i < m_mailBox.count; ++i)
+				{
+					if (m_mailBox.mails[i].mailId == pkt.MailId)
+					{
+						for (size_t j = i + 1u; j < m_mailBox.count; ++j)
+							m_mailBox.mails[j - 1u] = m_mailBox.mails[j];
+						m_mailBox.count -= 1u;
+						break;
+					}
+				}
+			}
+			return true;
+		}
+		return true;
+	}
 	default:
 		return false;
 	}
@@ -376,6 +486,17 @@ bool ProtocolClient::SendQuestAction(uint8_t action, uint16_t questId, uint16_t 
 	pkt.Action = action;
 	pkt.QuestId = questId;
 	pkt.Param = param;
+	return SendRawPacket(&pkt, sizeof(pkt));
+}
+
+bool ProtocolClient::SendMailAction(uint8_t action, uint32_t mailId)
+{
+	if (action > 3u)
+		return false;
+	MSG_MailAction pkt{};
+	FillHeader(pkt.Header, kOpMailAction, static_cast<uint16_t>(sizeof(pkt)));
+	pkt.Action = action;
+	pkt.MailId = mailId;
 	return SendRawPacket(&pkt, sizeof(pkt));
 }
 

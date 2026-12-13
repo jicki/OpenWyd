@@ -17,6 +17,9 @@ constexpr uint16_t kOpSeasonClaim       = 0x4106u;
 constexpr uint16_t kOpRoyalArenaQueue   = 0x4107u;
 constexpr uint16_t kOpAutoHuntConfig    = 0x4108u;
 constexpr uint16_t kOpQuestProgress     = 0x4109u;
+constexpr uint16_t kOpMailAction        = 0x410Au;
+
+constexpr size_t   kMaxCachedMails       = 20u;
 
 constexpr size_t   kMaxSkillPresets      = 3u;
 constexpr size_t   kHotbarSlotCount      = 16u;
@@ -204,6 +207,40 @@ static_assert(offsetof(MSG_QuestProgress, RewardExp) == 28, "MSG_QuestProgress::
 static_assert(offsetof(MSG_QuestProgress, RewardGold) == 32, "MSG_QuestProgress::RewardGold offset mismatch");
 static_assert(offsetof(MSG_QuestProgress, TitleUtf8) == 36, "MSG_QuestProgress::TitleUtf8 offset mismatch");
 
+struct MSG_MailAction
+{
+	MSG_STANDARD Header;
+	uint8_t      Action;        // 0 = ListSync, 1 = MarkRead, 2 = ClaimAttachment, 3 = Delete
+	uint8_t      Status;        // 0 = OK, 1 = AlreadyClaimed, 2 = NotFound, 3 = Error, 4 = InventoryFull
+	uint16_t     UnreadCount;
+	uint32_t     MailId;
+	uint32_t     RewardExp;
+	uint32_t     RewardGold;
+	uint16_t     RewardItemId;
+	uint16_t     RewardItemQty;
+	uint8_t      Flags;         // bit0 = read, bit1 = claimed, bit2 = hasAttachment
+	uint8_t      Index;
+	uint8_t      Total;
+	uint8_t      Reserved;
+	char         TitleUtf8[48];
+	char         BodyUtf8[96];
+};
+static_assert(sizeof(MSG_MailAction) == 180, "MSG_MailAction wire size mismatch");
+static_assert(offsetof(MSG_MailAction, Action) == 12, "MSG_MailAction::Action offset mismatch");
+static_assert(offsetof(MSG_MailAction, Status) == 13, "MSG_MailAction::Status offset mismatch");
+static_assert(offsetof(MSG_MailAction, UnreadCount) == 14, "MSG_MailAction::UnreadCount offset mismatch");
+static_assert(offsetof(MSG_MailAction, MailId) == 16, "MSG_MailAction::MailId offset mismatch");
+static_assert(offsetof(MSG_MailAction, RewardExp) == 20, "MSG_MailAction::RewardExp offset mismatch");
+static_assert(offsetof(MSG_MailAction, RewardGold) == 24, "MSG_MailAction::RewardGold offset mismatch");
+static_assert(offsetof(MSG_MailAction, RewardItemId) == 28, "MSG_MailAction::RewardItemId offset mismatch");
+static_assert(offsetof(MSG_MailAction, RewardItemQty) == 30, "MSG_MailAction::RewardItemQty offset mismatch");
+static_assert(offsetof(MSG_MailAction, Flags) == 32, "MSG_MailAction::Flags offset mismatch");
+static_assert(offsetof(MSG_MailAction, Index) == 33, "MSG_MailAction::Index offset mismatch");
+static_assert(offsetof(MSG_MailAction, Total) == 34, "MSG_MailAction::Total offset mismatch");
+static_assert(offsetof(MSG_MailAction, Reserved) == 35, "MSG_MailAction::Reserved offset mismatch");
+static_assert(offsetof(MSG_MailAction, TitleUtf8) == 36, "MSG_MailAction::TitleUtf8 offset mismatch");
+static_assert(offsetof(MSG_MailAction, BodyUtf8) == 84, "MSG_MailAction::BodyUtf8 offset mismatch");
+
 struct SkillPresetState
 {
 	uint8_t  action = 0;
@@ -309,6 +346,31 @@ struct QuestProgressState
 	uint32_t rxCount = 0;
 };
 
+struct MailEntryState
+{
+	uint32_t mailId = 0;
+	uint32_t rewardExp = 0;
+	uint32_t rewardGold = 0;
+	uint16_t rewardItemId = 0;
+	uint16_t rewardItemQty = 0;
+	bool     read = false;
+	bool     claimed = false;
+	bool     hasAttachment = false;
+	char     titleUtf8[48]{};
+	char     bodyUtf8[96]{};
+};
+
+struct MailBoxState
+{
+	uint16_t       unreadCount = 0;
+	uint8_t        lastStatus = 0;
+	uint8_t        lastAction = 0;
+	uint32_t       lastMailId = 0;
+	uint32_t       rxCount = 0;
+	size_t         count = 0;
+	MailEntryState mails[kMaxCachedMails]{};
+};
+
 class ProtocolClient
 {
 public:
@@ -340,6 +402,7 @@ public:
 	                        uint16_t potionCooldownMs,
 	                        uint8_t autoUseSkill);
 	bool SendQuestAction(uint8_t action, uint16_t questId, uint16_t param = 0u);
+	bool SendMailAction(uint8_t action, uint32_t mailId = 0u);
 
 	const SkillPresetState& LastSkillPreset() const { return m_skillPreset; }
 	const TranscendenceCastState& LastTranscendenceCast() const { return m_transcendence; }
@@ -350,6 +413,7 @@ public:
 	const RoyalArenaQueueState& LastRoyalArenaQueue() const { return m_royalArena; }
 	const AutoHuntConfigState& LastAutoHuntConfig() const { return m_autoHunt; }
 	const QuestProgressState& LastQuestProgress() const { return m_questProgress; }
+	const MailBoxState& MailBox() const { return m_mailBox; }
 
 	const char* FormatSeasonProgressJson(char* out, size_t outSize) const;
 	const char* FormatRoyalArenaJson(char* out, size_t outSize) const;
@@ -370,6 +434,7 @@ private:
 	RoyalArenaQueueState   m_royalArena{};
 	AutoHuntConfigState    m_autoHunt{};
 	QuestProgressState     m_questProgress{};
+	MailBoxState           m_mailBox{};
 };
 
 } // namespace wydm

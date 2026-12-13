@@ -3,6 +3,7 @@ import { createInventoryDrawer } from "./inventory_drawer.mjs";
 import { createSkillsDrawer } from "./skills_drawer.mjs";
 import { createNpcShopDrawer } from "./npc_shop_drawer.mjs";
 import { createSettingsDrawer } from "./settings_drawer.mjs";
+import { createLiveOpsDrawer } from "./liveops_drawer.mjs";
 import { getEnhancePitySummary } from "../../wydm-ui/enhance_panel.mjs";
 import { validateTransferPairing } from "../../wydm-ui/transfer_panel.mjs";
 import { parseSeasonProgress, evaluateTierClaimState } from "../../wydm-ui/season_pass_panel.mjs";
@@ -184,6 +185,7 @@ export function createDrawerHost({
   rootDocument,
   targetWindow = globalThis.window,
   bridge,
+  fetchImpl = globalThis.fetch,
   onTogglePowerSave = null,
   onSwitchUiMode = null,
 } = {}) {
@@ -223,6 +225,7 @@ export function createDrawerHost({
     createNpcShopDrawer({ rootDocument: doc, bridge }),
     createEnhanceTransferDrawer({ rootDocument: doc, bridge }),
     createSeasonArenaDrawer({ rootDocument: doc, bridge }),
+    createLiveOpsDrawer({ rootDocument: doc, bridge, fetchImpl }),
     createSettingsDrawer({
       rootDocument: doc,
       targetWindow,
@@ -250,7 +253,7 @@ export function createDrawerHost({
   }
 
   function open(rawId) {
-    const id = rawId === "liveops" ? "season" : rawId;
+    const id = rawId === "mail" ? "liveops" : rawId;
     if (!drawers.has(id)) return false;
     if (activeId && activeId !== id && drawers.has(activeId)) {
       drawers.get(activeId).root.hidden = true;
@@ -260,6 +263,14 @@ export function createDrawerHost({
     active.root.hidden = false;
     titleEl.textContent = active.title;
     backdrop.hidden = false;
+    if (id === "liveops") {
+      if (rawId === "mail") {
+        active.selectTab?.("mail");
+      } else {
+        active.refreshFeed?.();
+        bridge?.sendMailAction?.(0, 0);
+      }
+    }
     if (lastSnapshot) active.render?.(lastSnapshot);
     return true;
   }

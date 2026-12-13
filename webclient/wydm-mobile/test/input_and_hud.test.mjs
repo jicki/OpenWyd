@@ -185,3 +185,48 @@ test("field_hud: runQuestTrackerAction dispatches claim, warp, talk, hunt, and d
   );
   assert.deepEqual(drawers, ["enhance"]);
 });
+
+test("field_hud: hides .wydm-marquee-bar when feed empty and displays marquee + unread mail badge when present", async () => {
+  const { doc } = createFakeDom();
+  let announcements = [];
+  const fetchImpl = async () => ({
+    ok: true,
+    async json() {
+      return { config_version: 1, announcements, events: [] };
+    },
+  });
+
+  const bridge = createMockGameBridge({
+    state: { scene: "field", player: { name: "跑马灯测试", level: 10, classId: 4 } },
+    mail: { unreadCount: 3, lastStatus: 0, mails: [] },
+  });
+
+  const opened = [];
+  const hud = createFieldHud({
+    rootDocument: doc,
+    bridge,
+    fetchImpl,
+    onOpenDrawer: (id) => opened.push(id),
+    onTogglePowerSave: () => {},
+  });
+  doc.body.appendChild(hud.root);
+  hud.render(bridge.getSnapshot());
+
+  const marquee = hud.root.querySelector(".wydm-marquee-bar");
+  assert.ok(marquee, ".wydm-marquee-bar must exist");
+  await hud.refreshLiveOpsFeed();
+  assert.equal(marquee.hidden, true, "marquee must be hidden when no announcements exist");
+
+  announcements = [{ id: 1, title: "全服公告", body: "双倍经验已开启", category: "marquee" }];
+  await hud.refreshLiveOpsFeed();
+  assert.equal(marquee.hidden, false, "marquee must show when marquee announcement is active");
+  assert.ok(marquee.textContent.includes("双倍经验已开启"));
+
+  const mailBtn = hud.root.querySelector('[data-action="open-drawer-mail"]');
+  assert.ok(mailBtn, "mail quick button must exist");
+  assert.ok(mailBtn.textContent.includes("3"), "mail button must show unread badge count");
+  mailBtn.click();
+  assert.deepEqual(opened, ["mail"]);
+
+  hud.dispose();
+});

@@ -118,6 +118,7 @@ export function createWasmGameBridge({ getModule, pollHz = 12, autoStart = true 
     const npcRes = readJsonExport(mod, "_wyd_bridge_get_npc_dialog_json");
     const chatRes = readJsonExport(mod, "_wyd_bridge_get_chat_json", lastChatSeq >>> 0);
     const questRes = readJsonExport(mod, "_wyd_bridge_get_quests_json");
+    const mailRes = readJsonExport(mod, "_wyd_bridge_get_mail_json");
 
     if (chatRes.ok && chatRes.value) {
       const nextLastSeq = Number(chatRes.value.lastSeq || 0);
@@ -150,6 +151,7 @@ export function createWasmGameBridge({ getModule, pollHz = 12, autoStart = true 
       npcDialog: npcRes.ok ? npcRes.value : snapshot.npcDialog,
       chat: { lastSeq: lastChatSeq, messages: chatHistory.slice() },
       quests: questRes.ok ? questRes.value : { active: null, completedCount: 0 },
+      mail: mailRes.ok ? mailRes.value : snapshot.mail,
     });
 
     notify();
@@ -325,6 +327,10 @@ export function createWasmGameBridge({ getModule, pollHz = 12, autoStart = true 
 
     sendQuestAction(action, questId = 0, param = 0) {
       return callBool("_wyd_mobile_quest_action", action | 0, questId | 0, param | 0);
+    },
+
+    sendMailAction(action, mailId = 0) {
+      return callBool("_wyd_mobile_mail_action", action | 0, mailId | 0);
     },
 
     setAutoHuntConfig({

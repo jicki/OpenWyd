@@ -98,6 +98,14 @@ export function createDefaultQuests() {
   };
 }
 
+export function createDefaultMail() {
+  return {
+    unreadCount: 0,
+    lastStatus: 0,
+    mails: [],
+  };
+}
+
 export function createDefaultSnapshot() {
   return {
     version: BRIDGE_VERSION,
@@ -110,6 +118,7 @@ export function createDefaultSnapshot() {
     npcDialog: createDefaultNpcDialog(),
     chat: createDefaultChat(),
     quests: createDefaultQuests(),
+    mail: createDefaultMail(),
   };
 }
 
@@ -200,6 +209,24 @@ function normalizeSkillList(list) {
   });
 }
 
+function normalizeMailList(list) {
+  return asArray(list)
+    .filter((m) => m && typeof m === "object" && Number(m.mailId || 0) > 0)
+    .map((m) => ({
+      ...m,
+      mailId: Number(m.mailId || 0),
+      title: typeof m.title === "string" ? m.title : "",
+      body: typeof m.body === "string" ? m.body : "",
+      read: Boolean(m.read),
+      claimed: Boolean(m.claimed),
+      hasAttachment: Boolean(m.hasAttachment),
+      rewardExp: Number(m.rewardExp || 0),
+      rewardGold: Number(m.rewardGold || 0),
+      rewardItemId: Number(m.rewardItemId || 0),
+      rewardItemQty: Number(m.rewardItemQty || 0),
+    }));
+}
+
 export function normalizeSnapshot(raw) {
   const base = createDefaultSnapshot();
   if (!raw || typeof raw !== "object") return base;
@@ -215,6 +242,7 @@ export function normalizeSnapshot(raw) {
   const npc = asObject(raw.npcDialog);
   const ch = asObject(raw.chat);
   const qs = asObject(raw.quests);
+  const ml = asObject(raw.mail);
 
   return {
     version: BRIDGE_VERSION,
@@ -281,6 +309,11 @@ export function normalizeSnapshot(raw) {
     quests: {
       active: qs.active && typeof qs.active === "object" ? qs.active : null,
       completedCount: Number(qs.completedCount || 0),
+    },
+    mail: {
+      unreadCount: Number(ml.unreadCount || 0),
+      lastStatus: Number(ml.lastStatus || 0),
+      mails: normalizeMailList(ml.mails),
     },
   };
 }
