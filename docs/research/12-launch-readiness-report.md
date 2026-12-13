@@ -437,3 +437,54 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/google-chrome \
 - **Python WASM Tool Suite (`webclient/client-wasm/tools`)**: **46/46 PASS**
 - **Playwright Live `:9090` E2E (`wydm_mobile_e2e_smoke.mjs`)**: **4/4 checks PASS**, `glErrorTotal = 0`, `consoleErrors = []`
 
+---
+
+## 12. R2 (L3): Live-Ops Go Service Split & Zero-Restart Verification (2026-12-13)
+
+Following the Phase M0–M4 sign-off, **R2 / L3 (Approach A — independent `server-go/internal/liveops` domain module mounted on `dbsrv-go` `:7515`)** was implemented on `main` and verified live on the 5-container `openwyd-wydm-9090` Docker Compose stack (`0.0.0.0:9090`, `--pull never`) with zero server restarts.
+
+### 12.1 R2 Architecture & Delivery Matrix (Tasks 1–6)
+
+| Task | Scope Delivered | Key Commits / Modules | Status |
+| --- | --- | --- | --- |
+| **Task 1 — Migration `0007` & PG Live-Ops Repo** | PostgreSQL migration `0007_liveops_tables.up.sql` (6 tables: `liveops_configs`, `liveops_announcements`, `liveops_events`, `liveops_mails`, `liveops_mail_receipts`, `liveops_settlements` with `ux_liveops_mail_receipts_account_claim` partial unique index), `*store.Repository` transactional mail claim (`INVENTORY_FULL` pre-check + account-scope enforcement + creation cutoff), and `InsertAdminAuditLog` | `74ec3d9`, `482db1c` (`server-go/migrations`, `server-go/internal/store/liveops.go`) | **PASS** |
+| **Task 2 — `internal/liveops` Domain & Hot-Reload** | `ConfigCenter` (`atomic.Pointer[store.QuestCatalog]`, `writeMu`-serialized config updates), `Service` (announcements/events/mails/public feed/level+arena+guild rankings, idempotent `guild_siege`/`royal_arena_season`/`level_ranking` settlements), `RegisterQuestRoutesWithProvider`, and `WithOnSeasonUpdated` version bump hook | `cdc4c98`, `7ecbfc6` (`server-go/internal/liveops/`) | **PASS** |
+| **Task 3 — Live-Ops HTTP API, `0x410A` Gateway & Nginx Rules** | Bearer-token GM Admin API (`/v1/admin/liveops/*`), internal Sidecar routes (`/internal/wydm/liveops/runtime-config`, `/internal/wydm/liveops/mail/{id}[/read\|claim\|delete]`), IP-rate-limited public read-only routes (`/v1/liveops/public/{feed,rankings}`), `gateway` `0x410A` metrics/routing, and Nginx `GET`/`HEAD`-only `/api/liveops/` proxy + `403` on `/v1/admin`, `/api/admin`, `/internal` | `4c48a43` (`server-go/internal/liveops/http.go`, `cmd/dbsrv-go`, `internal/gateway`, `docker/nginx*.conf`) | **PASS** |
+| **Task 4 — C++ `0x410A` Mail Protocol & TMSrv Hot-Reload** | Fixed 180-byte `_MSG_MailAction` (`0x410A`, `static_assert` verified), `LiveOpsRuntime` (`ScaleExp` / `ScaleDropRate` clamped `[1.0, 10.0]` + outage fallback), `SidecarClient` async 15 s runtime-config poll & mail HTTP clients, main-thread drain + UTF-8-safe marquee `SendNotice` + online `ActiveSeasonConfig` hot-swap, and `Exec_MSG_MailAction` atomic reward grant | `dfc08b3` (`Servidor/Source/Code/Basedef.h`, `WydM/LiveOpsRuntime.{h,cpp}`, `WydM/SidecarClient.{h,cpp}`, `TMSrv/`) | **PASS** |
+| **Task 5 — Client WASM `0x410A`, Marquee HUD & Live-Ops Drawer** | Client `MSG_MailAction` (`0x410A`, 180 B) in `WydMProtocol.{h,cpp}` & `TMFieldScene.cpp`, `_wyd_bridge_get_mail_json` / `_wyd_mobile_mail_action` exports, `IGameBridge v1` `mail` snapshot & `sendMailAction` (strict `R1` isolation), `.wydm-marquee-bar` + unread mail badge in `field_hud.mjs`, and 3-tab `liveops_drawer.mjs` (`邮件箱` / `活动日历` / `排行榜`) | `63733bc` (`Projects/TMProject/`, `webclient/client-wasm/`, `webclient/wydm-mobile/`) | **PASS** |
+| **Task 6 — Live `:9090` Zero-Restart Drill, E2E & Sign-Off** | Fixed `store.SeasonConfig` snake_case JSON tags (caught during live drill) + `compose.postgres.yaml` `OPENWYD_ADMIN_TOKEN` passthrough, executed zero-restart live-ops drill, extended `wydm_mobile_e2e_smoke.mjs`, inspected all screenshots, and passed full 4-suite gate | Task 6 (`server-go/internal/store/wydm_ext.go`, `compose.postgres.yaml`, `wydm_mobile_e2e_smoke.mjs`) | **PASS** |
+
+### 12.2 Live `:9090` Zero-Restart Operational Drill (`openwyd-wydm-9090`)
+
+Executed live via `docker exec` against internal `http://dbsrv:7515` (with Bearer `OPENWYD_ADMIN_TOKEN`) while all 5 containers (`postgres`, `dbsrv`, `tmsrv`, `wsproxy`, `web`) remained continuously running and healthy:
+
+| Drill Operation | Endpoint & Result | Observed Runtime Effect |
+| --- | --- | --- |
+| Baseline Container State | `tmsrv` `pid=840398`, `started=2026-12-13T11:43:17.52192687Z`; `dbsrv` `pid=840214`, `started=2026-12-13T11:43:17.049589104Z` | `GET /internal/wydm/liveops/runtime-config` -> `config_version=1` |
+| Create Marquee Announcement | `POST /v1/admin/liveops/announcements` (`category="marquee"`) -> **`201 Created`** (`id=2`) | Immediately served by `/api/liveops/feed` & rendered on Field HUD `.wydm-marquee-bar` |
+| Create 2.0x EXP Campaign | `POST /v1/admin/liveops/events` (`event_type="double_exp"`, `exp_multiplier=2.0`) -> **`201 Created`** (`id=2`) | `runtime-config` reports `exp_multiplier=2`, `drop_multiplier=1` |
+| Broadcast Global Mail | `POST /v1/admin/liveops/mail` (`scope="global"`, `allow_new_characters=true`, `exp=120`, `gold=5000`, `item_id=400 x3`) -> **`201 Created`** (`id=11`) | Delivered automatically to newly created Playwright Warrior character via `0x410A` |
+| Hot-Reload `quests` Config | `PUT /v1/admin/liveops/configs/quests` -> **`200 OK`** (`quest_count=10`, `version=4`) | Live Q01 synced with updated `rewardGold=2000` without restart |
+| Switch Active Season | `PUT /v1/admin/seasons/active` (`season_id=3`, `name="S3 战神降临"`, `points_per_tier=1000`, `max_tier=30`) -> **`200 OK`** | `runtime-config` & `public/feed` updated to `config_version=5`, `active_season.season_id=3` |
+| Idempotent Ranking Settlement | `POST /v1/admin/liveops/settlements/level_ranking` twice with identical `settlement_key` | 1st -> **`201 Created`** (`ranked_count=9`, `reward_mail_count=9`); 2nd -> **`409 Conflict`** |
+| Post-Drill Container State | `tmsrv` `pid=840398`, `started=2026-12-13T11:43:17.52192687Z`; `dbsrv` `pid=840214`, `started=2026-12-13T11:43:17.049589104Z` | **0 restarts across all 5 containers** |
+
+### 12.3 Live `:9090` Playwright E2E & Security Verification (`wydm_mobile_e2e_smoke.mjs`)
+
+| Check | Target / Viewport | Measured Result | GL Errors | Console Errors | Verdict |
+| --- | --- | --- | ---: | ---: | --- |
+| Nginx Security Boundary | Public `:9090` HTTP | `/v1/admin/liveops/announcements` = **`403`**, `/api/admin/liveops/announcements` = **`403`**, `/internal/wydm/liveops/runtime-config` = **`403`**, `POST /api/liveops/feed` = **`403`** | — | — | **PASS** |
+| Public Live-Ops Read APIs | Public `:9090` HTTP | `GET /api/liveops/feed` = **`200`** (`config_version=5`, 2 announcements, 2 events); `GET /api/liveops/rankings?category=level` = **`200`** (9 rows) | — | — | **PASS** |
+| Primary Gameplay + Live-Ops Flow | `1280×720` (`?demo=0`, mobile) | `chromeMode=1`, `lv0MaxHp=99`, `lv0MaxMp=36`, `movedDelta=7.07`, hot-reloaded Q01 (`rewardGold=2000`), marquee visible & non-overlapping, Live-Ops drawer 3 tabs rendered (`邮件箱`/`活动日历`/`排行榜`, `当前赛季：S3 战神降临 · 配置 v5`), `0x410A` mail #11 claimed once (`gold: 0 -> 5000`, `红药: 0 -> 3`), duplicate claim blocked (`status=1`, `gold=5000` unchanged) | **0** | **0** | **PASS** |
+| Responsive & Classic Fallback | `800×600`, `915×412`, `1280×720 (?ui=classic)` | Mobile viewports mounted cleanly (`chromeMode=1`); `?ui=classic` disables mobile root (`chromeMode=0`) with legacy 2D UI intact | **0** | **0** | **PASS** |
+
+Inspected screenshots in `/tmp/opencode/wydm_mobile_e2e/`: `04_field_armia_1280x720.png`, `05b_liveops_mail_1280x720.png`, `05c_liveops_mail_claimed_1280x720.png`, `05d_liveops_events_1280x720.png`, `05e_liveops_rankings_1280x720.png`, `08_classic_fallback_1280x720.png`.
+
+### 12.4 Fresh Automated Verification Gate Totals (Post-R2)
+
+- **C++17 ASan+UBSan (`openwyd_gameplay_tests`)**: **76/76 PASS** (0 failures, 0 sanitizer errors)
+- **Go `-race` (`cd server-go && go test -race -count=1 ./...`)**: **12/12 packages PASS**
+- **Node.js (`wydm-mobile` + `wydm-ui` + `mobile-ui`)**: **44/44 PASS** (`R1_ISOLATION_CLEAN`)
+- **Python WASM Tool Suite (`webclient/client-wasm/tools`)**: **48/48 PASS**
+- **Playwright Live `:9090` E2E (`wydm_mobile_e2e_smoke.mjs`)**: **ALL PASS**, `glErrorTotal = 0`, `consoleErrors = []`
+

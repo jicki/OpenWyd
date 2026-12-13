@@ -32,6 +32,7 @@ services:
       OPENWYD_PUBLIC_DEMO: "${OPENWYD_PUBLIC_DEMO:-1}"
       OPENWYD_SEED_DBSRV_DIR: "/opt/openwyd/seed/DBSrv"
       OPENWYD_SEED_COMMON_DIR: "/opt/openwyd/seed/Common"
+      OPENWYD_ADMIN_TOKEN: "${OPENWYD_ADMIN_TOKEN:-}"
     depends_on:
       postgres:
         condition: service_healthy

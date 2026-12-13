@@ -88,13 +88,13 @@ type RoyalArenaResult struct {
 
 // SeasonConfig represents a configured seasonal cycle in season_configs.
 type SeasonConfig struct {
-	SeasonID  int32
-	Name      string
-	StartsAt  time.Time
-	EndsAt    time.Time
-	Active    bool
-	Config    map[string]any
-	UpdatedAt time.Time
+	SeasonID  int32          `json:"season_id"`
+	Name      string         `json:"name"`
+	StartsAt  time.Time      `json:"starts_at"`
+	EndsAt    time.Time      `json:"ends_at"`
+	Active    bool           `json:"active"`
+	Config    map[string]any `json:"config_json"`
+	UpdatedAt time.Time      `json:"updated_at"`
 }
 
 // UpsertSkillPreset inserts or updates a character's skill preset at preset.PresetIndex.

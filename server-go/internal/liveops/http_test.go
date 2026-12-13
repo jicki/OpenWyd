@@ -446,3 +446,38 @@ func TestAdminAnnouncementsEventsCRUDAndNotFoundMailClaim(t *testing.T) {
 	}
 }
 
+func TestActiveSeasonSnakeCaseJSONInRuntimeAndFeed(t *testing.T) {
+	mux, st, _, _ := newTestHTTPMux(t, liveops.HTTPConfig{AdminToken: "gm-token"})
+	st.activeSeason = &store.SeasonConfig{
+		SeasonID: 2,
+		Name:     "S2 炽焰重燃",
+		Active:   true,
+		Config:   map[string]any{"points_per_tier": 1200, "max_tier": 30},
+	}
+
+	for _, path := range []string{"/internal/wydm/liveops/runtime-config", "/v1/liveops/public/feed"} {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		req.RemoteAddr = "198.51.100.31:12345"
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET %s status=%d want 200 body=%s", path, rec.Code, rec.Body.String())
+		}
+		var raw map[string]any
+		if err := json.Unmarshal(rec.Body.Bytes(), &raw); err != nil {
+			t.Fatalf("unmarshal %s: %v", path, err)
+		}
+		season, ok := raw["active_season"].(map[string]any)
+		if !ok {
+			t.Fatalf("GET %s missing active_season object: %s", path, rec.Body.String())
+		}
+		if season["season_id"] != float64(2) || season["name"] != "S2 炽焰重燃" {
+			t.Fatalf("GET %s expected snake_case season_id/name, got %+v", path, season)
+		}
+		cfgMap, ok := season["config_json"].(map[string]any)
+		if !ok || cfgMap["points_per_tier"] != float64(1200) || cfgMap["max_tier"] != float64(30) {
+			t.Fatalf("GET %s expected snake_case config_json, got %+v", path, season)
+		}
+	}
+}
+

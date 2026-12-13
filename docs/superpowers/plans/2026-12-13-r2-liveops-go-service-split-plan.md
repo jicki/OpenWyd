@@ -319,14 +319,14 @@ git commit -m "feat(r2): add client 0x410A mail bridge, marquee HUD, and liveops
 - Consumes: Tasks 1–5 deployed on `openwyd-wydm-9090` (`0.0.0.0:9090`).
 - Produces: Verified zero-restart live-ops operational proof, inspected Playwright screenshots across `1280×720`, `800×600`, `915×412`, and `?ui=classic`, and §12 report sign-off.
 
-- [ ] **Step 1: Extend `wydm_mobile_e2e_smoke.mjs` with R2 Live-Ops E2E assertions**
+- [x] **Step 1: Extend `wydm_mobile_e2e_smoke.mjs` with R2 Live-Ops E2E assertions**
 
 Add assertions verifying:
 - Public security: `GET /v1/admin/liveops/announcements` -> `403`, `GET /internal/wydm/liveops/runtime-config` -> `403`, `POST /api/liveops/feed` -> `403`/`405` (Review Focus #5).
 - Public read APIs: `GET /api/liveops/feed` and `GET /api/liveops/rankings?category=level` return `200` JSON.
 - In-game `1280×720`: marquee displays active announcement, opening Live-Ops drawer shows Mail / Events / Rankings tabs, claiming an attachment mail succeeds once (`0x410A`) and blocks duplicate claim, with screenshots saved to `/tmp/opencode/wydm_mobile_e2e/`.
 
-- [ ] **Step 2: Rebuild & deploy `openwyd-wydm-9090` (`--pull never`) and execute zero-restart live-ops drill**
+- [x] **Step 2: Rebuild & deploy `openwyd-wydm-9090` (`--pull never`) and execute zero-restart live-ops drill**
 
 Run:
 ```bash
@@ -336,7 +336,7 @@ Record `tmsrv` container PID/StartTime, then via `docker exec` against `dbsrv:75
 - Create marquee announcement, `double_exp` event (`2.0x`), global welcome mail (`allow_new_characters: true`), hot-update `quests` config, switch active season via `PUT /v1/admin/seasons/active`, and run `level_ranking` settlement twice (verifying 1st = `201`, 2nd = `409`).
 - Verify `GET /internal/wydm/liveops/runtime-config` reflects bumped `config_version` and `exp_multiplier: 2`, and `tmsrv` PID/StartTime is unchanged (0 restarts).
 
-- [ ] **Step 3: Run Playwright E2E and inspect all screenshots**
+- [x] **Step 3: Run Playwright E2E and inspect all screenshots**
 
 Run:
 ```bash
@@ -344,7 +344,7 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/google-chrome node webclient/client
 ```
 Inspect generated screenshots in `/tmp/opencode/wydm_mobile_e2e/` confirming marquee non-overlap, Live-Ops drawer rendering, `glErrorTotal === 0`, and `consoleErrors === []`.
 
-- [ ] **Step 4: Run full automated verification gate**
+- [x] **Step 4: Run full automated verification gate**
 
 Run:
 ```bash
@@ -355,7 +355,7 @@ cmake --build build-asan --target openwyd_gameplay_tests -j && ./build-asan/open
 ```
 Expected: 100% PASS across all 4 suites.
 
-- [ ] **Step 5: Update `docs/research/12-launch-readiness-report.md` (§12), clean temporary build dir, and commit Task 6**
+- [x] **Step 5: Update `docs/research/12-launch-readiness-report.md` (§12), clean temporary build dir, and commit Task 6**
 
 ```bash
 git add webclient/client-wasm/tools/wydm_mobile_e2e_smoke.mjs docs/research/12-launch-readiness-report.md
