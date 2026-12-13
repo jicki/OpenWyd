@@ -390,6 +390,7 @@ int TMSelectCharScene::InitializeScene()
 			DS_SOUND_MANAGER::m_nMusicIndex = 0;
 		}
 
+		SyncUiChromeMode();
 		return 1;
 	}
 

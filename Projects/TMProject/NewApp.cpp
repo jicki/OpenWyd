@@ -14,6 +14,7 @@
 #include "TMLog.h"
 #include "Basedef.h"
 #include "TMCamera.h"
+#include "TMScene.h"
 #if defined(OPENWYD_LAB)
 #include "OpenWydLab.h"
 #endif
@@ -1038,6 +1039,17 @@ void NewApp::OnCreate(HWND hWnd, DWORD wParam, int lParam)
 
 HRESULT NewApp::RenderScene()
 {
+	const int powerSaveFps = TMScene::GetPowerSaveFps();
+	if (powerSaveFps > 0)
+	{
+		static DWORD s_lastPresentMs = 0;
+		const DWORD nowMs = timeGetTime();
+		const DWORD minIntervalMs = static_cast<DWORD>(1000 / powerSaveFps);
+		if (s_lastPresentMs != 0 && (nowMs - s_lastPresentMs) < minIntervalMs)
+			return 1;
+		s_lastPresentMs = nowMs;
+	}
+
 	HRESULT hr = m_pRenderDevice->m_pd3dDevice->TestCooperativeLevel();
 	if (FAILED(hr) && hr == D3DERR_DEVICELOST)
 		return 1;

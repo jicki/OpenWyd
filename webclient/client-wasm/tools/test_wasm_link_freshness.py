@@ -897,6 +897,39 @@ class WasmLinkFreshnessTests(unittest.TestCase):
                 report["error"],
             )
 
+    def test_igamebridge_v1_exports_registered(self) -> None:
+        source = SCRIPT.read_text(encoding="utf-8")
+        required_exports = [
+            "_wyd_set_ui_chrome_mode",
+            "_wyd_get_ui_chrome_mode",
+            "_wyd_set_power_save_fps",
+            "_wyd_bridge_get_state_json",
+            "_wyd_bridge_get_combat_json",
+            "_wyd_bridge_get_inventory_json",
+            "_wyd_bridge_get_skills_json",
+            "_wyd_bridge_get_npc_dialog_json",
+            "_wyd_bridge_get_chat_json",
+            "_wyd_mobile_set_move_vector",
+            "_wyd_mobile_move_to",
+            "_wyd_mobile_stop_auto_move",
+            "_wyd_mobile_lock_target",
+            "_wyd_mobile_basic_attack",
+            "_wyd_mobile_cast_skill",
+            "_wyd_mobile_cast_transcendence",
+            "_wyd_mobile_use_potion",
+            "_wyd_mobile_interact_npc",
+            "_wyd_mobile_shop_buy",
+            "_wyd_mobile_shop_close",
+            "_wyd_mobile_inventory_action",
+            "_wyd_mobile_send_chat",
+            "_wyd_mobile_login",
+            "_wyd_mobile_select_char",
+            "_wyd_mobile_create_char",
+            "_wyd_mobile_submit_pin",
+        ]
+        missing = [sym for sym in required_exports if f'"{sym}"' not in source and f"'{sym}'" not in source]
+        self.assertEqual(missing, [], f"Missing IGameBridge v1 exports: {missing}")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

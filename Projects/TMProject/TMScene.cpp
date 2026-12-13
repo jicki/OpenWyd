@@ -1280,9 +1280,46 @@ int TMScene::FindID(char* szID)
 	return nID;
 }
 
+int g_wyd_ui_chrome_mode = 0;
+int g_wyd_power_save_fps = 0;
+
+void TMScene::SyncUiChromeMode()
+{
+	if (m_pControlContainer)
+		m_pControlContainer->m_bInvisibleUI = (g_wyd_ui_chrome_mode == 1) ? 1 : 0;
+}
+
+void TMScene::SetUiChromeMode(int mode)
+{
+	g_wyd_ui_chrome_mode = (mode != 0) ? 1 : 0;
+	if (g_pCurrentScene)
+		g_pCurrentScene->SyncUiChromeMode();
+}
+
+int TMScene::GetUiChromeMode()
+{
+	return g_wyd_ui_chrome_mode;
+}
+
+void TMScene::SetPowerSaveFps(int fps)
+{
+	if (fps <= 0)
+		g_wyd_power_save_fps = 0;
+	else if (fps > 60)
+		g_wyd_power_save_fps = 60;
+	else
+		g_wyd_power_save_fps = fps;
+}
+
+int TMScene::GetPowerSaveFps()
+{
+	return g_wyd_power_save_fps;
+}
+
 int TMScene::InitializeScene()
 {
 	SetFocus(g_pApp->m_hWnd);
+	SyncUiChromeMode();
 	return 1;
 }
 

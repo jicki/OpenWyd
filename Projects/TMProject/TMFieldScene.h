@@ -247,6 +247,19 @@ public:
 
 	void GameAuto();
 
+	int SetMobileMoveVector(float dx, float dy);
+	int StartMobileAutoMove(int x, int y);
+	void StopMobileAutoMove();
+	void UpdateMobileMovement(unsigned int dwServerTime);
+	int MobileLockTarget(int entityIdOrNearest, int cycleNext);
+	int MobileBasicAttack();
+	int MobileCastSkill(int slotIndex);
+	int MobileInteractNpc(int npcId);
+	int MobileShopBuy(int shopSlot);
+	int MobileShopClose();
+	int MobileInventoryAction(int action, int slot, int targetSlot);
+	int MobileSendChat(int channel, const char* utf8Text);
+
 private:
 	int MouseClick_MixNPC(TMHuman* pOver);
 	void MouseClick_PremiumNPC(TMHuman* pOver);
@@ -772,6 +785,21 @@ public:
 	unsigned short m_sShopTarget;
 	SPanel* m_pArenaGamePanel;
 	SPanel* m_pArenaGameScorePanel;
+	float m_fMobileMoveX;
+	float m_fMobileMoveY;
+	unsigned int m_dwLastMobileMoveSend;
+	int m_bMobileAutoMove;
+	int m_nMobileAutoMoveTargetX;
+	int m_nMobileAutoMoveTargetY;
+	unsigned int m_dwMobileAutoMoveLastCheck;
+	float m_fMobileAutoMoveLastPosX;
+	float m_fMobileAutoMoveLastPosY;
+	int m_nMobileAutoMoveDetourSign;
+	int m_bMobileShopOpen;
+	int m_nMobileShopType;
+	unsigned int m_dwMobileShopNpcId;
+	int m_nMobileShopItemCount;
+	STRUCT_ITEM m_stMobileShopItems[39];
 public:
 	static RECT m_rectWarning[7];
 	static int m_bPK;

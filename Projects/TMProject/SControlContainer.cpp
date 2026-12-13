@@ -568,6 +568,9 @@ SControlContainer::~SControlContainer()
 
 int SControlContainer::OnMouseEvent(unsigned int dwFlags, unsigned int wParam, int nX, int nY)
 {
+	if (m_bInvisibleUI == 1)
+		return 0;
+
 	if (m_pCursor->m_bVisible)
 		m_pCursor->OnMouseEvent(dwFlags, wParam, nX, nY);
 

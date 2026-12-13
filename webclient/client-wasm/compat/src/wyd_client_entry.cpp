@@ -14,6 +14,7 @@
 #include "TimerManager.h"
 #include "TMEffectSWSwing.h"
 #include "TMGlobal.h"
+#include "TMFieldScene.h"
 #include "TMHuman.h"
 #include "TMScene.h"
 #include "TMSelectCharScene.h"
@@ -23,6 +24,7 @@
 #include "compat_utf8.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <cstdio>
 #include <string>
@@ -816,4 +818,631 @@ extern "C" const char* wyd_warrior_asset_status_json() {
 extern "C" int wyd_start_client() {
   wchar_t empty_cmdline[] = L"";
   return wWinMain(reinterpret_cast<HINSTANCE>(1), nullptr, empty_cmdline, 1);
+}
+
+namespace {
+
+void AppendJsonEscaped(std::string& out, const char* s) {
+  out.push_back('"');
+  if (s) {
+    for (const unsigned char* p = reinterpret_cast<const unsigned char*>(s); *p; ++p) {
+      const unsigned char c = *p;
+      if (c == '"') {
+        out.append("\\\"");
+      } else if (c == '\\') {
+        out.append("\\\\");
+      } else if (c == '\b') {
+        out.append("\\b");
+      } else if (c == '\f') {
+        out.append("\\f");
+      } else if (c == '\n') {
+        out.append("\\n");
+      } else if (c == '\r') {
+        out.append("\\r");
+      } else if (c == '\t') {
+        out.append("\\t");
+      } else if (c < 0x20u) {
+        char hex[8];
+        std::snprintf(hex, sizeof(hex), "\\u%04x", static_cast<unsigned int>(c));
+        out.append(hex);
+      } else {
+        out.push_back(static_cast<char>(c));
+      }
+    }
+  }
+  out.push_back('"');
+}
+
+const char* SceneTypeToName(ESCENE_TYPE t) {
+  switch (t) {
+    case ESCENE_TYPE::ESCENE_SELECT_SERVER:
+    case ESCENE_TYPE::ESCENE_LOGIN:
+      return "selectServer";
+    case ESCENE_TYPE::ESCENE_SELCHAR:
+      return "selectChar";
+    case ESCENE_TYPE::ESCENE_FIELD:
+      return "field";
+    case ESCENE_TYPE::ESCENE_DEMO:
+      return "demo";
+    default:
+      return "none";
+  }
+}
+
+const char* ZoneNameForCoords(int x, int y) {
+  const int village = BASE_GetVillage(x, y);
+  switch (village) {
+    case 0: return "Armia";
+    case 1: return "Azran";
+    case 2: return "Erion";
+    case 3: return "Noatun";
+    case 4: return "Nippleheim";
+    default: return "Field";
+  }
+}
+
+int CountCarryPotions(const STRUCT_MOB& mob, bool isMp) {
+  int total = 0;
+  for (int i = 0; i < 60; ++i) {
+    const short idx = mob.Carry[i].sIndex;
+    if (idx <= 0 || idx >= MAX_ITEMLIST) continue;
+    const bool matchHp = (idx >= 400 && idx <= 405) || (idx >= 409 && idx <= 410) || (idx >= 682 && idx <= 685);
+    const bool matchMp = (idx >= 406 && idx <= 408) || (idx >= 411 && idx <= 412) || (idx >= 686 && idx <= 689);
+    if ((isMp && matchMp) || (!isMp && matchHp)) {
+      int amt = BASE_GetItemAmount(const_cast<STRUCT_ITEM*>(&mob.Carry[i]));
+      total += amt > 0 ? amt : 1;
+    }
+  }
+  return total;
+}
+
+TMFieldScene* CurrentFieldScene() {
+  if (!g_pObjectManager) return nullptr;
+  TMScene* scene = g_pObjectManager->GetCurrentScene();
+  if (!scene || scene->GetSceneType() != ESCENE_TYPE::ESCENE_FIELD) return nullptr;
+  return static_cast<TMFieldScene*>(scene);
+}
+
+}  // namespace
+
+extern "C" int wyd_set_ui_chrome_mode(int mode) {
+  TMScene::SetUiChromeMode(mode);
+  return TMScene::GetUiChromeMode();
+}
+
+extern "C" int wyd_get_ui_chrome_mode() {
+  return TMScene::GetUiChromeMode();
+}
+
+extern "C" int wyd_set_power_save_fps(int fps) {
+  TMScene::SetPowerSaveFps(fps);
+  return TMScene::GetPowerSaveFps();
+}
+
+extern "C" const char* wyd_bridge_get_state_json() {
+  static std::string out;
+  out.clear();
+  out.reserve(4096);
+
+  TMScene* scene = g_pObjectManager ? g_pObjectManager->GetCurrentScene() : nullptr;
+  const ESCENE_TYPE sceneType = scene ? scene->GetSceneType() : ESCENE_TYPE::ESCENE_NONE;
+  const bool connected = (g_pSocketManager != nullptr && g_pSocketManager->Sock != 0);
+  TMFieldScene* field = (sceneType == ESCENE_TYPE::ESCENE_FIELD) ? static_cast<TMFieldScene*>(scene) : nullptr;
+
+  char numBuf[128];
+  out.append("{\"version\":1,\"scene\":");
+  AppendJsonEscaped(out, SceneTypeToName(sceneType));
+  out.append(",\"sceneType\":");
+  std::snprintf(numBuf, sizeof(numBuf), "%d", static_cast<int>(sceneType));
+  out.append(numBuf);
+  out.append(",\"chromeMode\":");
+  std::snprintf(numBuf, sizeof(numBuf), "%d", TMScene::GetUiChromeMode());
+  out.append(numBuf);
+  out.append(",\"connected\":");
+  out.append(connected ? "true" : "false");
+  out.append(",\"needsPinUnlock\":");
+  out.append((sceneType == ESCENE_TYPE::ESCENE_SELCHAR && g_AccountLock == 0) ? "true" : "false");
+
+  out.append(",\"servers\":[");
+  bool firstSrv = true;
+  for (int g = 0; g < MAX_SERVERGROUP; ++g) {
+    for (int s = 1; s < MAX_SERVERNUMBER; ++s) {
+      if (g_pServerList[g][s][0] == '\0') continue;
+      if (!firstSrv) out.push_back(',');
+      firstSrv = false;
+      std::snprintf(numBuf, sizeof(numBuf), "{\"group\":%d,\"index\":%d,\"host\":", g, s);
+      out.append(numBuf);
+      AppendJsonEscaped(out, g_pServerList[g][s]);
+      out.push_back('}');
+    }
+  }
+  out.push_back(']');
+
+  out.append(",\"charSlots\":[");
+  if (g_pObjectManager) {
+    for (int i = 0; i < 4; ++i) {
+      if (i > 0) out.push_back(',');
+      const auto& sel = g_pObjectManager->m_stSelCharData;
+      const bool occupied = sel.MobName[i][0] != '\0';
+      std::snprintf(numBuf, sizeof(numBuf), "{\"slot\":%d,\"occupied\":%s,\"name\":", i, occupied ? "true" : "false");
+      out.append(numBuf);
+      AppendJsonEscaped(out, sel.MobName[i]);
+      std::snprintf(
+          numBuf,
+          sizeof(numBuf),
+          ",\"level\":%d,\"coin\":%d,\"exp\":%lld,\"face\":%d}",
+          occupied ? static_cast<int>(sel.Score[i].Level) : 0,
+          occupied ? sel.Coin[i] : 0,
+          occupied ? sel.Exp[i] : 0LL,
+          occupied ? static_cast<int>(sel.Equip[i][0].sIndex) : 0);
+      out.append(numBuf);
+    }
+  }
+  out.push_back(']');
+
+  out.append(",\"player\":{");
+  if (g_pObjectManager) {
+    const auto& mob = g_pObjectManager->m_stMobData;
+    const int px = (field && field->m_pMyHuman) ? static_cast<int>(field->m_pMyHuman->m_vecPosition.x) : static_cast<int>(mob.HomeTownX);
+    const int py = (field && field->m_pMyHuman) ? static_cast<int>(field->m_pMyHuman->m_vecPosition.y) : static_cast<int>(mob.HomeTownY);
+    const int hp = (field && field->m_pMyHuman) ? static_cast<int>(field->m_pMyHuman->m_stScore.Hp) : static_cast<int>(mob.CurrentScore.Hp);
+    const int maxHp = (field && field->m_pMyHuman && field->m_pMyHuman->m_stScore.MaxHp > 0)
+                          ? static_cast<int>(field->m_pMyHuman->m_stScore.MaxHp)
+                          : static_cast<int>(mob.CurrentScore.MaxHp);
+    const int mp = static_cast<int>(mob.CurrentScore.Mp);
+    const int maxMp = static_cast<int>(mob.CurrentScore.MaxMp);
+    const int classMaster = (field && field->m_pMyHuman) ? static_cast<int>(field->m_pMyHuman->Is2stClass()) : 2;
+    out.append("\"name\":");
+    AppendJsonEscaped(out, mob.MobName);
+    std::snprintf(
+        numBuf,
+        sizeof(numBuf),
+        ",\"level\":%d,\"classId\":%d,\"classMaster\":%d,\"hp\":%d,\"maxHp\":%d,\"mp\":%d,\"maxMp\":%d,\"exp\":%lld,\"gold\":%d,\"x\":%d,\"y\":%d,\"statPoints\":%d,\"skillPoints\":%d,\"zone\":",
+        static_cast<int>(mob.CurrentScore.Level),
+        static_cast<int>(static_cast<unsigned char>(mob.Class)),
+        classMaster,
+        hp,
+        maxHp,
+        mp,
+        maxMp,
+        mob.Exp,
+        mob.Coin,
+        px,
+        py,
+        static_cast<int>(mob.ScoreBonus),
+        static_cast<int>(mob.SkillBonus));
+    out.append(numBuf);
+    AppendJsonEscaped(out, ZoneNameForCoords(px, py));
+
+    out.append(",\"buffs\":[");
+    bool firstBuff = true;
+    if (field && field->m_pMyHuman) {
+      for (int i = 0; i < 32; ++i) {
+        const auto& aff = field->m_pMyHuman->m_stAffect[i];
+        if (aff.Type <= 0) continue;
+        if (!firstBuff) out.push_back(',');
+        firstBuff = false;
+        std::snprintf(numBuf, sizeof(numBuf), "{\"type\":%d,\"level\":%d,\"value\":%d,\"time\":%d}",
+                      static_cast<int>(aff.Type), static_cast<int>(aff.Level), static_cast<int>(aff.Value), aff.Time);
+        out.append(numBuf);
+      }
+    }
+    out.push_back(']');
+  } else {
+    out.append("\"name\":\"\",\"level\":0,\"classId\":0,\"classMaster\":2,\"hp\":0,\"maxHp\":0,\"mp\":0,\"maxMp\":0,\"exp\":0,\"gold\":0,\"x\":0,\"y\":0,\"statPoints\":0,\"skillPoints\":0,\"zone\":\"Field\",\"buffs\":[]");
+  }
+  out.push_back('}');
+
+  const auto& ah = wydm::ProtocolClient::Instance().LastAutoHuntConfig();
+  std::snprintf(
+      numBuf,
+      sizeof(numBuf),
+      ",\"autoHunt\":{\"enabled\":%s,\"hpPct\":%u,\"mpPct\":%u,\"radius\":%u,\"autoUseSkill\":%s}",
+      ah.enabled ? "true" : "false",
+      static_cast<unsigned int>(ah.hpThresholdPct),
+      static_cast<unsigned int>(ah.mpThresholdPct),
+      static_cast<unsigned int>(ah.searchRadius),
+      ah.autoUseSkill ? "true" : "false");
+  out.append(numBuf);
+  std::snprintf(
+      numBuf,
+      sizeof(numBuf),
+      ",\"autoMove\":{\"active\":%s,\"targetX\":%d,\"targetY\":%d}}",
+      (field && field->m_bMobileAutoMove) ? "true" : "false",
+      field ? field->m_nMobileAutoMoveTargetX : 0,
+      field ? field->m_nMobileAutoMoveTargetY : 0);
+  out.append(numBuf);
+  return out.c_str();
+}
+
+extern "C" const char* wyd_bridge_get_combat_json() {
+  static std::string out;
+  out.clear();
+  out.reserve(4096);
+
+  TMFieldScene* field = CurrentFieldScene();
+  char numBuf[192];
+  out.append("{\"lockedTarget\":");
+  if (field && field->m_pTargetHuman && field->m_pTargetHuman->m_stScore.Hp > 0) {
+    TMHuman* t = field->m_pTargetHuman;
+    out.append("{\"id\":");
+    std::snprintf(numBuf, sizeof(numBuf), "%u", t->m_dwID);
+    out.append(numBuf);
+    out.append(",\"name\":");
+    AppendJsonEscaped(out, t->m_szName);
+    std::snprintf(
+        numBuf,
+        sizeof(numBuf),
+        ",\"hp\":%d,\"maxHp\":%d,\"level\":%d,\"x\":%d,\"y\":%d,\"isNpc\":%s}",
+        static_cast<int>(t->m_stScore.Hp),
+        static_cast<int>(t->m_stScore.MaxHp),
+        static_cast<int>(t->m_stScore.Level),
+        static_cast<int>(t->m_vecPosition.x),
+        static_cast<int>(t->m_vecPosition.y),
+        t->IsMerchant() ? "true" : "false");
+    out.append(numBuf);
+  } else {
+    out.append("null");
+  }
+
+  out.append(",\"nearbyEntities\":[");
+  if (field && field->m_pMyHuman && field->m_pHumanContainer) {
+    auto* node = static_cast<TMHuman*>(field->m_pHumanContainer->m_pDown);
+    int count = 0;
+    int guard = 0;
+    while (node && guard < 1000 && count < 24) {
+      ++guard;
+      if (node != field->m_pMyHuman && node->m_stScore.Hp > 0) {
+        const float dx = node->m_vecPosition.x - field->m_pMyHuman->m_vecPosition.x;
+        const float dy = node->m_vecPosition.y - field->m_pMyHuman->m_vecPosition.y;
+        const float dist = sqrtf(dx * dx + dy * dy);
+        if (dist <= 24.0f) {
+          if (count > 0) out.push_back(',');
+          std::snprintf(numBuf, sizeof(numBuf), "{\"id\":%u,\"name\":", node->m_dwID);
+          out.append(numBuf);
+          AppendJsonEscaped(out, node->m_szName);
+          std::snprintf(
+              numBuf,
+              sizeof(numBuf),
+              ",\"hp\":%d,\"maxHp\":%d,\"x\":%d,\"y\":%d,\"dist\":%.1f,\"isNpc\":%s,\"isHostile\":%s}",
+              static_cast<int>(node->m_stScore.Hp),
+              static_cast<int>(node->m_stScore.MaxHp),
+              static_cast<int>(node->m_vecPosition.x),
+              static_cast<int>(node->m_vecPosition.y),
+              dist,
+              node->IsMerchant() ? "true" : "false",
+              (node->m_dwID >= 1000 && !node->IsMerchant()) ? "true" : "false");
+          out.append(numBuf);
+          ++count;
+        }
+      }
+      node = static_cast<TMHuman*>(node->m_pNextLink);
+    }
+  }
+  out.push_back(']');
+
+  const auto& preset = wydm::ProtocolClient::Instance().LastSkillPreset();
+  std::snprintf(numBuf, sizeof(numBuf), ",\"activePreset\":%u,\"skillSlots\":[", static_cast<unsigned int>(preset.presetIndex));
+  out.append(numBuf);
+  const unsigned int nowMs = g_pTimerManager ? g_pTimerManager->GetServerTime() : 0;
+  const int mobClass = g_pObjectManager ? static_cast<unsigned char>(g_pObjectManager->m_stMobData.Class) : 0;
+  for (int i = 0; i < 6; ++i) {
+    if (i > 0) out.push_back(',');
+    const unsigned char raw = g_pObjectManager ? static_cast<unsigned char>(g_pObjectManager->m_cShortSkill[i]) : 0xFFu;
+    const int resolved = (raw == 0xFFu) ? -1 : ClientResolveHotbarSkillIndex(mobClass, raw);
+    unsigned int remainMs = 0;
+    unsigned int totalMs = 0;
+    if (field && resolved >= 0 && resolved < MAX_SPELL_LIST) {
+      int delay = g_pSpell[resolved].Delay;
+      if (delay < 1) delay = 1;
+      totalMs = static_cast<unsigned int>(delay) * 1000u;
+      const unsigned int elapsed = nowMs - field->m_dwSkillLastTime[resolved];
+      if (field->m_dwSkillLastTime[resolved] != 0 && elapsed < totalMs) {
+        remainMs = totalMs - elapsed;
+      }
+    }
+    std::snprintf(
+        numBuf,
+        sizeof(numBuf),
+        "{\"slot\":%d,\"skillId\":%d,\"cooldownMs\":%u,\"cooldownTotalMs\":%u,\"mana\":%d}",
+        i,
+        resolved,
+        remainMs,
+        totalMs,
+        (resolved >= 0 && resolved < MAX_SPELL_LIST) ? g_pSpell[resolved].ManaSpent : 0);
+    out.append(numBuf);
+  }
+  out.push_back(']');
+
+  const auto& tr = wydm::ProtocolClient::Instance().LastTranscendenceCast();
+  const int hpPots = g_pObjectManager ? CountCarryPotions(g_pObjectManager->m_stMobData, false) : 0;
+  const int mpPots = g_pObjectManager ? CountCarryPotions(g_pObjectManager->m_stMobData, true) : 0;
+  std::snprintf(
+      numBuf,
+      sizeof(numBuf),
+      ",\"transcendence\":{\"skillId\":%d,\"nextReadySec\":%u},\"hpPotionCount\":%d,\"mpPotionCount\":%d}",
+      static_cast<int>(tr.skillId),
+      tr.nextReadySec,
+      hpPots,
+      mpPots);
+  out.append(numBuf);
+  return out.c_str();
+}
+
+extern "C" const char* wyd_bridge_get_inventory_json() {
+  static std::string out;
+  out.clear();
+  out.reserve(8192);
+
+  auto appendItem = [&](int slot, const STRUCT_ITEM& item) {
+    char numBuf[128];
+    const bool valid = item.sIndex > 0 && item.sIndex < MAX_ITEMLIST;
+    std::snprintf(numBuf, sizeof(numBuf), "{\"slot\":%d,\"id\":%d,\"name\":", slot, static_cast<int>(item.sIndex));
+    out.append(numBuf);
+    AppendJsonEscaped(out, valid ? g_pItemList[item.sIndex].Name : "");
+    const int amount = valid ? BASE_GetItemAmount(const_cast<STRUCT_ITEM*>(&item)) : 0;
+    const int refine = valid ? BASE_GetItemSanc(const_cast<STRUCT_ITEM*>(&item)) : 0;
+    std::snprintf(
+        numBuf,
+        sizeof(numBuf),
+        ",\"amount\":%d,\"refine\":%d,\"price\":%d,\"pos\":%d}",
+        amount > 0 ? amount : (valid ? 1 : 0),
+        refine,
+        valid ? g_pItemList[item.sIndex].nPrice : 0,
+        valid ? g_pItemList[item.sIndex].nPos : 0);
+    out.append(numBuf);
+  };
+
+  out.append("{\"equip\":[");
+  if (g_pObjectManager) {
+    for (int i = 0; i < 18; ++i) {
+      if (i > 0) out.push_back(',');
+      appendItem(i, g_pObjectManager->m_stMobData.Equip[i]);
+    }
+  }
+  out.append("],\"carry\":[");
+  if (g_pObjectManager) {
+    for (int i = 0; i < 60; ++i) {
+      if (i > 0) out.push_back(',');
+      appendItem(i, g_pObjectManager->m_stMobData.Carry[i]);
+    }
+  }
+  out.append("]}");
+  return out.c_str();
+}
+
+extern "C" const char* wyd_bridge_get_skills_json() {
+  static std::string out;
+  out.clear();
+  out.reserve(4096);
+
+  char numBuf[192];
+  if (!g_pObjectManager) {
+    out.assign("{\"classId\":0,\"skillPoints\":0,\"learnedMaskLo\":0,\"learnedMaskHi\":0,\"masteries\":[0,0,0],\"skills\":[]}");
+    return out.c_str();
+  }
+
+  const auto& mob = g_pObjectManager->m_stMobData;
+  const int cls = static_cast<unsigned char>(mob.Class);
+  const int baseStart = ClientClassBaseSkillStart(cls);
+  std::snprintf(
+      numBuf,
+      sizeof(numBuf),
+      "{\"classId\":%d,\"skillPoints\":%d,\"learnedMaskLo\":%u,\"learnedMaskHi\":%u,\"masteries\":[%d,%d,%d],\"skills\":[",
+      cls,
+      static_cast<int>(mob.SkillBonus),
+      mob.LearnedSkill[0],
+      mob.LearnedSkill[1],
+      static_cast<int>(mob.CurrentScore.Special[1]),
+      static_cast<int>(mob.CurrentScore.Special[2]),
+      static_cast<int>(mob.CurrentScore.Special[3]));
+  out.append(numBuf);
+
+  for (int i = 0; i < 24; ++i) {
+    if (i > 0) out.push_back(',');
+    const int skillId = baseStart + i;
+    const bool learned = (mob.LearnedSkill[0] & (1u << i)) != 0;
+    const int itemIdx = ClientSkillIndexToItemIndex(cls, skillId);
+    const char* name = (itemIdx >= 0 && itemIdx < MAX_ITEMLIST) ? g_pItemList[itemIdx].Name : "";
+    std::snprintf(numBuf, sizeof(numBuf), "{\"index\":%d,\"skillId\":%d,\"learned\":%s,\"mana\":%d,\"delay\":%d,\"name\":",
+                  i,
+                  skillId,
+                  learned ? "true" : "false",
+                  (skillId >= 0 && skillId < MAX_SPELL_LIST) ? g_pSpell[skillId].ManaSpent : 0,
+                  (skillId >= 0 && skillId < MAX_SPELL_LIST) ? g_pSpell[skillId].Delay : 0);
+    out.append(numBuf);
+    AppendJsonEscaped(out, name);
+    out.push_back('}');
+  }
+  out.append("]}");
+  return out.c_str();
+}
+
+extern "C" const char* wyd_bridge_get_npc_dialog_json() {
+  static std::string out;
+  out.clear();
+  out.reserve(4096);
+
+  TMFieldScene* field = CurrentFieldScene();
+  if (!field || !field->m_bMobileShopOpen) {
+    out.assign("{\"open\":false,\"npcId\":0,\"npcName\":\"\",\"dialogText\":\"\",\"shopType\":0,\"items\":[]}");
+    return out.c_str();
+  }
+
+  TMHuman* npc = (g_pObjectManager && field->m_dwMobileShopNpcId)
+                     ? g_pObjectManager->GetHumanByID(field->m_dwMobileShopNpcId)
+                     : nullptr;
+  char numBuf[128];
+  std::snprintf(numBuf, sizeof(numBuf), "{\"open\":true,\"npcId\":%u,\"npcName\":", field->m_dwMobileShopNpcId);
+  out.append(numBuf);
+  AppendJsonEscaped(out, npc ? npc->m_szName : "");
+  out.append(",\"dialogText\":\"\",\"shopType\":");
+  std::snprintf(numBuf, sizeof(numBuf), "%d,\"items\":[", field->m_nMobileShopType);
+  out.append(numBuf);
+  bool first = true;
+  for (int i = 0; i < field->m_nMobileShopItemCount && i < 39; ++i) {
+    const STRUCT_ITEM& it = field->m_stMobileShopItems[i];
+    if (it.sIndex <= 0 || it.sIndex >= MAX_ITEMLIST) continue;
+    if (!first) out.push_back(',');
+    first = false;
+    std::snprintf(numBuf, sizeof(numBuf), "{\"slot\":%d,\"id\":%d,\"price\":%d,\"name\":",
+                  i, static_cast<int>(it.sIndex), g_pItemList[it.sIndex].nPrice);
+    out.append(numBuf);
+    AppendJsonEscaped(out, g_pItemList[it.sIndex].Name);
+    out.push_back('}');
+  }
+  out.append("]}");
+  return out.c_str();
+}
+
+extern "C" const char* wyd_bridge_get_chat_json(unsigned int sinceSeq) {
+  static std::string out;
+  out.clear();
+  out.reserve(4096);
+
+  TMFieldScene* field = CurrentFieldScene();
+  if (!field || !field->m_pChatList) {
+    out.assign("{\"lastSeq\":0,\"messages\":[]}");
+    return out.c_str();
+  }
+
+  const int total = field->m_pChatList->m_nNumItem;
+  const unsigned int lastSeq = total > 0 ? static_cast<unsigned int>(total) : 0u;
+  int start = static_cast<int>(sinceSeq);
+  if (start < 0) start = 0;
+  if (total - start > 30) start = total - 30;
+  if (start < 0) start = 0;
+
+  char numBuf[64];
+  std::snprintf(numBuf, sizeof(numBuf), "{\"lastSeq\":%u,\"messages\":[", lastSeq);
+  out.append(numBuf);
+  bool first = true;
+  for (int i = start; i < total; ++i) {
+    SListBoxItem* item = field->m_pChatList->m_pItemList[i];
+    if (!item) continue;
+    const char* text = item->GetText();
+    if (!text || !text[0]) continue;
+    if (!first) out.push_back(',');
+    first = false;
+    std::snprintf(numBuf, sizeof(numBuf), "{\"seq\":%d,\"text\":", i + 1);
+    out.append(numBuf);
+    AppendJsonEscaped(out, text);
+    out.push_back('}');
+  }
+  out.append("]}");
+  return out.c_str();
+}
+
+extern "C" int wyd_mobile_set_move_vector(float dx, float dy) {
+  TMFieldScene* field = CurrentFieldScene();
+  return field ? field->SetMobileMoveVector(dx, dy) : 0;
+}
+
+extern "C" int wyd_mobile_move_to(int x, int y) {
+  TMFieldScene* field = CurrentFieldScene();
+  return field ? field->StartMobileAutoMove(x, y) : 0;
+}
+
+extern "C" int wyd_mobile_stop_auto_move() {
+  TMFieldScene* field = CurrentFieldScene();
+  if (!field) return 0;
+  field->StopMobileAutoMove();
+  return 1;
+}
+
+extern "C" int wyd_mobile_lock_target(int entityIdOrNearest, int cycleNext) {
+  TMFieldScene* field = CurrentFieldScene();
+  return field ? field->MobileLockTarget(entityIdOrNearest, cycleNext) : 0;
+}
+
+extern "C" int wyd_mobile_basic_attack() {
+  TMFieldScene* field = CurrentFieldScene();
+  return field ? field->MobileBasicAttack() : 0;
+}
+
+extern "C" int wyd_mobile_cast_skill(int slotIndex) {
+  TMFieldScene* field = CurrentFieldScene();
+  return field ? field->MobileCastSkill(slotIndex) : 0;
+}
+
+extern "C" int wyd_mobile_cast_transcendence() {
+  TMFieldScene* field = CurrentFieldScene();
+  if (!field || !g_pObjectManager) return 0;
+  const int cls = static_cast<unsigned char>(g_pObjectManager->m_stMobData.Class);
+  const int skillId = (cls == 4) ? 143 : (ClientClassBaseSkillStart(cls) + 23);
+  int targetId = field->m_pTargetHuman ? static_cast<int>(field->m_pTargetHuman->m_dwID) : 0;
+  if (targetId <= 0) {
+    targetId = field->MobileLockTarget(0, 0);
+  }
+  if (targetId <= 0 && field->m_pMyHuman) {
+    targetId = static_cast<int>(field->m_pMyHuman->m_dwID);
+  }
+  return wyd_send_transcendence_cast(skillId, targetId);
+}
+
+extern "C" int wyd_mobile_use_potion(int kind) {
+  TMFieldScene* field = CurrentFieldScene();
+  if (!field) return 0;
+  return (kind == 1) ? static_cast<int>(field->UseMPotion()) : static_cast<int>(field->UseHPotion());
+}
+
+extern "C" int wyd_mobile_interact_npc(int npcId) {
+  TMFieldScene* field = CurrentFieldScene();
+  return field ? field->MobileInteractNpc(npcId) : 0;
+}
+
+extern "C" int wyd_mobile_shop_buy(int shopSlot) {
+  TMFieldScene* field = CurrentFieldScene();
+  return field ? field->MobileShopBuy(shopSlot) : 0;
+}
+
+extern "C" int wyd_mobile_shop_close() {
+  TMFieldScene* field = CurrentFieldScene();
+  return field ? field->MobileShopClose() : 0;
+}
+
+extern "C" int wyd_mobile_inventory_action(int action, int slot, int targetSlot) {
+  TMFieldScene* field = CurrentFieldScene();
+  return field ? field->MobileInventoryAction(action, slot, targetSlot) : 0;
+}
+
+extern "C" int wyd_mobile_send_chat(int channel, const char* utf8Text) {
+  TMFieldScene* field = CurrentFieldScene();
+  return field ? field->MobileSendChat(channel, utf8Text) : 0;
+}
+
+extern "C" int wyd_mobile_login(const char* account, const char* password, int serverGroup, int serverIndex) {
+  if (!g_pObjectManager || !g_pApp || !account || !password) return 0;
+  const char* host = nullptr;
+  if (serverGroup >= 0 && serverGroup < MAX_SERVERGROUP && serverIndex >= 1 && serverIndex < MAX_SERVERNUMBER &&
+      g_pServerList[serverGroup][serverIndex][0] != '\0') {
+    g_pObjectManager->m_nServerGroupIndex = serverGroup;
+    g_pObjectManager->m_nServerIndex = serverIndex;
+    host = g_pServerList[serverGroup][serverIndex];
+  } else if (g_pServerList[0][1][0] != '\0') {
+    g_pObjectManager->m_nServerGroupIndex = 0;
+    g_pObjectManager->m_nServerIndex = 1;
+    host = g_pServerList[0][1];
+  }
+  return wyd_debug_selectserver_login(account, password, host);
+}
+
+extern "C" int wyd_mobile_select_char(int slot) {
+  return wyd_debug_selectchar_enter(slot);
+}
+
+extern "C" int wyd_mobile_create_char(int slot, const char* utf8Name, int classId) {
+  (void)slot;
+  if (!g_pObjectManager || !utf8Name || !utf8Name[0]) return 0;
+  TMScene* scene = g_pObjectManager->GetCurrentScene();
+  if (!scene || scene->GetSceneType() != ESCENE_TYPE::ESCENE_SELCHAR) return 0;
+  auto* sel = static_cast<TMSelectCharScene*>(scene);
+  if (classId >= 0 && classId < TMSelectCharScene::kCreateClassCount) {
+    sel->SelectCreateClass(classId);
+  }
+  return wyd_debug_createchar_submit(utf8Name);
+}
+
+extern "C" int wyd_mobile_submit_pin(const char* pin6) {
+  return wyd_debug_selectchar_unlock(pin6);
 }

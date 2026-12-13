@@ -1065,6 +1065,7 @@ int TMSelectServerScene::InitializeScene()
 					g_pSoundManager->GetSoundData(101)->Play(0);
 
 			SwapLauncher();
+			SyncUiChromeMode();
 #if defined(__EMSCRIPTEN__)
 			WasmSelServerLog("[selserver:init] success");
 #endif

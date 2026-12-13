@@ -1,4 +1,5 @@
 #include "pch.h"
+#include <algorithm>
 #include "TMFieldScene.h"
 #include "OpenWydOptimized.h"
 #include "WydMProtocol.h"
@@ -539,6 +540,21 @@ TMFieldScene::TMFieldScene()
 	m_sShopTarget = 0;
 	m_bEventCouponClick = 0;
 	m_bEventCouponOpen = 0;
+	m_fMobileMoveX = 0.0f;
+	m_fMobileMoveY = 0.0f;
+	m_dwLastMobileMoveSend = 0;
+	m_bMobileAutoMove = 0;
+	m_nMobileAutoMoveTargetX = 0;
+	m_nMobileAutoMoveTargetY = 0;
+	m_dwMobileAutoMoveLastCheck = 0;
+	m_fMobileAutoMoveLastPosX = 0.0f;
+	m_fMobileAutoMoveLastPosY = 0.0f;
+	m_nMobileAutoMoveDetourSign = 1;
+	m_bMobileShopOpen = 0;
+	m_nMobileShopType = 0;
+	m_dwMobileShopNpcId = 0;
+	m_nMobileShopItemCount = 0;
+	memset(m_stMobileShopItems, 0, sizeof(m_stMobileShopItems));
 }
 
 TMFieldScene::~TMFieldScene()
@@ -2209,6 +2225,7 @@ int TMFieldScene::InitializeScene()
 
 	LOG_WRITELOG(">> Init Field Scene::End\r\n");
 	g_bEffectFirst = 1;
+	SyncUiChromeMode();
 	return 1;
 }
 
@@ -6652,6 +6669,7 @@ int TMFieldScene::FrameMove(unsigned int dwServerTime)
 
 	AirMove_Main(dwServerTime);
 	Affect_Main(dwServerTime);
+	UpdateMobileMovement(dwServerTime);
 
 	if ((m_pGround->m_vecOffsetIndex.x != 8 || m_pGround->m_vecOffsetIndex.y != 15) && 
 		(m_pGround->m_vecOffsetIndex.x != 8 || m_pGround->m_vecOffsetIndex.y != 16) && 
@@ -12376,6 +12394,9 @@ void TMFieldScene::SetVisibleShop(int bShow)
 
 		g_pObjectManager->m_RMBShopOpen = 0;
 		m_bEventCouponOpen = 0;
+		m_bMobileShopOpen = 0;
+		m_nMobileShopType = 0;
+		m_nMobileShopItemCount = 0;
 	}
 
 	m_pShopPanel->SetVisible(bShow);
@@ -19586,6 +19607,12 @@ int TMFieldScene::OnPacketShopList(MSG_STANDARD* pStd)
 			if (pItem)
 				m_pGridShop->AddItem(pItem, 4, 7);
 		}
+		m_bMobileShopOpen = 1;
+		m_nMobileShopType = 1;
+		m_dwMobileShopNpcId = m_pGridShop ? m_pGridShop->m_dwMerchantID : m_sShopTarget;
+		m_nMobileShopItemCount = 27;
+		memset(m_stMobileShopItems, 0, sizeof(m_stMobileShopItems));
+		memcpy(m_stMobileShopItems, pShopList->List, sizeof(STRUCT_ITEM) * 27);
 		g_pObjectManager->m_nTax = pShopList->Tax;
 		SetVisibleShop(1);
 	}
@@ -19654,6 +19681,12 @@ int TMFieldScene::OnPacketShopList(MSG_STANDARD* pStd)
 				m_pGridSkillMaster->AddItem(pItem, k % 9 % 4, k / 9 + (k - k / 9) / 4);
 		}
 
+		m_bMobileShopOpen = 1;
+		m_nMobileShopType = 3;
+		m_dwMobileShopNpcId = m_pGridSkillMaster ? m_pGridSkillMaster->m_dwMerchantID : m_sShopTarget;
+		m_nMobileShopItemCount = 27;
+		memset(m_stMobileShopItems, 0, sizeof(m_stMobileShopItems));
+		memcpy(m_stMobileShopItems, pShopList->List, sizeof(STRUCT_ITEM) * 27);
 		if (!m_pSkillMPanel->IsVisible())
 			SetVisibleSkillMaster();
 	}
@@ -24699,5 +24732,543 @@ DWORD WINAPI Guildmark_Download(void* pArg)
 	if(m_hHttpFile != nullptr)
 		InternetCloseHandle(m_hHttpFile);
 
+	return 1;
+}
+
+int TMFieldScene::SetMobileMoveVector(float dx, float dy)
+{
+	if (!m_pMyHuman || m_pMyHuman->m_stScore.Hp <= 0)
+		return 0;
+
+	const float magSq = dx * dx + dy * dy;
+	if (magSq < 0.01f)
+	{
+		const bool wasMoving = (m_fMobileMoveX * m_fMobileMoveX + m_fMobileMoveY * m_fMobileMoveY) >= 0.01f;
+		m_fMobileMoveX = 0.0f;
+		m_fMobileMoveY = 0.0f;
+		if (wasMoving)
+		{
+			const int curX = static_cast<int>(m_pMyHuman->m_vecPosition.x);
+			const int curY = static_cast<int>(m_pMyHuman->m_vecPosition.y);
+			MSG_Action stStop{};
+			stStop.Header.ID = m_pMyHuman->m_dwID;
+			stStop.Header.Type = MSG_Action_Stop_Opcode;
+			stStop.PosX = static_cast<unsigned short>(curX);
+			stStop.PosY = static_cast<unsigned short>(curY);
+			stStop.TargetX = static_cast<unsigned short>(curX);
+			stStop.TargetY = static_cast<unsigned short>(curY);
+			stStop.Speed = g_nMyHumanSpeed > 0 ? g_nMyHumanSpeed : 3;
+			SendOneMessage(reinterpret_cast<char*>(&stStop), sizeof(stStop));
+		}
+		return 1;
+	}
+
+	const float mag = sqrtf(magSq);
+	m_fMobileMoveX = dx / mag;
+	m_fMobileMoveY = dy / mag;
+	if (m_bMobileAutoMove)
+		StopMobileAutoMove();
+	return 1;
+}
+
+int TMFieldScene::StartMobileAutoMove(int x, int y)
+{
+	if (!m_pMyHuman || x <= 0 || y <= 0 || x >= 4096 || y >= 4096)
+		return 0;
+
+	m_fMobileMoveX = 0.0f;
+	m_fMobileMoveY = 0.0f;
+	m_bMobileAutoMove = 1;
+	m_nMobileAutoMoveTargetX = x;
+	m_nMobileAutoMoveTargetY = y;
+	m_dwMobileAutoMoveLastCheck = g_pTimerManager ? g_pTimerManager->GetServerTime() : 0;
+	m_fMobileAutoMoveLastPosX = m_pMyHuman->m_vecPosition.x;
+	m_fMobileAutoMoveLastPosY = m_pMyHuman->m_vecPosition.y;
+	m_dwLastMobileMoveSend = 0;
+	return 1;
+}
+
+void TMFieldScene::StopMobileAutoMove()
+{
+	m_bMobileAutoMove = 0;
+	m_nMobileAutoMoveTargetX = 0;
+	m_nMobileAutoMoveTargetY = 0;
+}
+
+void TMFieldScene::UpdateMobileMovement(unsigned int dwServerTime)
+{
+	if (!m_pMyHuman || m_pMyHuman->m_stScore.Hp <= 0)
+		return;
+
+	const float magSq = m_fMobileMoveX * m_fMobileMoveX + m_fMobileMoveY * m_fMobileMoveY;
+	if (magSq >= 0.01f)
+	{
+		if (dwServerTime < m_dwLastMobileMoveSend + 180u)
+			return;
+
+		float fx = 0.0f;
+		float fz = 1.0f;
+		if (g_pObjectManager && g_pObjectManager->m_pCamera)
+		{
+			TMVector3 look = g_pObjectManager->m_pCamera->GetCameraLookatDir();
+			const float len = sqrtf(look.x * look.x + look.z * look.z);
+			if (len > 0.001f)
+			{
+				fx = look.x / len;
+				fz = look.z / len;
+			}
+		}
+
+		const float worldDx = m_fMobileMoveX * fz + m_fMobileMoveY * fx;
+		const float worldDy = m_fMobileMoveX * (-fx) + m_fMobileMoveY * fz;
+		const int curX = static_cast<int>(m_pMyHuman->m_vecPosition.x);
+		const int curY = static_cast<int>(m_pMyHuman->m_vecPosition.y);
+		int targetX = curX + static_cast<int>(worldDx * 5.0f + (worldDx >= 0.0f ? 0.5f : -0.5f));
+		int targetY = curY + static_cast<int>(worldDy * 5.0f + (worldDy >= 0.0f ? 0.5f : -0.5f));
+		if (targetX == curX && targetY == curY)
+		{
+			targetX = curX + (worldDx > 0.1f ? 1 : (worldDx < -0.1f ? -1 : 0));
+			targetY = curY + (worldDy > 0.1f ? 1 : (worldDy < -0.1f ? -1 : 0));
+		}
+		if (targetX < 1) targetX = 1;
+		if (targetY < 1) targetY = 1;
+		if (targetX > 4094) targetX = 4094;
+		if (targetY > 4094) targetY = 4094;
+
+		m_pMyHuman->GetRoute(IVector2{ targetX, targetY }, 8, 0);
+		m_dwLastMobileMoveSend = dwServerTime;
+		return;
+	}
+
+	if (!m_bMobileAutoMove)
+		return;
+
+	const int curX = static_cast<int>(m_pMyHuman->m_vecPosition.x);
+	const int curY = static_cast<int>(m_pMyHuman->m_vecPosition.y);
+	const int dist = BASE_GetDistance(curX, curY, m_nMobileAutoMoveTargetX, m_nMobileAutoMoveTargetY);
+	if (dist <= 2)
+	{
+		StopMobileAutoMove();
+		return;
+	}
+
+	if (dwServerTime >= m_dwMobileAutoMoveLastCheck + 3000u)
+	{
+		const float movedX = m_pMyHuman->m_vecPosition.x - m_fMobileAutoMoveLastPosX;
+		const float movedY = m_pMyHuman->m_vecPosition.y - m_fMobileAutoMoveLastPosY;
+		const float movedDistSq = movedX * movedX + movedY * movedY;
+		m_dwMobileAutoMoveLastCheck = dwServerTime;
+		m_fMobileAutoMoveLastPosX = m_pMyHuman->m_vecPosition.x;
+		m_fMobileAutoMoveLastPosY = m_pMyHuman->m_vecPosition.y;
+		if (movedDistSq < 1.0f)
+		{
+			const float dirX = static_cast<float>(m_nMobileAutoMoveTargetX - curX);
+			const float dirY = static_cast<float>(m_nMobileAutoMoveTargetY - curY);
+			const float angle = atan2f(dirY, dirX) + static_cast<float>(m_nMobileAutoMoveDetourSign) * 0.78539816f;
+			m_nMobileAutoMoveDetourSign = -m_nMobileAutoMoveDetourSign;
+			int detourX = curX + static_cast<int>(cosf(angle) * 6.0f);
+			int detourY = curY + static_cast<int>(sinf(angle) * 6.0f);
+			if (detourX < 1) detourX = 1;
+			if (detourY < 1) detourY = 1;
+			if (detourX > 4094) detourX = 4094;
+			if (detourY > 4094) detourY = 4094;
+			m_pMyHuman->GetRoute(IVector2{ detourX, detourY }, 8, 0);
+			m_dwLastMobileMoveSend = dwServerTime;
+			return;
+		}
+	}
+
+	if (dwServerTime < m_dwLastMobileMoveSend + 650u)
+		return;
+
+	int stepX = m_nMobileAutoMoveTargetX;
+	int stepY = m_nMobileAutoMoveTargetY;
+	if (dist > 10)
+	{
+		const float ratio = 9.0f / static_cast<float>(dist);
+		stepX = curX + static_cast<int>((m_nMobileAutoMoveTargetX - curX) * ratio);
+		stepY = curY + static_cast<int>((m_nMobileAutoMoveTargetY - curY) * ratio);
+	}
+
+	char routeBuf[48]{};
+	int plannedX = stepX;
+	int plannedY = stepY;
+	if (!BASE_GetRoute(curX, curY, &plannedX, &plannedY, routeBuf, 10, reinterpret_cast<char*>(m_HeightMapData), 8))
+	{
+		plannedX = stepX;
+		plannedY = stepY;
+	}
+	m_pMyHuman->GetRoute(IVector2{ plannedX, plannedY }, 10, 0);
+	m_dwLastMobileMoveSend = dwServerTime;
+}
+
+int TMFieldScene::MobileLockTarget(int entityIdOrNearest, int cycleNext)
+{
+	if (!m_pMyHuman || !m_pHumanContainer)
+		return 0;
+
+	if (entityIdOrNearest > 0 && !cycleNext)
+	{
+		TMHuman* found = g_pObjectManager ? g_pObjectManager->GetHumanByID(static_cast<unsigned int>(entityIdOrNearest)) : nullptr;
+		if (found && found != m_pMyHuman && found->m_stScore.Hp > 0)
+		{
+			m_pTargetHuman = found;
+			m_pAutoTarget = found;
+			return static_cast<int>(found->m_dwID);
+		}
+		return 0;
+	}
+
+	TMHuman* candidates[64]{};
+	float dists[64]{};
+	int count = 0;
+	auto* node = static_cast<TMHuman*>(m_pHumanContainer->m_pDown);
+	int guard = 0;
+	while (node && guard < 1000 && count < 64)
+	{
+		++guard;
+		if (node != m_pMyHuman && node->m_stScore.Hp > 0 && node->m_dwID >= 1000 && !node->IsMerchant() && !node->m_TradeDesc[0])
+		{
+			const float dx = node->m_vecPosition.x - m_pMyHuman->m_vecPosition.x;
+			const float dy = node->m_vecPosition.y - m_pMyHuman->m_vecPosition.y;
+			const float d2 = dx * dx + dy * dy;
+			if (d2 <= 20.0f * 20.0f)
+			{
+				candidates[count] = node;
+				dists[count] = d2;
+				++count;
+			}
+		}
+		node = static_cast<TMHuman*>(node->m_pNextLink);
+	}
+
+	if (count == 0)
+	{
+		m_pTargetHuman = nullptr;
+		return 0;
+	}
+
+	for (int i = 0; i < count; ++i)
+	{
+		for (int j = i + 1; j < count; ++j)
+		{
+			if (dists[j] < dists[i])
+			{
+				std::swap(dists[i], dists[j]);
+				std::swap(candidates[i], candidates[j]);
+			}
+		}
+	}
+
+	int pick = 0;
+	if (cycleNext && m_pTargetHuman)
+	{
+		for (int i = 0; i < count; ++i)
+		{
+			if (candidates[i] == m_pTargetHuman)
+			{
+				pick = (i + 1) % count;
+				break;
+			}
+		}
+	}
+
+	m_pTargetHuman = candidates[pick];
+	m_pAutoTarget = candidates[pick];
+	return static_cast<int>(candidates[pick]->m_dwID);
+}
+
+int TMFieldScene::MobileBasicAttack()
+{
+	if (!m_pMyHuman || m_pMyHuman->m_stScore.Hp <= 0)
+		return 0;
+
+	if (!m_pTargetHuman || m_pTargetHuman->m_stScore.Hp <= 0)
+	{
+		if (!MobileLockTarget(0, 0))
+			return 0;
+	}
+	if (!m_pTargetHuman)
+		return 0;
+
+	unsigned int dwServerTime = g_pTimerManager ? g_pTimerManager->GetServerTime() : 0;
+	D3DXVECTOR3 vec(m_pTargetHuman->m_vecPosition.x, m_pTargetHuman->m_fHeight, m_pTargetHuman->m_vecPosition.y);
+	TMHuman* prevOver = m_pMouseOverHuman;
+	int prevMouseOverFlag = m_pTargetHuman->m_bMouseOver;
+	m_pMouseOverHuman = m_pTargetHuman;
+	m_pTargetHuman->m_bMouseOver = 1;
+	int res = MobAttack(0, vec, dwServerTime);
+	m_pTargetHuman->m_bMouseOver = prevMouseOverFlag;
+	m_pMouseOverHuman = prevOver;
+	return res;
+}
+
+int TMFieldScene::MobileCastSkill(int slotIndex)
+{
+	if (!m_pMyHuman || !g_pObjectManager || slotIndex < 0 || slotIndex >= 20)
+		return 0;
+
+	g_pObjectManager->m_cSelectShortSkill = static_cast<char>(slotIndex);
+	TMHuman* target = m_pTargetHuman;
+	if (!target || target->m_stScore.Hp <= 0)
+	{
+		MobileLockTarget(0, 0);
+		target = m_pTargetHuman;
+	}
+
+	unsigned int dwServerTime = g_pTimerManager ? g_pTimerManager->GetServerTime() : 0;
+	D3DXVECTOR3 vec(
+		target ? target->m_vecPosition.x : m_pMyHuman->m_vecPosition.x,
+		target ? target->m_fHeight : m_pMyHuman->m_fHeight,
+		target ? target->m_vecPosition.y : m_pMyHuman->m_vecPosition.y);
+	return SkillUse(0, 0, vec, dwServerTime, 0, target);
+}
+
+int TMFieldScene::MobileInteractNpc(int npcId)
+{
+	if (!m_pMyHuman || !g_pObjectManager)
+		return 0;
+
+	TMHuman* npc = nullptr;
+	if (npcId > 0)
+	{
+		npc = g_pObjectManager->GetHumanByID(static_cast<unsigned int>(npcId));
+	}
+	else if (m_pHumanContainer)
+	{
+		float bestDist = 14.0f * 14.0f;
+		auto* node = static_cast<TMHuman*>(m_pHumanContainer->m_pDown);
+		int guard = 0;
+		while (node && guard < 1000)
+		{
+			++guard;
+			if (node != m_pMyHuman && node->m_dwID >= 1000 && node->IsMerchant())
+			{
+				const float dx = node->m_vecPosition.x - m_pMyHuman->m_vecPosition.x;
+				const float dy = node->m_vecPosition.y - m_pMyHuman->m_vecPosition.y;
+				const float d2 = dx * dx + dy * dy;
+				if (d2 < bestDist)
+				{
+					bestDist = d2;
+					npc = node;
+				}
+			}
+			node = static_cast<TMHuman*>(node->m_pNextLink);
+		}
+	}
+	if (!npc)
+		return 0;
+
+	unsigned int dwServerTime = g_pTimerManager ? g_pTimerManager->GetServerTime() : 0;
+	D3DXVECTOR3 vec(npc->m_vecPosition.x, npc->m_fHeight, npc->m_vecPosition.y);
+	TMHuman* prevOver = m_pMouseOverHuman;
+	int prevFlag = npc->m_bMouseOver;
+	m_pMouseOverHuman = npc;
+	npc->m_bMouseOver = 1;
+	m_dwNPCClickTime = 0;
+	m_dwMobileShopNpcId = npc->m_dwID;
+	int res = MouseClick_NPC(0, 0, vec, dwServerTime);
+	npc->m_bMouseOver = prevFlag;
+	m_pMouseOverHuman = prevOver;
+	return res;
+}
+
+int TMFieldScene::MobileShopBuy(int shopSlot)
+{
+	if (!m_pMyHuman || !g_pObjectManager || shopSlot < 0 || shopSlot >= m_nMobileShopItemCount)
+		return 0;
+	if (!m_bMobileShopOpen || m_stMobileShopItems[shopSlot].sIndex <= 0)
+		return 0;
+
+	int emptyCarry = -1;
+	for (int i = 0; i < 60; ++i)
+	{
+		if (g_pObjectManager->m_stMobData.Carry[i].sIndex == 0)
+		{
+			emptyCarry = i;
+			break;
+		}
+	}
+	if (emptyCarry < 0)
+		return 0;
+
+	MSG_Buy stBuy{};
+	stBuy.Header.ID = m_pMyHuman->m_dwID;
+	stBuy.Header.Type = MSG_Buy_Opcode;
+	stBuy.TargetID = static_cast<unsigned short>(m_dwMobileShopNpcId ? m_dwMobileShopNpcId : m_sShopTarget);
+	stBuy.TargetCarryPos = static_cast<short>(shopSlot);
+	stBuy.MyCarryPos = static_cast<short>(emptyCarry);
+	SendOneMessage(reinterpret_cast<char*>(&stBuy), sizeof(stBuy));
+	return 1;
+}
+
+int TMFieldScene::MobileShopClose()
+{
+	m_bMobileShopOpen = 0;
+	m_nMobileShopType = 0;
+	m_nMobileShopItemCount = 0;
+	if (m_pShopPanel && m_pShopPanel->IsVisible())
+		SetVisibleShop(0);
+	if (m_pSkillMPanel && m_pSkillMPanel->IsVisible())
+		m_pSkillMPanel->SetVisible(0);
+	return 1;
+}
+
+int TMFieldScene::MobileInventoryAction(int action, int slot, int targetSlot)
+{
+	if (!m_pMyHuman || !g_pObjectManager)
+		return 0;
+
+	if (action == 0)
+	{
+		if (slot < 0 || slot >= 60)
+			return 0;
+		const STRUCT_ITEM& item = g_pObjectManager->m_stMobData.Carry[slot];
+		if (item.sIndex <= 0 || item.sIndex >= MAX_ITEMLIST)
+			return 0;
+		const int itemPos = g_pItemList[item.sIndex].nPos;
+		if (itemPos > 0)
+		{
+			int destEquip = targetSlot;
+			if (destEquip < 0 || destEquip >= 18)
+			{
+				for (int bit = 0; bit < 16; ++bit)
+				{
+					if (itemPos & (1 << bit))
+					{
+						destEquip = bit;
+						break;
+					}
+				}
+			}
+			if (destEquip < 0 || destEquip >= 18)
+				return 0;
+			MSG_SwapItem stSwap{};
+			stSwap.Header.ID = m_pMyHuman->m_dwID;
+			stSwap.Header.Type = MSG_SwapItem_Opcode;
+			stSwap.SourType = 1;
+			stSwap.SourPos = static_cast<char>(slot);
+			stSwap.DestType = 0;
+			stSwap.DestPos = static_cast<char>(destEquip);
+			SendOneMessage(reinterpret_cast<char*>(&stSwap), sizeof(stSwap));
+			return 1;
+		}
+		MSG_UseItem stUse{};
+		stUse.Header.ID = g_pObjectManager->m_dwCharID;
+		stUse.Header.Type = MSG_UseItem_Opcode;
+		stUse.SourType = 1;
+		stUse.SourPos = slot;
+		stUse.DestType = 1;
+		stUse.DestPos = targetSlot >= 0 ? targetSlot : 0;
+		stUse.GridX = static_cast<unsigned short>(m_pMyHuman->m_vecPosition.x);
+		stUse.GridY = static_cast<unsigned short>(m_pMyHuman->m_vecPosition.y);
+		stUse.ItemID = static_cast<unsigned short>(item.sIndex);
+		SendOneMessage(reinterpret_cast<char*>(&stUse), sizeof(stUse));
+		return 1;
+	}
+	else if (action == 1)
+	{
+		if (slot < 0 || slot >= 18)
+			return 0;
+		int destCarry = targetSlot;
+		if (destCarry < 0 || destCarry >= 60)
+		{
+			for (int i = 0; i < 60; ++i)
+			{
+				if (g_pObjectManager->m_stMobData.Carry[i].sIndex == 0)
+				{
+					destCarry = i;
+					break;
+				}
+			}
+		}
+		if (destCarry < 0 || destCarry >= 60)
+			return 0;
+		MSG_SwapItem stSwap{};
+		stSwap.Header.ID = m_pMyHuman->m_dwID;
+		stSwap.Header.Type = MSG_SwapItem_Opcode;
+		stSwap.SourType = 0;
+		stSwap.SourPos = static_cast<char>(slot);
+		stSwap.DestType = 1;
+		stSwap.DestPos = static_cast<char>(destCarry);
+		SendOneMessage(reinterpret_cast<char*>(&stSwap), sizeof(stSwap));
+		return 1;
+	}
+	else if (action == 2)
+	{
+		if (slot < 0 || slot >= 60 || !m_bMobileShopOpen)
+			return 0;
+		MSG_Sell stSell{};
+		stSell.Header.ID = m_pMyHuman->m_dwID;
+		stSell.Header.Type = MSG_Sell_Opcode;
+		stSell.TargetID = static_cast<unsigned short>(m_dwMobileShopNpcId ? m_dwMobileShopNpcId : m_sShopTarget);
+		stSell.MyType = 1;
+		stSell.MyPos = static_cast<short>(slot);
+		SendOneMessage(reinterpret_cast<char*>(&stSell), sizeof(stSell));
+		return 1;
+	}
+	else if (action == 3)
+	{
+		if (slot < 0 || slot >= 60)
+			return 0;
+		const short itemIdx = g_pObjectManager->m_stMobData.Carry[slot].sIndex;
+		if (itemIdx <= 0)
+			return 0;
+		MSG_STANDARDPARM2 stDelete{};
+		stDelete.Header.ID = m_pMyHuman->m_dwID;
+		stDelete.Header.Type = MSG_DeleteItem_Opcode;
+		stDelete.Parm1 = slot;
+		stDelete.Parm2 = itemIdx;
+		SendOneMessage(reinterpret_cast<char*>(&stDelete), sizeof(stDelete));
+		return 1;
+	}
+	return 0;
+}
+
+int TMFieldScene::MobileSendChat(int channel, const char* utf8Text)
+{
+	if (!m_pMyHuman || !g_pObjectManager || !utf8Text || !utf8Text[0])
+		return 0;
+
+	if (channel == 0)
+	{
+		MSG_MessageChat stMsg{};
+		stMsg.Header.ID = g_pObjectManager->m_dwCharID;
+		stMsg.Header.Type = MSG_MessageChat_Opcode;
+		snprintf(stMsg.String, sizeof(stMsg.String), "%s", utf8Text);
+		BASE_TransCurse(stMsg.String);
+		SendOneMessage(reinterpret_cast<char*>(&stMsg), sizeof(stMsg));
+		if (m_pChatList)
+		{
+			char line[192]{};
+			snprintf(line, sizeof(line), "[%s]> %s", g_pObjectManager->m_stMobData.MobName, stMsg.String);
+			m_pChatList->AddItem(new SListBoxItem(line, 0xFFFFFFFF, 0.0f, 0.0f, 300.0f, 16.0f, 0, 0x77777777, 1, 0));
+		}
+		return 1;
+	}
+
+	MSG_MessageWhisper stWhisper{};
+	stWhisper.Header.ID = g_pObjectManager->m_dwCharID;
+	stWhisper.Header.Type = MSG_MessageWhisper_Opcode;
+	if (channel == 1)
+	{
+		snprintf(stWhisper.String, sizeof(stWhisper.String), "=%s", utf8Text);
+	}
+	else if (channel == 2)
+	{
+		snprintf(stWhisper.String, sizeof(stWhisper.String), "--%s", utf8Text);
+	}
+	else
+	{
+		snprintf(stWhisper.String, sizeof(stWhisper.String), "%s", utf8Text);
+	}
+	BASE_TransCurse(stWhisper.String);
+	SendOneMessage(reinterpret_cast<char*>(&stWhisper), sizeof(stWhisper));
+	if (m_pChatList)
+	{
+		char line[192]{};
+		snprintf(line, sizeof(line), "[%s]> %s", g_pObjectManager->m_stMobData.MobName, utf8Text);
+		m_pChatList->AddItem(new SListBoxItem(line, 0xFFAAFFAA, 0.0f, 0.0f, 300.0f, 16.0f, 0, 0x77777777, 1, 0));
+	}
 	return 1;
 }

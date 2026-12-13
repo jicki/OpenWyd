@@ -97,6 +97,11 @@ public:
     void CheckPKNonePK(int nServerIndex);
     void LogMsgCriticalError(int Type, int ID, int nMesh, int X, int Y);
     void DeleteOwnerAllContainer();
+    void SyncUiChromeMode();
+    static void SetUiChromeMode(int mode);
+    static int GetUiChromeMode();
+    static void SetPowerSaveFps(int fps);
+    static int GetPowerSaveFps();
 
 public:
     ESCENE_TYPE m_eSceneType; // 36
