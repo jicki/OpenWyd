@@ -10,8 +10,8 @@ func TestEmbeddedMigrationsInclude0004WorldEventsAndSeasonConfig(t *testing.T) {
 	if err != nil {
 		t.Fatalf("loadMigrations() failed: %v", err)
 	}
-	if len(list) != 6 {
-		t.Fatalf("expected 6 embedded migrations, got %d", len(list))
+	if len(list) != 7 {
+		t.Fatalf("expected 7 embedded migrations, got %d", len(list))
 	}
 	for i, m := range list {
 		if m.version != i+1 {
@@ -48,6 +48,32 @@ func TestEmbeddedMigrationsInclude0004WorldEventsAndSeasonConfig(t *testing.T) {
 		}
 		if !strings.Contains(m6.downSQL, want) {
 			t.Fatalf("0006 down SQL missing drop for %q", want)
+		}
+	}
+	m7 := list[6]
+	for _, want := range []string{
+		"liveops_configs",
+		"liveops_announcements",
+		"liveops_events",
+		"liveops_mails",
+		"liveops_mail_receipts",
+		"liveops_settlements",
+		"ux_liveops_mail_receipts_account_claim",
+	} {
+		if !strings.Contains(m7.upSQL, want) {
+			t.Fatalf("0007 up SQL missing %q", want)
+		}
+	}
+	for _, want := range []string{
+		"liveops_configs",
+		"liveops_announcements",
+		"liveops_events",
+		"liveops_mails",
+		"liveops_mail_receipts",
+		"liveops_settlements",
+	} {
+		if !strings.Contains(m7.downSQL, want) {
+			t.Fatalf("0007 down SQL missing drop for %q", want)
 		}
 	}
 }
