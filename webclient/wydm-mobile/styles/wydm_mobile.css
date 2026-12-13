@@ -1,0 +1,755 @@
+:root {
+  --wydm-bg: rgba(11, 14, 24, 0.86);
+  --wydm-bg-strong: rgba(10, 12, 22, 0.95);
+  --wydm-gold: #e8c36a;
+  --wydm-gold-dim: rgba(232, 195, 106, 0.38);
+  --wydm-text: #f3ecd9;
+  --wydm-muted: #a9a28f;
+  --wydm-hp: #d94646;
+  --wydm-mp: #357de0;
+  --wydm-exp: #d6a43c;
+  --wydm-safe-top: env(safe-area-inset-top, 0px);
+  --wydm-safe-right: env(safe-area-inset-right, 0px);
+  --wydm-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --wydm-safe-left: env(safe-area-inset-left, 0px);
+}
+
+#wydm-mobile-root {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  color: var(--wydm-text);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#wydm-mobile-root input,
+#wydm-mobile-root textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.wydm-hud-card {
+  pointer-events: auto;
+  background: var(--wydm-bg);
+  border: 1px solid var(--wydm-gold-dim);
+  border-radius: 10px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(6px);
+  color: var(--wydm-text);
+}
+
+/* Field HUD Layout */
+.wydm-field-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.wydm-player-card {
+  position: absolute;
+  top: calc(10px + var(--wydm-safe-top));
+  left: calc(10px + var(--wydm-safe-left));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  width: 224px;
+  cursor: pointer;
+}
+
+.wydm-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #463218, #19130b);
+  border: 2px solid var(--wydm-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: var(--wydm-gold);
+  flex: 0 0 auto;
+}
+
+.wydm-player-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.wydm-player-name {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wydm-bar {
+  position: relative;
+  height: 11px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.wydm-bar-exp {
+  height: 4px;
+}
+
+.wydm-bar-fill {
+  height: 100%;
+  width: 0%;
+  transition: width 120ms linear;
+}
+
+.wydm-bar-hp .wydm-bar-fill {
+  background: linear-gradient(90deg, #a62424, var(--wydm-hp));
+}
+
+.wydm-bar-mp .wydm-bar-fill {
+  background: linear-gradient(90deg, #1f53a6, var(--wydm-mp));
+}
+
+.wydm-bar-exp .wydm-bar-fill {
+  background: linear-gradient(90deg, #b88424, var(--wydm-exp));
+}
+
+.wydm-bar-text {
+  position: absolute;
+  inset: 0;
+  font-size: 9px;
+  line-height: 11px;
+  text-align: center;
+  text-shadow: 0 1px 2px #000;
+}
+
+.wydm-buff-row {
+  font-size: 10px;
+  color: var(--wydm-gold);
+}
+
+.wydm-target-card {
+  position: absolute;
+  top: calc(10px + var(--wydm-safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: 210px;
+  padding: 6px 10px;
+  text-align: center;
+}
+
+.wydm-target-name {
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 4px;
+  color: #ffb4a8;
+}
+
+.wydm-quest-card {
+  position: absolute;
+  top: calc(86px + var(--wydm-safe-top));
+  left: calc(10px + var(--wydm-safe-left));
+  width: 196px;
+  padding: 8px 10px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wydm-quest-card.is-claimable {
+  border-color: #f4d36e;
+  box-shadow: 0 0 14px rgba(244, 211, 110, 0.45);
+}
+
+.wydm-quest-header {
+  font-size: 10px;
+  color: var(--wydm-gold);
+  margin-bottom: 2px;
+}
+
+.wydm-quest-title {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.wydm-quest-progress {
+  font-size: 11px;
+  color: var(--wydm-muted);
+  margin-top: 2px;
+}
+
+.wydm-top-right {
+  position: absolute;
+  top: calc(10px + var(--wydm-safe-top));
+  right: calc(10px + var(--wydm-safe-right));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.wydm-minimap-card {
+  padding: 6px 10px;
+  min-width: 116px;
+  text-align: right;
+}
+
+.wydm-zone-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--wydm-gold);
+}
+
+.wydm-coords {
+  font-size: 11px;
+  color: var(--wydm-muted);
+}
+
+.wydm-quick-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: 240px;
+}
+
+.wydm-mini-btn,
+.wydm-pill-btn {
+  pointer-events: auto;
+  background: var(--wydm-bg);
+  border: 1px solid var(--wydm-gold-dim);
+  color: var(--wydm-text);
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.wydm-pill-btn.is-active,
+.wydm-mini-btn:hover {
+  border-color: var(--wydm-gold);
+  background: rgba(232, 195, 106, 0.22);
+  color: #fff6dc;
+}
+
+/* 360 Joystick */
+.wydm-joystick-zone {
+  position: absolute;
+  bottom: calc(18px + var(--wydm-safe-bottom));
+  left: calc(18px + var(--wydm-safe-left));
+  width: 124px;
+  height: 124px;
+  pointer-events: auto;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wydm-joy-base {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(232, 195, 106, 0.14), rgba(11, 14, 24, 0.65));
+  border: 2px solid var(--wydm-gold-dim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.wydm-joy-ring {
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  border: 1px dashed rgba(232, 195, 106, 0.28);
+}
+
+.wydm-joy-knob {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #f5d88b, #8b6724);
+  border: 2px solid #fff0c2;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+}
+
+/* Bottom center potions + mini chat */
+.wydm-bottom-center {
+  position: absolute;
+  bottom: calc(10px + var(--wydm-safe-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(320px, calc(100vw - 380px));
+  min-width: 190px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.wydm-potion-bar {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.wydm-pot-btn {
+  border-radius: 16px;
+  border: 1px solid var(--wydm-gold-dim);
+  background: var(--wydm-bg);
+  color: var(--wydm-text);
+  font-size: 11px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.wydm-pot-hp {
+  border-color: rgba(217, 70, 70, 0.7);
+}
+
+.wydm-pot-mp {
+  border-color: rgba(53, 125, 224, 0.7);
+}
+
+.wydm-mini-chat {
+  background: var(--wydm-bg);
+  border: 1px solid var(--wydm-gold-dim);
+  border-radius: 8px;
+  padding: 5px 7px;
+}
+
+.wydm-mini-chat-lines {
+  font-size: 11px;
+  line-height: 1.35;
+  max-height: 30px;
+  overflow: hidden;
+  white-space: pre-line;
+  color: #dfd8c8;
+}
+
+.wydm-mini-chat-form {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.wydm-mini-chat-input {
+  flex: 1;
+  min-width: 0;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 6px;
+  color: var(--wydm-text);
+  font-size: 11px;
+  padding: 3px 6px;
+}
+
+.wydm-mini-chat-send {
+  background: rgba(232, 195, 106, 0.25);
+  border: 1px solid var(--wydm-gold);
+  border-radius: 6px;
+  color: var(--wydm-gold);
+  font-size: 11px;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+
+/* Bottom-right Combat Cluster */
+.wydm-combat-cluster {
+  position: absolute;
+  bottom: calc(14px + var(--wydm-safe-bottom));
+  right: calc(14px + var(--wydm-safe-right));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.wydm-combat-utility {
+  display: flex;
+  gap: 4px;
+}
+
+.wydm-skill-wheel {
+  display: grid;
+  grid-template-columns: repeat(4, 42px);
+  grid-template-rows: repeat(2, 42px);
+  gap: 6px;
+  align-items: center;
+  justify-items: center;
+}
+
+.wydm-skill-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--wydm-bg);
+  border: 1px solid var(--wydm-gold-dim);
+  color: var(--wydm-text);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wydm-skill-btn.is-cooldown {
+  opacity: 0.55;
+  color: #f3a4a4;
+}
+
+.wydm-transcend-btn {
+  border-color: #f4d36e;
+  background: radial-gradient(circle, rgba(244, 211, 110, 0.35), rgba(34, 24, 12, 0.9));
+  color: #ffe9a8;
+}
+
+.wydm-attack-btn {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #f4c65c, #995817);
+  border: 2px solid #fff2c4;
+  color: #191005;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+}
+
+/* Login & SelectChar Scenes */
+.wydm-scene-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  pointer-events: none;
+}
+
+.wydm-login-card,
+.wydm-pin-modal,
+.wydm-create-modal {
+  pointer-events: auto;
+  width: min(380px, 92vw);
+  padding: 18px 20px;
+  background: var(--wydm-bg-strong);
+  border: 1px solid var(--wydm-gold);
+  border-radius: 14px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65);
+}
+
+.wydm-brand-title {
+  margin: 0 0 4px;
+  font-size: 20px;
+  color: var(--wydm-gold);
+  text-align: center;
+}
+
+.wydm-brand-sub {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: var(--wydm-muted);
+  text-align: center;
+}
+
+.wydm-tab-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.wydm-tab-btn {
+  flex: 1;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--wydm-gold-dim);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--wydm-text);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.wydm-tab-btn.is-active {
+  background: rgba(232, 195, 106, 0.25);
+  border-color: var(--wydm-gold);
+  color: #fff6dc;
+  font-weight: 600;
+}
+
+.wydm-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.wydm-field-group label {
+  font-size: 11px;
+  color: var(--wydm-muted);
+}
+
+.wydm-input,
+.wydm-select {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--wydm-gold-dim);
+  border-radius: 8px;
+  color: var(--wydm-text);
+  padding: 8px 10px;
+  font-size: 13px;
+}
+
+.wydm-primary-btn {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid #ffe49c;
+  background: linear-gradient(180deg, #e7c061, #a87723);
+  color: #1a1106;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.wydm-secondary-btn {
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--wydm-gold-dim);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--wydm-text);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.wydm-status-msg {
+  margin-top: 8px;
+  min-height: 16px;
+  font-size: 12px;
+  color: #f4d36e;
+  text-align: center;
+}
+
+.wydm-selchar-shell {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: calc(14px + var(--wydm-safe-top)) calc(14px + var(--wydm-safe-right)) calc(14px + var(--wydm-safe-bottom)) calc(14px + var(--wydm-safe-left));
+  pointer-events: none;
+}
+
+.wydm-selchar-list {
+  pointer-events: auto;
+  width: min(260px, 42vw);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+}
+
+.wydm-char-slot-btn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--wydm-gold-dim);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--wydm-text);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.wydm-char-slot-btn.is-selected {
+  border-color: var(--wydm-gold);
+  background: rgba(232, 195, 106, 0.22);
+}
+
+.wydm-selchar-actions {
+  pointer-events: auto;
+  width: min(280px, 46vw);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wydm-class-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.wydm-class-btn {
+  padding: 7px 4px;
+  border-radius: 8px;
+  border: 1px solid var(--wydm-gold-dim);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--wydm-text);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.wydm-class-btn.is-selected {
+  border-color: var(--wydm-gold);
+  background: rgba(232, 195, 106, 0.28);
+  color: #fff6dc;
+  font-weight: 700;
+}
+
+/* Unified Drawers */
+.wydm-drawer-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 7, 14, 0.55);
+  display: flex;
+  justify-content: flex-end;
+  pointer-events: auto;
+  z-index: 40;
+}
+
+.wydm-drawer-panel {
+  width: min(440px, 92vw);
+  height: 100%;
+  background: var(--wydm-bg-strong);
+  border-left: 1px solid var(--wydm-gold);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.wydm-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--wydm-gold-dim);
+}
+
+.wydm-drawer-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--wydm-gold);
+}
+
+.wydm-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wydm-list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(232, 195, 106, 0.2);
+  font-size: 12px;
+}
+
+/* Power-save overlay */
+.wydm-powersave-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  background: rgba(2, 3, 7, 0.94);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+}
+
+.wydm-powersave-card {
+  width: min(340px, 88vw);
+  padding: 22px;
+  border-radius: 14px;
+  border: 1px solid var(--wydm-gold-dim);
+  background: rgba(15, 18, 28, 0.9);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.wydm-powersave-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--wydm-gold);
+}
+
+.wydm-powersave-stats,
+.wydm-powersave-bars {
+  font-size: 13px;
+  color: var(--wydm-text);
+}
+
+.wydm-powersave-unlock {
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--wydm-gold);
+  background: rgba(232, 195, 106, 0.22);
+  color: var(--wydm-gold);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Compact landscape mobile (915x412 and <= 480px height) */
+@media (max-height: 480px), (max-width: 960px) {
+  .wydm-player-card {
+    width: 196px;
+    padding: 5px 8px;
+  }
+  .wydm-quest-card {
+    top: calc(74px + var(--wydm-safe-top));
+    width: 176px;
+    padding: 6px 8px;
+  }
+  .wydm-joystick-zone {
+    width: 104px;
+    height: 104px;
+    bottom: calc(10px + var(--wydm-safe-bottom));
+    left: calc(12px + var(--wydm-safe-left));
+  }
+  .wydm-joy-base {
+    width: 96px;
+    height: 96px;
+  }
+  .wydm-joy-knob {
+    width: 38px;
+    height: 38px;
+  }
+  .wydm-bottom-center {
+    width: min(260px, calc(100vw - 320px));
+  }
+  .wydm-skill-wheel {
+    grid-template-columns: repeat(4, 36px);
+    grid-template-rows: repeat(2, 36px);
+    gap: 5px;
+  }
+  .wydm-skill-btn {
+    width: 36px;
+    height: 36px;
+    font-size: 10px;
+  }
+  .wydm-attack-btn {
+    width: 46px;
+    height: 46px;
+    font-size: 12px;
+  }
+}
