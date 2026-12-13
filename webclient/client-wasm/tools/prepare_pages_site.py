@@ -62,7 +62,8 @@ INDEX_HTML = """<!doctype html>
       const params = target.searchParams;
       params.set('v', '4');
       params.set('mode', 'play');
-      params.set('demo', '1');
+      const demo = incoming.get('demo');
+      params.set('demo', demo === '0' ? '0' : '1');
       params.set('state', '7');
       params.set('logical', resolution);
       params.set('fit', fit);
@@ -74,6 +75,10 @@ INDEX_HTML = """<!doctype html>
       if (lang) params.set('lang', lang);
       const assetMode = incoming.get('assetMode');
       if (assetMode) params.set('assetMode', assetMode);
+      const uiMode = incoming.get('ui');
+      if (uiMode) params.set('ui', uiMode);
+      const debugMode = incoming.get('debug');
+      if (debugMode) params.set('debug', debugMode);
       params.set('fieldMode', 'real');
       params.set('autoboot', '1');
       params.set('autostart', '1');

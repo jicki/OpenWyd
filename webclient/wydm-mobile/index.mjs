@@ -4,6 +4,7 @@ import { createLoginScene } from "./scenes/login_scene.mjs";
 import { createSelectCharScene } from "./scenes/select_char_scene.mjs";
 import { createFieldHud } from "./scenes/field_hud.mjs";
 import { createPowerSaveOverlay } from "./scenes/power_save_overlay.mjs";
+import { createDrawerHost } from "./drawers/drawer_host.mjs";
 
 export const UI_MODE_STORAGE_KEY = "openwyd.uiMode";
 
@@ -90,17 +91,16 @@ export function mountWydMMobileApp({
   root.appendChild(fieldHud.root);
   root.appendChild(powerSave.root);
 
-  if (typeof drawerHostFactory === "function") {
-    drawerHost = drawerHostFactory({
-      rootDocument,
-      targetWindow,
-      bridge,
-      onTogglePowerSave: togglePowerSave,
-      onSwitchUiMode,
-    });
-    if (drawerHost?.root) {
-      root.appendChild(drawerHost.root);
-    }
+  const hostFactory = typeof drawerHostFactory === "function" ? drawerHostFactory : createDrawerHost;
+  drawerHost = hostFactory({
+    rootDocument,
+    targetWindow,
+    bridge,
+    onTogglePowerSave: togglePowerSave,
+    onSwitchUiMode,
+  });
+  if (drawerHost?.root) {
+    root.appendChild(drawerHost.root);
   }
 
   const keyMapper = createKeyboardMouseMapper({
@@ -119,10 +119,10 @@ export function mountWydMMobileApp({
       bridge.setUiChromeMode?.(1);
     }
 
-    const scene = snapshot.state?.scene || "none";
+    const scene = String(snapshot.state?.scene || "none").toLowerCase();
     const isField = scene === "field";
     const isSelChar = scene === "selectchar" || scene === "createchar";
-    const isLogin = !isField && !isSelChar;
+    const isLogin = scene === "selectserver" || scene === "login";
 
     loginScene.root.hidden = !isLogin;
     selectCharScene.root.hidden = !isSelChar;

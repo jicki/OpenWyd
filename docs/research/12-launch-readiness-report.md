@@ -396,3 +396,44 @@ End-to-end PostgreSQL persistence verified immediately after the 300-bot run (be
 - Python Game Data Tables (`tools/data`): **7/7 PASS**
 - Python Docker Ops & PG Backup/Restore (`tools/deploy`): **33/33 PASS**
 - Python Live Security & Protocol Fuzz (`tools/security`): **6/6 PASS**
+
+---
+
+## 11. WYD M All-Platform Mobile UI, Controls, & Server-Authoritative Progression (`Phase M0–M4` / `R1`, 2026-12-13)
+
+Following the Batch 2B sign-off, Approach A (`Phase M0–M4`, including `R1`) was implemented on `main` to make the WYD M mobile UI, 360° touch/keyboard/mouse controls, and Go-owned server-authoritative main quests (`0x4109`) the default experience across all platforms while keeping the C++/WASM WebGL2 3D world renderer and preserving `?ui=classic` fallback.
+
+### 11.1 WYD M Parity Matrix (`Phase M0–M4` + `R1`)
+
+| Pillar | Scope Delivered | Key Commits / Modules | Status |
+| --- | --- | --- | --- |
+| **M0 — Data & ClassMaster Integrity** | `'W','Y','D','E'` 8-byte trailer in `MSG_CNFCharacterLogin.Ext2.Dummy[118..125]` (1,728 B fixed), `MORTAL (2)` fallback preventing Lv0 HP/MP inflation, `class_master` PG persistence, Warrior skill shop (`5460..5483`), and Warrior HUD portrait (`69636`) | `4078d41` (`server-go/internal/protocol`, `dbsrv`, `Servidor/Source/Code/TMSrv`, `TMFieldScene.cpp`) | **PASS** |
+| **M1 / R1 — Chrome Toggle & `IGameBridge v1`** | `TMScene` chrome-mode toggle (`g_wyd_ui_chrome_mode`), `SControlContainer::OnMouseEvent` guard, `NewApp::RenderScene` 15-FPS power-save throttle, 26 `_wyd_*` C ABI exports, and strict `IGameBridge v1` (`1.0.0`) isolation (`game_bridge.mjs`, `wasm_bridge_adapter.mjs`, `mock_bridge.mjs`) | `26eef7f`, `68de5a4` (`webclient/wydm-mobile/bridge/`, `wyd_client_entry.cpp`) | **PASS** |
+| **M2 — Mobile UI & Controls (Default)** | Default `?ui=mobile` across desktop & mobile (`?ui=classic` / settings toggle fallback), 360° virtual joystick, unified WASD/Tab/Space/1–6 keyboard/mouse mapper with CJK IME isolation, Field HUD, 15-FPS power-save overlay, zh-CN Login & 5-class Select/CreateChar scenes with tiered PIN modal | `287bb33`, `42eadb3` (`webclient/wydm-mobile/{input,scenes,styles,index.mjs}`) | **PASS** |
+| **M3 — Server-Authoritative Main Quests (`0x4109`)** | PostgreSQL migration `0006` (`character_quest_progress`, `client_funnel_events`), embedded `server-go/config/quests.json` (`Q01..Q10`), idempotent `dbsrv-go` Sidecar HTTP `/internal/wydm/quest/*`, `_MSG_QuestProgress` (`0x4109`, 100 B), `TMSrv` event hooks + Sidecar-authorized `DoTeleport`, `gateway` `0x4109` routing, and client one-tap auto-quest loop | `70cb6c4`, `ff0252b` (`server-go/`, `Servidor/Source/Code/TMSrv`, `WydMProtocol.{h,cpp}`) | **PASS** |
+| **M4 — Unified Drawers & Live `:9090` E2E** | Unified `drawer_host.mjs` (`character`, `inventory`, `skills` with Warrior 3 masteries & 3 presets, `shop`, `enhance`, `season`/`liveops`, `settings` with classic UI switch), `normalizeSnapshot` WASM field parity, and automated Playwright E2E smoke (`wydm_mobile_e2e_smoke.mjs`) | Task 8 (`webclient/wydm-mobile/drawers/`, `webclient/client-wasm/tools/wydm_mobile_e2e_smoke.mjs`) | **PASS** |
+
+### 11.2 Live `:9090` Docker Compose Playwright Verification (`openwyd-wydm-9090`)
+
+Command executed against the rebuilt 5-service `openwyd-wydm-9090` stack (`postgres`, `dbsrv`, `tmsrv`, `wsproxy`, `web` on `0.0.0.0:9090`):
+
+```bash
+PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/google-chrome \
+  node webclient/client-wasm/tools/wydm_mobile_e2e_smoke.mjs --url http://127.0.0.1:9090/
+```
+
+| Check | Viewport / Mode | Measured Result | GL Errors | Console Errors | Verdict |
+| --- | --- | --- | ---: | ---: | --- |
+| Primary E2E Flow (Register -> Login -> Create Warrior -> Armia Spawn -> WASD Move -> Quest Q01 -> Skills Drawer) | `1280×720` (`?demo=0`, default mobile) | `chromeMode=1`, Warrior created (`Lv.0`), `lv0MaxHp=99`, `lv0MaxMp=36` (no inflation), `movedDelta=7.81`, Quest `Q01` (`阿米亚启程：拜见新兵训练官`) synced & clickable, Warrior 3 masteries (`狂战士 / 先锋卫 / 战神统帅`) + 24 skills rendered | **0** | **0** | **PASS** |
+| Compact Desktop Viewport | `800×600` (`?demo=0`, mobile) | `mobileRootPresent=true`, `chromeMode=1`, clean card over 3D world | **0** | **0** | **PASS** |
+| Mobile Landscape Viewport | `915×412` (`?demo=0`, mobile) | `mobileRootPresent=true`, `chromeMode=1`, responsive layout without clipping | **0** | **0** | **PASS** |
+| Legacy Classic UI Fallback | `1280×720` (`?ui=classic`) | `mobileRootPresent=false`, `chromeMode=0`, classic top dock + legacy 2D UI intact | **0** | **0** | **PASS** |
+
+### 11.3 Fresh Automated Verification Gate Totals (Post-Phase M4)
+
+- **C++17 ASan+UBSan (`openwyd_gameplay_tests`)**: **71/71 PASS** (0 failures, 0 sanitizer errors)
+- **Go `-race` (`cd server-go && go test -race -count=1 ./...`)**: **11/11 packages PASS**
+- **Node.js (`wydm-mobile` + `wydm-ui` + `mobile-ui`)**: **41/41 PASS**
+- **Python WASM Tool Suite (`webclient/client-wasm/tools`)**: **46/46 PASS**
+- **Playwright Live `:9090` E2E (`wydm_mobile_e2e_smoke.mjs`)**: **4/4 checks PASS**, `glErrorTotal = 0`, `consoleErrors = []`
+

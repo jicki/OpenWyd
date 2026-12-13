@@ -156,7 +156,12 @@ test("login_scene & mountWydMMobileApp: submits login, respects IME, and switche
   assert.equal(loginCall.args[0].account, "OPENWYD01");
   assert.equal(loginCall.args[0].password, "TEST1234");
 
-  // Transition to selectchar and field
+  // Transition to selectChar (camelCase from WASM bridge) and field
+  bridge.pushPatch({ state: { scene: "selectChar" } });
+  assert.equal(loginRoot.hidden, true);
+  assert.equal(selCharRoot.hidden, false);
+  assert.equal(fieldRoot.hidden, true);
+
   bridge.pushPatch({ state: { scene: "selectchar" } });
   assert.equal(loginRoot.hidden, true);
   assert.equal(selCharRoot.hidden, false);

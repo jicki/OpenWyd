@@ -25,6 +25,10 @@
   -webkit-user-select: none;
 }
 
+#wydm-mobile-root [hidden] {
+  display: none !important;
+}
+
 #wydm-mobile-root input,
 #wydm-mobile-root textarea {
   user-select: text;
@@ -650,6 +654,32 @@
   gap: 10px;
 }
 
+.wydm-drawer-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wydm-drawer-subtitle {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--wydm-gold);
+  margin-top: 4px;
+}
+
+.wydm-drawer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wydm-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 .wydm-list-row {
   display: flex;
   align-items: center;
@@ -751,5 +781,30 @@
     width: 46px;
     height: 46px;
     font-size: 12px;
+  }
+  .wydm-login-card,
+  .wydm-pin-modal,
+  .wydm-create-modal {
+    padding: 12px 14px;
+    max-height: calc(100vh - 16px);
+    overflow-y: auto;
+  }
+  .wydm-brand-title {
+    font-size: 17px;
+  }
+  .wydm-brand-sub {
+    margin-bottom: 8px;
+  }
+  .wydm-field-group {
+    margin-bottom: 6px;
+  }
+  .wydm-input,
+  .wydm-select {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  .wydm-primary-btn {
+    padding: 8px 12px;
+    font-size: 13px;
   }
 }

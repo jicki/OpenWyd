@@ -929,7 +929,7 @@ extern "C" const char* wyd_bridge_get_state_json() {
   const bool connected = (g_pSocketManager != nullptr && g_pSocketManager->Sock != 0);
   TMFieldScene* field = (sceneType == ESCENE_TYPE::ESCENE_FIELD) ? static_cast<TMFieldScene*>(scene) : nullptr;
 
-  char numBuf[128];
+  char numBuf[512];
   out.append("{\"version\":1,\"scene\":");
   AppendJsonEscaped(out, SceneTypeToName(sceneType));
   out.append(",\"sceneType\":");
@@ -1061,7 +1061,7 @@ extern "C" const char* wyd_bridge_get_combat_json() {
   out.reserve(4096);
 
   TMFieldScene* field = CurrentFieldScene();
-  char numBuf[192];
+  char numBuf[384];
   out.append("{\"lockedTarget\":");
   if (field && field->m_pTargetHuman && field->m_pTargetHuman->m_stScore.Hp > 0) {
     TMHuman* t = field->m_pTargetHuman;
@@ -1216,7 +1216,7 @@ extern "C" const char* wyd_bridge_get_skills_json() {
   out.clear();
   out.reserve(4096);
 
-  char numBuf[192];
+  char numBuf[384];
   if (!g_pObjectManager) {
     out.assign("{\"classId\":0,\"skillPoints\":0,\"learnedMaskLo\":0,\"learnedMaskHi\":0,\"masteries\":[0,0,0],\"skills\":[]}");
     return out.c_str();
@@ -1453,7 +1453,7 @@ extern "C" const char* wyd_bridge_get_quests_json() {
   out.reserve(512);
 
   const auto& q = wydm::ProtocolClient::Instance().LastQuestProgress();
-  char numBuf[256];
+  char numBuf[384];
   if (q.rxCount == 0u || q.questId == 0u) {
     std::snprintf(numBuf, sizeof(numBuf), "{\"active\":null,\"completedCount\":%u}",
                   static_cast<unsigned int>(q.completedCount));

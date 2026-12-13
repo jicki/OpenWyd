@@ -182,6 +182,7 @@ export function createSelectCharScene({ rootDocument, bridge } = {}) {
   const createSubmitBtn = doc.createElement("button");
   createSubmitBtn.type = "submit";
   createSubmitBtn.className = "wydm-primary-btn";
+  createSubmitBtn.setAttribute("data-action", "submit-create-char");
   createSubmitBtn.textContent = "确认创建";
   const createCancelBtn = doc.createElement("button");
   createCancelBtn.type = "button";
@@ -361,6 +362,14 @@ export function createSelectCharScene({ rootDocument, bridge } = {}) {
     if (!latestSlots[selectedSlot]?.name) {
       const firstOcc = latestSlots.find((s) => Boolean(s.name));
       if (firstOcc) selectedSlot = firstOcc.slot;
+    }
+
+    if (
+      statusEl.textContent &&
+      statusEl.textContent.startsWith("正在创建角色") &&
+      latestSlots.some((s) => Boolean(s.name))
+    ) {
+      statusEl.textContent = "角色已创建，点击「进入阿米亚世界」";
     }
 
     renderSlotsAndSummary();

@@ -368,3 +368,54 @@ test("IGameBridge v1: dispose stops polling timer and mock bridge matches contra
   assert.deepEqual(mock.calls[0].args, ["654321"]);
   mock.dispose();
 });
+
+test("IGameBridge v1: normalizeSnapshot maps WASM server names, Warrior face->classId, non-empty inventory, and skill masteries", () => {
+  const snap = normalizeSnapshot({
+    ready: true,
+    state: {
+      scene: "selectChar",
+      servers: [{ group: 0, index: 1, host: "tmsrv" }],
+      charSlots: [
+        { slot: 0, occupied: true, name: "战神测试", level: 0, face: 45 },
+        { slot: 1, occupied: true, name: "圣骑测试", level: 10, face: 1 },
+        { slot: 2, occupied: true, name: "猎手测试", level: 20, face: 31 },
+      ],
+    },
+    inventory: {
+      equip: [
+        { slot: 0, id: 0, name: "", amount: 0, refine: 0 },
+        { slot: 6, id: 5401, name: "战神巨剑", amount: 1, refine: 7 },
+      ],
+      carry: [
+        { slot: 0, id: 400, name: "红药水", amount: 25, refine: 0 },
+        { slot: 1, id: 0, name: "", amount: 0, refine: 0 },
+      ],
+    },
+    skills: {
+      classId: 4,
+      masteries: [10, 20, 30],
+      skills: [
+        { index: 0, skillId: 104, learned: true, mana: 25, delay: 6, name: "狂野斩击" },
+        { index: 8, skillId: 112, learned: false, mana: 30, delay: 8, name: "盾牌猛击" },
+        { index: 16, skillId: 120, learned: false, mana: 45, delay: 12, name: "战神号令" },
+      ],
+    },
+  });
+
+  assert.equal(snap.state.servers[0].name, "阿米亚 1区 · 1服");
+  assert.equal(snap.state.charSlots[0].classId, 4);
+  assert.equal(snap.state.charSlots[1].classId, 0);
+  assert.equal(snap.state.charSlots[2].classId, 3);
+  assert.equal(snap.inventory.equip.length, 1);
+  assert.equal(snap.inventory.equip[0].level, 7);
+  assert.equal(snap.inventory.carry.length, 1);
+  assert.equal(snap.inventory.carry[0].count, 25);
+  assert.deepEqual(
+    snap.skills.skills.map((s) => ({ id: s.id, mastery: s.mastery, mp: s.mp })),
+    [
+      { id: 104, mastery: 0, mp: 25 },
+      { id: 112, mastery: 1, mp: 30 },
+      { id: 120, mastery: 2, mp: 45 },
+    ]
+  );
+});

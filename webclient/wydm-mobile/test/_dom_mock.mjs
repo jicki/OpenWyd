@@ -16,7 +16,7 @@ export class FakeElement {
     this.placeholder = "";
     this.disabled = false;
     this.hidden = false;
-    this.textContent = "";
+    this._textContent = "";
     this._innerHTML = "";
     this._rect = { left: 0, top: 0, width: 120, height: 120, right: 120, bottom: 120 };
     this.classList = {
@@ -45,6 +45,16 @@ export class FakeElement {
 
   set className(val) {
     this._classSet = new Set(String(val || "").split(/\s+/).filter(Boolean));
+  }
+
+  get textContent() {
+    if (this.children.length === 0) return this._textContent;
+    return this._textContent + this.children.map((c) => c.textContent || "").join("");
+  }
+
+  set textContent(val) {
+    this._textContent = String(val ?? "");
+    this.children = [];
   }
 
   get innerHTML() {
