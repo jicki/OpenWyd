@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"sync/atomic"
 
 	"openwyd/server-go/internal/store"
@@ -17,6 +18,7 @@ const QuestConfigKey = "quests"
 // using lock-free atomic reads for high-frequency TMSrv and sidecar consumers.
 type ConfigCenter struct {
 	store   Store
+	writeMu sync.Mutex
 	quests  atomic.Pointer[store.QuestCatalog]
 	version atomic.Int64
 }
@@ -40,6 +42,8 @@ func (cc *ConfigCenter) LoadFromStore(ctx context.Context) error {
 	if cc == nil || cc.store == nil {
 		return nil
 	}
+	cc.writeMu.Lock()
+	defer cc.writeMu.Unlock()
 	rec, err := cc.store.GetLiveOpsConfig(ctx, QuestConfigKey)
 	if errors.Is(err, store.ErrNotFound) {
 		return nil
@@ -103,6 +107,9 @@ func (cc *ConfigCenter) UpdateQuestCatalog(ctx context.Context, rawJSON []byte, 
 	if actor == "" {
 		actor = "admin"
 	}
+
+	cc.writeMu.Lock()
+	defer cc.writeMu.Unlock()
 
 	var storedVersion int64
 	if cc.store != nil {

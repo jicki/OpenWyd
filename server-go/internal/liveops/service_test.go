@@ -57,8 +57,10 @@ type fakeLiveOpsStore struct {
 	guildRelations []store.GuildRelation
 	arenaStandings []store.ArenaWinStanding
 	rankings       map[string][]store.RankingEntry
-	activeSeason   *store.SeasonConfig
-	auditLogs      []store.AdminAuditLog
+	activeSeason           *store.SeasonConfig
+	auditLogs              []store.AdminAuditLog
+	upsertGuildRelationErr error
+	afterUpsertConfig      func(version int64)
 }
 
 func newFakeStore() *fakeLiveOpsStore {
@@ -92,7 +94,6 @@ func (f *fakeLiveOpsStore) GetLiveOpsConfig(_ context.Context, configKey string)
 
 func (f *fakeLiveOpsStore) UpsertLiveOpsConfig(_ context.Context, configKey string, payloadJSON []byte, updatedBy string) (*store.LiveOpsConfigRecord, error) {
 	f.mu.Lock()
-	defer f.mu.Unlock()
 	prev := f.configs[configKey]
 	rec := store.LiveOpsConfigRecord{
 		ConfigKey:   configKey,
@@ -102,7 +103,12 @@ func (f *fakeLiveOpsStore) UpsertLiveOpsConfig(_ context.Context, configKey stri
 		UpdatedAt:   time.Now().UTC(),
 	}
 	f.configs[configKey] = rec
+	hook := f.afterUpsertConfig
 	cp := rec
+	f.mu.Unlock()
+	if hook != nil {
+		hook(cp.Version)
+	}
 	return &cp, nil
 }
 
@@ -588,6 +594,9 @@ func (f *fakeLiveOpsStore) ListRankings(_ context.Context, category string, serv
 func (f *fakeLiveOpsStore) UpsertGuildRelation(_ context.Context, guildID, targetGuildID uint16, relationType string, metadata map[string]any) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.upsertGuildRelationErr != nil {
+		return f.upsertGuildRelationErr
+	}
 	f.guildRelations = append(f.guildRelations, store.GuildRelation{
 		GuildID:       guildID,
 		TargetGuildID: targetGuildID,
@@ -1078,5 +1087,214 @@ func TestPublicRankingsLevelFallbackAndGuild(t *testing.T) {
 	lastAudit := f.auditLogs[len(f.auditLogs)-1]
 	if !strings.Contains(lastAudit.Action, "announcement") {
 		t.Fatalf("expected announcement audit action, got %q", lastAudit.Action)
+	}
+}
+
+func TestConfigCenterConcurrentUpdateQuestCatalogConsistency(t *testing.T) {
+	ctx := context.Background()
+	f := newFakeStore()
+	f.afterUpsertConfig = func(version int64) {
+		if version%2 == 1 {
+			time.Sleep(5 * time.Millisecond)
+		}
+	}
+	cc, err := liveops.NewConfigCenter(f)
+	if err != nil {
+		t.Fatalf("NewConfigCenter: %v", err)
+	}
+
+	const workers = 12
+	start := make(chan struct{})
+	errCh := make(chan error, workers)
+	var wg sync.WaitGroup
+
+	// Concurrent lock-free readers.
+	stopReaders := make(chan struct{})
+	var readerWG sync.WaitGroup
+	for r := 0; r < 4; r++ {
+		readerWG.Add(1)
+		go func() {
+			defer readerWG.Done()
+			for {
+				select {
+				case <-stopReaders:
+					return
+				default:
+					cat := cc.QuestCatalog()
+					if cat == nil || len(cat.Quests) == 0 {
+						return
+					}
+					_ = cc.Version()
+				}
+			}
+		}()
+	}
+
+	for i := 0; i < workers; i++ {
+		id := 2001 + i
+		payload := []byte(fmt.Sprintf(`{
+			"quests": [
+				{
+					"id": %d,
+					"titleZh": "并发热更新任务-%d",
+					"objectiveType": "talk_npc",
+					"targetCount": 1,
+					"targetX": 2100,
+					"targetY": 2100,
+					"warpAllowed": false,
+					"rewardExp": 100,
+					"rewardGold": 200,
+					"nextQuestId": 0
+				}
+			]
+		}`, id, id))
+		wg.Add(1)
+		go func(raw []byte, actor string) {
+			defer wg.Done()
+			<-start
+			_, _, err := cc.UpdateQuestCatalog(ctx, raw, actor)
+			if err != nil {
+				errCh <- err
+			}
+		}(payload, fmt.Sprintf("gm_%d", i))
+	}
+
+	close(start)
+	wg.Wait()
+	close(stopReaders)
+	readerWG.Wait()
+	close(errCh)
+
+	for err := range errCh {
+		t.Fatalf("concurrent UpdateQuestCatalog failed: %v", err)
+	}
+
+	persisted, err := f.GetLiveOpsConfig(ctx, liveops.QuestConfigKey)
+	if err != nil {
+		t.Fatalf("GetLiveOpsConfig: %v", err)
+	}
+	persistedCat, err := store.LoadQuestCatalog(persisted.PayloadJSON)
+	if err != nil {
+		t.Fatalf("LoadQuestCatalog persisted: %v", err)
+	}
+	inMemCat := cc.QuestCatalog()
+	if inMemCat == nil || inMemCat.FirstQuestID != persistedCat.FirstQuestID {
+		t.Fatalf("in-memory catalog FirstQuestID=%v does not match last persisted FirstQuestID=%d", inMemCat, persistedCat.FirstQuestID)
+	}
+}
+
+func TestSettleGuildSiegeConcurrentDuplicateSingleWinner(t *testing.T) {
+	ctx := context.Background()
+	f := newFakeStore()
+	cc, err := liveops.NewConfigCenter(f)
+	if err != nil {
+		t.Fatalf("NewConfigCenter: %v", err)
+	}
+	svc := liveops.NewService(f, cc)
+
+	now := time.Now().UTC()
+	f.characters[101] = fakeCharacter{id: 101, accountID: 1, serverID: 0, name: "Leader", classID: 0, level: 300, exp: 900000, guildID: 7, createdAt: now.Add(-24 * time.Hour)}
+	f.characters[102] = fakeCharacter{id: 102, accountID: 2, serverID: 0, name: "Member1", classID: 1, level: 250, exp: 700000, guildID: 7, createdAt: now.Add(-24 * time.Hour)}
+	f.characters[103] = fakeCharacter{id: 103, accountID: 3, serverID: 0, name: "Member2", classID: 2, level: 200, exp: 500000, guildID: 7, createdAt: now.Add(-24 * time.Hour)}
+	f.guildLeaders[7] = 101
+
+	const workers = 8
+	start := make(chan struct{})
+	type result struct {
+		rec *store.LiveOpsSettlement
+		err error
+	}
+	results := make(chan result, workers)
+	var wg sync.WaitGroup
+
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func(idx int) {
+			defer wg.Done()
+			<-start
+			rec, err := svc.SettleGuildSiege(ctx, liveops.GuildSiegeSettlementRequest{
+				SettlementKey:        "siege-concurrent-1",
+				ServerID:             0,
+				SeasonID:             1,
+				WinnerGuildID:        7,
+				PreviousOwnerGuildID: 9,
+			}, fmt.Sprintf("gm_%d", idx))
+			results <- result{rec: rec, err: err}
+		}(i)
+	}
+
+	close(start)
+	wg.Wait()
+	close(results)
+
+	var winners []*store.LiveOpsSettlement
+	var dupErrors int
+	for res := range results {
+		if res.err == nil {
+			winners = append(winners, res.rec)
+		} else if errors.Is(res.err, store.ErrSettlementAlreadyExists) {
+			dupErrors++
+		} else {
+			t.Fatalf("unexpected error from concurrent SettleGuildSiege: %v", res.err)
+		}
+	}
+
+	if len(winners) != 1 {
+		t.Fatalf("expected exactly 1 winning settlement, got %d", len(winners))
+	}
+	if dupErrors != workers-1 {
+		t.Fatalf("expected %d ErrSettlementAlreadyExists errors, got %d", workers-1, dupErrors)
+	}
+	if len(winners[0].RewardMailIDs) != 4 {
+		t.Fatalf("expected complete RewardMailIDs of 4 (3 members + 1 leader bonus), got %d", len(winners[0].RewardMailIDs))
+	}
+	if len(f.mails) != 4 {
+		t.Fatalf("expected 4 total mails (zero duplicates), got %d", len(f.mails))
+	}
+	if len(f.settlements) != 1 {
+		t.Fatalf("expected 1 settlement record, got %d", len(f.settlements))
+	}
+	if len(f.guildRelations) != 1 {
+		t.Fatalf("expected 1 guild_relations update, got %d", len(f.guildRelations))
+	}
+}
+
+func TestSettleGuildSiegeRelationErrorFailsFastWithoutOrphanMails(t *testing.T) {
+	ctx := context.Background()
+	f := newFakeStore()
+	cc, err := liveops.NewConfigCenter(f)
+	if err != nil {
+		t.Fatalf("NewConfigCenter: %v", err)
+	}
+	svc := liveops.NewService(f, cc)
+
+	now := time.Now().UTC()
+	f.characters[101] = fakeCharacter{id: 101, accountID: 1, serverID: 0, name: "Leader", classID: 0, level: 300, exp: 900000, guildID: 7, createdAt: now.Add(-24 * time.Hour)}
+	f.characters[102] = fakeCharacter{id: 102, accountID: 2, serverID: 0, name: "Member1", classID: 1, level: 250, exp: 700000, guildID: 7, createdAt: now.Add(-24 * time.Hour)}
+	f.guildLeaders[7] = 101
+	relationErr := errors.New("foreign key violation: previous_owner_guild_id not found")
+	f.upsertGuildRelationErr = relationErr
+
+	rec, err := svc.SettleGuildSiege(ctx, liveops.GuildSiegeSettlementRequest{
+		SettlementKey:        "siege-bad-prev-owner",
+		ServerID:             0,
+		SeasonID:             1,
+		WinnerGuildID:        7,
+		PreviousOwnerGuildID: 999,
+	}, "gm_siege")
+	if !errors.Is(err, relationErr) {
+		t.Fatalf("expected relation error %v, got %v", relationErr, err)
+	}
+	if rec != nil {
+		t.Fatalf("expected nil settlement on error, got %+v", rec)
+	}
+	if len(f.mails) != 0 {
+		t.Fatalf("expected 0 orphan reward mails, got %d", len(f.mails))
+	}
+	if len(f.settlements) != 0 {
+		t.Fatalf("expected 0 settlement records, got %d", len(f.settlements))
+	}
+	if len(f.auditLogs) != 0 {
+		t.Fatalf("expected 0 audit logs on failed settlement, got %d", len(f.auditLogs))
 	}
 }

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"openwyd/server-go/internal/store"
@@ -108,9 +109,10 @@ type LevelRankingSettlementRequest struct {
 
 // Service orchestrates live-ops runtime config, public feeds/rankings, mail, announcements, events, and settlements.
 type Service struct {
-	store Store
-	cc    *ConfigCenter
-	now   func() time.Time
+	store    Store
+	cc       *ConfigCenter
+	now      func() time.Time
+	settleMu sync.Mutex
 }
 
 // NewService constructs a live-ops domain Service backed by st and cc.
@@ -794,9 +796,6 @@ func (s *Service) SettleGuildSiege(ctx context.Context, req GuildSiegeSettlement
 	if req.WinnerGuildID == 0 {
 		return nil, fmt.Errorf("%w: winner_guild_id must be positive", store.ErrInvalidArgument)
 	}
-	if err := s.checkSettlementNotExists(ctx, key); err != nil {
-		return nil, err
-	}
 
 	memberReward := defaultSiegeMemberReward()
 	if req.MemberReward != nil {
@@ -814,9 +813,28 @@ func (s *Service) SettleGuildSiege(ctx context.Context, req GuildSiegeSettlement
 		return nil, err
 	}
 
+	s.settleMu.Lock()
+	defer s.settleMu.Unlock()
+
+	if err := s.checkSettlementNotExists(ctx, key); err != nil {
+		return nil, err
+	}
+
 	memberIDs, leaderCharID, err := s.store.ListGuildMemberCharacterIDs(ctx, req.WinnerGuildID)
 	if err != nil {
 		return nil, err
+	}
+
+	relationUpdated := false
+	if req.PreviousOwnerGuildID > 0 && req.PreviousOwnerGuildID != req.WinnerGuildID {
+		if err := s.store.UpsertGuildRelation(ctx, req.WinnerGuildID, req.PreviousOwnerGuildID, "siege_owner", map[string]any{
+			"settlement_key": key,
+			"season_id":      req.SeasonID,
+			"settled_by":     actor,
+		}); err != nil {
+			return nil, err
+		}
+		relationUpdated = true
 	}
 
 	mailTitle := strings.TrimSpace(req.MailTitle)
@@ -858,18 +876,6 @@ func (s *Service) SettleGuildSiege(ctx context.Context, req GuildSiegeSettlement
 		if created {
 			rewardMailIDs = append(rewardMailIDs, mailID)
 		}
-	}
-
-	relationUpdated := false
-	if req.PreviousOwnerGuildID > 0 && req.PreviousOwnerGuildID != req.WinnerGuildID {
-		if err := s.store.UpsertGuildRelation(ctx, req.WinnerGuildID, req.PreviousOwnerGuildID, "siege_owner", map[string]any{
-			"settlement_key": key,
-			"season_id":      req.SeasonID,
-			"settled_by":     actor,
-		}); err != nil {
-			return nil, err
-		}
-		relationUpdated = true
 	}
 
 	seasonID := req.SeasonID
@@ -920,9 +926,6 @@ func (s *Service) SettleRoyalArenaSeason(ctx context.Context, req ArenaSettlemen
 	if key == "" {
 		return nil, fmt.Errorf("%w: settlement_key is required", store.ErrInvalidArgument)
 	}
-	if err := s.checkSettlementNotExists(ctx, key); err != nil {
-		return nil, err
-	}
 
 	tiers := req.Tiers
 	if len(tiers) == 0 {
@@ -949,6 +952,13 @@ func (s *Service) SettleRoyalArenaSeason(ctx context.Context, req ArenaSettlemen
 	}
 	if !endsAt.After(startsAt) {
 		return nil, fmt.Errorf("%w: ends_at must be after starts_at", store.ErrInvalidArgument)
+	}
+
+	s.settleMu.Lock()
+	defer s.settleMu.Unlock()
+
+	if err := s.checkSettlementNotExists(ctx, key); err != nil {
+		return nil, err
 	}
 
 	standings, err := s.store.ListArenaWinStandings(ctx, startsAt, endsAt, topLimit)
@@ -1045,9 +1055,6 @@ func (s *Service) SettleLevelRanking(ctx context.Context, req LevelRankingSettle
 	if key == "" {
 		return nil, fmt.Errorf("%w: settlement_key is required", store.ErrInvalidArgument)
 	}
-	if err := s.checkSettlementNotExists(ctx, key); err != nil {
-		return nil, err
-	}
 
 	tiers := req.Tiers
 	if len(tiers) == 0 {
@@ -1063,6 +1070,13 @@ func (s *Service) SettleLevelRanking(ctx context.Context, req LevelRankingSettle
 	}
 	if topLimit > maxRankingLimit {
 		topLimit = maxRankingLimit
+	}
+
+	s.settleMu.Lock()
+	defer s.settleMu.Unlock()
+
+	if err := s.checkSettlementNotExists(ctx, key); err != nil {
+		return nil, err
 	}
 
 	entries, err := s.store.ListTopCharactersByLevel(ctx, req.ServerID, topLimit)
