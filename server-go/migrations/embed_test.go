@@ -10,8 +10,8 @@ func TestEmbeddedMigrationsInclude0004WorldEventsAndSeasonConfig(t *testing.T) {
 	if err != nil {
 		t.Fatalf("loadMigrations() failed: %v", err)
 	}
-	if len(list) != 5 {
-		t.Fatalf("expected 5 embedded migrations, got %d", len(list))
+	if len(list) != 6 {
+		t.Fatalf("expected 6 embedded migrations, got %d", len(list))
 	}
 	for i, m := range list {
 		if m.version != i+1 {
@@ -39,6 +39,15 @@ func TestEmbeddedMigrationsInclude0004WorldEventsAndSeasonConfig(t *testing.T) {
 		}
 		if !strings.Contains(m5.downSQL, want) {
 			t.Fatalf("0005 down SQL missing drop for %q", want)
+		}
+	}
+	m6 := list[5]
+	for _, want := range []string{"character_quest_progress", "client_funnel_events"} {
+		if !strings.Contains(m6.upSQL, want) {
+			t.Fatalf("0006 up SQL missing %q", want)
+		}
+		if !strings.Contains(m6.downSQL, want) {
+			t.Fatalf("0006 down SQL missing drop for %q", want)
 		}
 	}
 }

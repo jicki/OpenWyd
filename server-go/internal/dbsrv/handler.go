@@ -245,6 +245,14 @@ func (s *Server) handleDBAccountLogin(ctx context.Context, gc *gameConn, raw []b
 			Mac:         mac,
 		}))
 	}
+	if accRec != nil && accRec.ID > 0 {
+		accID := accRec.ID
+		_ = s.store.RecordFunnelEvent(ctx, store.FunnelEvent{
+			AccountID: &accID,
+			EventName: "account_login",
+			Payload:   map[string]any{"account": accName},
+		})
+	}
 	return nil
 }
 
@@ -324,7 +332,14 @@ func (s *Server) handleDBCreateCharacter(ctx context.Context, gc *gameConn, raw 
 	if err != nil {
 		return err
 	}
-	return gc.sendRaw(respRaw)
+	if err := gc.sendRaw(respRaw); err != nil {
+		return err
+	}
+	_ = s.store.RecordFunnelEvent(ctx, store.FunnelEvent{
+		EventName: "character_created",
+		Payload:   map[string]any{"account": snapClone.Info.AccountName, "name": mobName, "class_id": cls, "slot": slot},
+	})
+	return nil
 }
 
 func (s *Server) handleDBDeleteCharacter(ctx context.Context, gc *gameConn, raw []byte) error {
@@ -387,7 +402,7 @@ func (s *Server) handleDBDeleteCharacter(ctx context.Context, gc *gameConn, raw 
 	return gc.sendRaw(respRaw)
 }
 
-func (s *Server) handleDBCharacterLogin(_ context.Context, gc *gameConn, raw []byte) error {
+func (s *Server) handleDBCharacterLogin(ctx context.Context, gc *gameConn, raw []byte) error {
 	pkt, err := protocol.DecodeDBCharacterLogin(raw)
 	if err != nil {
 		return err
@@ -441,7 +456,14 @@ func (s *Server) handleDBCharacterLogin(_ context.Context, gc *gameConn, raw []b
 	if err != nil {
 		return err
 	}
-	return gc.sendRaw(respRaw)
+	if err := gc.sendRaw(respRaw); err != nil {
+		return err
+	}
+	_ = s.store.RecordFunnelEvent(ctx, store.FunnelEvent{
+		EventName: "enter_world",
+		Payload:   map[string]any{"name": mob.MobName, "slot": slot, "class_id": mob.Class, "class_master": classMaster},
+	})
+	return nil
 }
 
 func (s *Server) handleDBSaveMob(ctx context.Context, gc *gameConn, raw []byte) error {

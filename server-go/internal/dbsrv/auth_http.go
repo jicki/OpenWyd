@@ -299,6 +299,13 @@ func RegisterAuthRoutes(mux *http.ServeMux, st Store, opts ...AuthOption) {
 			return
 		}
 
+		accIDCopy := accountID
+		_ = st.RecordFunnelEvent(r.Context(), store.FunnelEvent{
+			AccountID: &accIDCopy,
+			EventName: "account_registered",
+			Payload:   map[string]any{"username": username},
+		})
+
 		writeJSON(w, http.StatusCreated, map[string]any{
 			"status":     "created",
 			"account_id": accountID,

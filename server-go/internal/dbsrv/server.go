@@ -57,6 +57,12 @@ type Store interface {
 	ListItemAuditLogs(ctx context.Context, characterID int64, limit int) ([]store.ItemAuditLog, error)
 	ListAdminAuditLogs(ctx context.Context, limit int) ([]store.AdminAuditLog, error)
 	SetActiveSeasonConfig(ctx context.Context, cfg store.SeasonConfig, actor, reason string) (*store.SeasonConfig, error)
+
+	GetActiveQuestState(ctx context.Context, catalog *store.QuestCatalog, characterID int64) (*store.QuestStateView, int, error)
+	ApplyQuestEvent(ctx context.Context, catalog *store.QuestCatalog, characterID int64, eventType string, delta, absoluteValue int32) (*store.QuestStateView, int, bool, error)
+	ClaimQuestReward(ctx context.Context, catalog *store.QuestCatalog, characterID int64, questID int32) (*store.QuestClaimResult, error)
+	ValidateQuestWarp(ctx context.Context, catalog *store.QuestCatalog, characterID int64, questID int32) (int32, int32, error)
+	RecordFunnelEvent(ctx context.Context, ev store.FunnelEvent) error
 }
 
 var _ Store = (*store.Repository)(nil)

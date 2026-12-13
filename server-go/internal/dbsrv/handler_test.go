@@ -43,6 +43,8 @@ type memStore struct {
 	seasonConfigs     map[int32]store.SeasonConfig
 	itemAuditLogs     []store.ItemAuditLog
 	adminAuditLogs    []store.AdminAuditLog
+	questProgress     map[int64]map[int32]*store.CharacterQuestProgress
+	funnelEvents      []store.FunnelEvent
 	nextID            int64
 }
 
@@ -61,6 +63,7 @@ func newMemStore() *memStore {
 		seasonProgress: make(map[string]store.SeasonProgress),
 		royalArenaKeys: make(map[string]bool),
 		seasonConfigs:  make(map[int32]store.SeasonConfig),
+		questProgress:  make(map[int64]map[int32]*store.CharacterQuestProgress),
 		nextID:         1,
 	}
 }
@@ -808,6 +811,159 @@ func (m *memStore) SetActiveSeasonConfig(_ context.Context, cfg store.SeasonConf
 		CreatedAt: now,
 	})
 	return &saved, nil
+}
+
+func (m *memStore) ensureQuestStateLocked(catalog *store.QuestCatalog, characterID int64) (*store.QuestStateView, int) {
+	if m.questProgress == nil {
+		m.questProgress = make(map[int64]map[int32]*store.CharacterQuestProgress)
+	}
+	charMap, ok := m.questProgress[characterID]
+	if !ok || len(charMap) == 0 {
+		charMap = make(map[int32]*store.CharacterQuestProgress)
+		first := catalog.ByID[catalog.FirstQuestID]
+		charMap[first.ID] = &store.CharacterQuestProgress{
+			CharacterID:   characterID,
+			QuestID:       first.ID,
+			Status:        store.QuestStatusInProgress,
+			ProgressCount: 0,
+			UpdatedAt:     time.Now().UTC(),
+		}
+		m.questProgress[characterID] = charMap
+	}
+	completed := 0
+	var active *store.CharacterQuestProgress
+	for _, q := range catalog.Quests {
+		p, exists := charMap[q.ID]
+		if !exists {
+			continue
+		}
+		if p.Status == store.QuestStatusClaimed {
+			completed++
+		} else if active == nil {
+			cp := *p
+			active = &cp
+		}
+	}
+	if active == nil {
+		return nil, completed
+	}
+	return store.BuildQuestStateView(catalog.ByID[active.QuestID], *active), completed
+}
+
+func (m *memStore) GetActiveQuestState(_ context.Context, catalog *store.QuestCatalog, characterID int64) (*store.QuestStateView, int, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	active, completed := m.ensureQuestStateLocked(catalog, characterID)
+	return active, completed, nil
+}
+
+func (m *memStore) ApplyQuestEvent(_ context.Context, catalog *store.QuestCatalog, characterID int64, eventType string, delta, absoluteValue int32) (*store.QuestStateView, int, bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	active, completed := m.ensureQuestStateLocked(catalog, characterID)
+	if active == nil || active.Status != store.QuestStatusInProgress {
+		return active, completed, false, nil
+	}
+	if !store.EventMatchesObjective(eventType, active.ObjectiveType) {
+		return active, completed, false, nil
+	}
+	row := m.questProgress[characterID][active.QuestID]
+	next := row.ProgressCount
+	if active.ObjectiveType == "reach_level" {
+		if absoluteValue > next {
+			next = absoluteValue
+		}
+	} else {
+		inc := delta
+		if inc <= 0 {
+			inc = 1
+		}
+		next += inc
+	}
+	if next > active.TargetCount {
+		next = active.TargetCount
+	}
+	nextStatus := store.QuestStatusInProgress
+	if next >= active.TargetCount {
+		nextStatus = store.QuestStatusCompleted
+	}
+	if next == row.ProgressCount && nextStatus == row.Status {
+		return active, completed, false, nil
+	}
+	row.ProgressCount = next
+	row.Status = nextStatus
+	row.UpdatedAt = time.Now().UTC()
+	return store.BuildQuestStateView(catalog.ByID[row.QuestID], *row), completed, true, nil
+}
+
+func (m *memStore) ClaimQuestReward(_ context.Context, catalog *store.QuestCatalog, characterID int64, questID int32) (*store.QuestClaimResult, error) {
+	def, ok := catalog.ByID[questID]
+	if !ok {
+		return nil, store.ErrNotFound
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.ensureQuestStateLocked(catalog, characterID)
+	row, exists := m.questProgress[characterID][questID]
+	if !exists {
+		return nil, store.ErrQuestNotActive
+	}
+	if row.Status == store.QuestStatusClaimed {
+		return nil, store.ErrQuestAlreadyClaimed
+	}
+	if row.Status != store.QuestStatusCompleted {
+		return nil, store.ErrQuestNotCompleted
+	}
+	now := time.Now().UTC()
+	row.Status = store.QuestStatusClaimed
+	row.ClaimedAt = &now
+	row.UpdatedAt = now
+
+	var nextView *store.QuestStateView
+	if def.NextQuestID > 0 {
+		if nextDef, ok := catalog.ByID[def.NextQuestID]; ok {
+			nextRow := &store.CharacterQuestProgress{
+				CharacterID:   characterID,
+				QuestID:       nextDef.ID,
+				Status:        store.QuestStatusInProgress,
+				ProgressCount: 0,
+				UpdatedAt:     now,
+			}
+			m.questProgress[characterID][nextDef.ID] = nextRow
+			nextView = store.BuildQuestStateView(nextDef, *nextRow)
+		}
+	}
+	cid := characterID
+	m.funnelEvents = append(m.funnelEvents, store.FunnelEvent{
+		CharacterID: &cid,
+		EventName:   "quest_claimed",
+		Payload:     map[string]any{"quest_id": def.ID},
+	})
+	return &store.QuestClaimResult{
+		QuestID:       def.ID,
+		RewardExp:     def.RewardExp,
+		RewardGold:    def.RewardGold,
+		RewardItemID:  def.RewardItemID,
+		RewardItemQty: def.RewardItemQty,
+		NextQuest:     nextView,
+	}, nil
+}
+
+func (m *memStore) ValidateQuestWarp(_ context.Context, catalog *store.QuestCatalog, characterID int64, questID int32) (int32, int32, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	active, _ := m.ensureQuestStateLocked(catalog, characterID)
+	if active == nil || active.QuestID != questID || !active.WarpAllowed {
+		return 0, 0, store.ErrQuestWarpForbidden
+	}
+	return active.TargetX, active.TargetY, nil
+}
+
+func (m *memStore) RecordFunnelEvent(_ context.Context, ev store.FunnelEvent) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.funnelEvents = append(m.funnelEvents, ev)
+	return nil
 }
 
 func startTestDBServer(t *testing.T, st dbsrv.Store, cfg dbsrv.Config) (string, *dbsrv.Server) {

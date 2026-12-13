@@ -56,6 +56,10 @@ func (r *rollbackStubStore) ReleaseLoginLock(_ context.Context, _ string) error 
 	return nil
 }
 
+func (r *rollbackStubStore) RecordFunnelEvent(_ context.Context, _ store.FunnelEvent) error {
+	return nil
+}
+
 func (r *rollbackStubStore) LoadAccountSnapshot(_ context.Context, _ string) (*savefmt.AccountFile, error) {
 	cp := *r.account
 	return &cp, nil

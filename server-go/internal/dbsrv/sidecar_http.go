@@ -22,6 +22,7 @@ const (
 type SidecarConfig struct {
 	AuthOptions  []AuthOption
 	AdminOptions []AdminOption
+	QuestCatalog *store.QuestCatalog
 }
 
 // NewSidecarHandler builds the HTTP :7515 internal sidecar API mux exposing
@@ -466,6 +467,7 @@ func NewSidecarHandlerWithConfig(srv *Server, st Store, cfg SidecarConfig) http.
 
 	RegisterAuthRoutes(mux, st, cfg.AuthOptions...)
 	RegisterAdminRoutes(mux, srv, st, cfg.AdminOptions...)
+	RegisterQuestRoutes(mux, st, cfg.QuestCatalog)
 
 	return mux
 }
