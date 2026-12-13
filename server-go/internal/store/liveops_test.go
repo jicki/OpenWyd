@@ -105,6 +105,87 @@ func TestDefaultEligibleCutoff(t *testing.T) {
 	}
 }
 
+func TestUnmarshalJSONB(t *testing.T) {
+	// Empty, whitespace, and null payloads should succeed as no-ops.
+	for _, raw := range [][]byte{nil, []byte(""), []byte("   "), []byte("null"), []byte(" null ")} {
+		var att store.MailAttachment
+		if err := store.UnmarshalJSONB(raw, &att, "mail attachments_json"); err != nil {
+			t.Fatalf("UnmarshalJSONB(%q) unexpected error: %v", string(raw), err)
+		}
+		if att != (store.MailAttachment{}) {
+			t.Fatalf("UnmarshalJSONB(%q) mutated attachment to %+v", string(raw), att)
+		}
+
+		var cfg map[string]any
+		if err := store.UnmarshalJSONB(raw, &cfg, "event config_json"); err != nil {
+			t.Fatalf("UnmarshalJSONB(%q) map unexpected error: %v", string(raw), err)
+		}
+		if cfg != nil {
+			t.Fatalf("UnmarshalJSONB(%q) map = %v, want nil", string(raw), cfg)
+		}
+	}
+
+	// Empty object "{}" leaves map[string]any nil and MailAttachment zero.
+	var emptyCfg map[string]any
+	if err := store.UnmarshalJSONB([]byte("{}"), &emptyCfg, "event config_json"); err != nil {
+		t.Fatalf("UnmarshalJSONB({}) map unexpected error: %v", err)
+	}
+	if emptyCfg != nil {
+		t.Fatalf("UnmarshalJSONB({}) map = %v, want nil", emptyCfg)
+	}
+
+	// Valid payloads decode accurately.
+	var att store.MailAttachment
+	if err := store.UnmarshalJSONB([]byte(`{"exp":500,"gold":1000,"item_id":412,"item_qty":3}`), &att, "mail attachments_json"); err != nil {
+		t.Fatalf("UnmarshalJSONB valid attachment failed: %v", err)
+	}
+	if att.Exp != 500 || att.Gold != 1000 || att.ItemID != 412 || att.ItemQty != 3 {
+		t.Fatalf("decoded attachment = %+v, want {500 1000 412 3}", att)
+	}
+
+	var cfg map[string]any
+	if err := store.UnmarshalJSONB([]byte(`{"exp_multiplier":2.5}`), &cfg, "event config_json"); err != nil {
+		t.Fatalf("UnmarshalJSONB valid config failed: %v", err)
+	}
+	if cfg["exp_multiplier"] != 2.5 {
+		t.Fatalf("decoded config = %v, want exp_multiplier=2.5", cfg)
+	}
+
+	var mailIDs []int64
+	if err := store.UnmarshalJSONB([]byte(`[101,202]`), &mailIDs, "settlement reward_mail_ids"); err != nil {
+		t.Fatalf("UnmarshalJSONB valid mailIDs failed: %v", err)
+	}
+	if len(mailIDs) != 2 || mailIDs[0] != 101 || mailIDs[1] != 202 {
+		t.Fatalf("decoded mailIDs = %v, want [101 202]", mailIDs)
+	}
+
+	// Malformed or invalid-typed payloads must return a wrapped error.
+	for _, raw := range []string{
+		`{"exp":-1}`,
+		`{"gold":"not_a_number"}`,
+		`{"item_id":-5,"item_qty":1}`,
+		`{truncated`,
+		`[]`,
+	} {
+		var badAtt store.MailAttachment
+		if err := store.UnmarshalJSONB([]byte(raw), &badAtt, "mail attachments_json"); err == nil {
+			t.Fatalf("UnmarshalJSONB(%s) into MailAttachment succeeded (%+v), want error", raw, badAtt)
+		}
+	}
+	for _, raw := range []string{`{bad`, `[1,2,3]`} {
+		var badCfg map[string]any
+		if err := store.UnmarshalJSONB([]byte(raw), &badCfg, "event config_json"); err == nil {
+			t.Fatalf("UnmarshalJSONB(%s) into map succeeded (%+v), want error", raw, badCfg)
+		}
+	}
+	for _, raw := range []string{`["bad"]`, `{}`} {
+		var badIDs []int64
+		if err := store.UnmarshalJSONB([]byte(raw), &badIDs, "settlement reward_mail_ids"); err == nil {
+			t.Fatalf("UnmarshalJSONB(%s) into []int64 succeeded (%+v), want error", raw, badIDs)
+		}
+	}
+}
+
 func TestLiveOpsMailClaimInventoryFullAndAccountScopePG(t *testing.T) {
 	repo := openTestRepo(t)
 	ctx := context.Background()

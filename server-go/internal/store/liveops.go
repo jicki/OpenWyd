@@ -1,6 +1,7 @@
 package store
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -208,6 +209,22 @@ func DefaultEligibleCutoff(scope string, startsAt time.Time, allowNew bool) *tim
 	default:
 		return nil
 	}
+}
+
+// UnmarshalJSONB decodes a PostgreSQL JSONB column value into dst, treating empty
+// or literal "null" payloads as a no-op and returning a wrapped error on decode failure.
+func UnmarshalJSONB(raw []byte, dst any, field string) error {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		return nil
+	}
+	if _, isMapPtr := dst.(*map[string]any); isMapPtr && bytes.Equal(trimmed, []byte("{}")) {
+		return nil
+	}
+	if err := json.Unmarshal(trimmed, dst); err != nil {
+		return fmt.Errorf("store: unmarshal %s: %w", field, err)
+	}
+	return nil
 }
 
 func isValidAnnouncementCategory(cat string) bool {
@@ -545,8 +562,8 @@ func (r *Repository) CreateLiveOpsEvent(ctx context.Context, ev LiveOpsEvent) (*
 		}
 		return nil, fmt.Errorf("store: create liveops event %q: %w", ev.EventKey, err)
 	}
-	if len(rawCfg) > 0 && string(rawCfg) != "{}" {
-		_ = json.Unmarshal(rawCfg, &out.Config)
+	if err := UnmarshalJSONB(rawCfg, &out.Config, "event config_json"); err != nil {
+		return nil, err
 	}
 	return &out, nil
 }
@@ -611,8 +628,8 @@ func (r *Repository) UpdateLiveOpsEvent(ctx context.Context, ev LiveOpsEvent) (*
 		}
 		return nil, fmt.Errorf("store: update liveops event %d: %w", ev.ID, err)
 	}
-	if len(rawCfg) > 0 && string(rawCfg) != "{}" {
-		_ = json.Unmarshal(rawCfg, &out.Config)
+	if err := UnmarshalJSONB(rawCfg, &out.Config, "event config_json"); err != nil {
+		return nil, err
 	}
 	return &out, nil
 }
@@ -670,8 +687,8 @@ func (r *Repository) ListLiveOpsEvents(ctx context.Context, includeInactive bool
 		); err != nil {
 			return nil, fmt.Errorf("store: scan liveops event: %w", err)
 		}
-		if len(rawCfg) > 0 && string(rawCfg) != "{}" {
-			_ = json.Unmarshal(rawCfg, &ev.Config)
+		if err := UnmarshalJSONB(rawCfg, &ev.Config, "event config_json"); err != nil {
+			return nil, err
 		}
 		out = append(out, ev)
 	}
@@ -715,8 +732,8 @@ func (r *Repository) ListActiveLiveOpsEvents(ctx context.Context, now time.Time,
 		); err != nil {
 			return nil, fmt.Errorf("store: scan active liveops event: %w", err)
 		}
-		if len(rawCfg) > 0 && string(rawCfg) != "{}" {
-			_ = json.Unmarshal(rawCfg, &ev.Config)
+		if err := UnmarshalJSONB(rawCfg, &ev.Config, "event config_json"); err != nil {
+			return nil, err
 		}
 		out = append(out, ev)
 	}
@@ -811,8 +828,8 @@ func (r *Repository) CreateLiveOpsMail(ctx context.Context, mail LiveOpsMail) (*
 		}
 		return nil, fmt.Errorf("store: create liveops mail %q: %w", mail.IdempotencyKey, err)
 	}
-	if len(rawAtt) > 0 {
-		_ = json.Unmarshal(rawAtt, &out.Attachment)
+	if err := UnmarshalJSONB(rawAtt, &out.Attachment, "mail attachments_json"); err != nil {
+		return nil, err
 	}
 	return &out, nil
 }
@@ -904,8 +921,8 @@ func (r *Repository) ListCharacterMails(ctx context.Context, charID int64, now t
 		); err != nil {
 			return nil, 0, fmt.Errorf("store: scan character mail: %w", err)
 		}
-		if len(rawAtt) > 0 {
-			_ = json.Unmarshal(rawAtt, &m.Attachment)
+		if err := UnmarshalJSONB(rawAtt, &m.Attachment, "mail attachments_json"); err != nil {
+			return nil, 0, err
 		}
 		m.HasAttachment = m.Attachment.HasAttachment()
 		if !m.Read {
@@ -968,8 +985,8 @@ func verifyMailEligibilityTx(ctx context.Context, tx pgx.Tx, charID, mailID int6
 	if err != nil {
 		return 0, loadedMailMeta{}, fmt.Errorf("store: load mail %d: %w", mailID, err)
 	}
-	if len(rawAtt) > 0 {
-		_ = json.Unmarshal(rawAtt, &meta.attachment)
+	if err := UnmarshalJSONB(rawAtt, &meta.attachment, "mail attachments_json"); err != nil {
+		return 0, loadedMailMeta{}, err
 	}
 
 	if meta.serverID != charServerID {
@@ -1171,11 +1188,11 @@ func (r *Repository) GetSettlementByKey(ctx context.Context, settlementKey strin
 	if err != nil {
 		return nil, fmt.Errorf("store: get settlement %q: %w", settlementKey, err)
 	}
-	if len(summaryRaw) > 0 && string(summaryRaw) != "{}" {
-		_ = json.Unmarshal(summaryRaw, &rec.Summary)
+	if err := UnmarshalJSONB(summaryRaw, &rec.Summary, "settlement summary_json"); err != nil {
+		return nil, err
 	}
-	if len(mailIDsRaw) > 0 {
-		_ = json.Unmarshal(mailIDsRaw, &rec.RewardMailIDs)
+	if err := UnmarshalJSONB(mailIDsRaw, &rec.RewardMailIDs, "settlement reward_mail_ids"); err != nil {
+		return nil, err
 	}
 	return &rec, nil
 }
@@ -1216,11 +1233,11 @@ func (r *Repository) ListSettlements(ctx context.Context, limit int) ([]LiveOpsS
 		); err != nil {
 			return nil, fmt.Errorf("store: scan settlement: %w", err)
 		}
-		if len(summaryRaw) > 0 && string(summaryRaw) != "{}" {
-			_ = json.Unmarshal(summaryRaw, &rec.Summary)
+		if err := UnmarshalJSONB(summaryRaw, &rec.Summary, "settlement summary_json"); err != nil {
+			return nil, err
 		}
-		if len(mailIDsRaw) > 0 {
-			_ = json.Unmarshal(mailIDsRaw, &rec.RewardMailIDs)
+		if err := UnmarshalJSONB(mailIDsRaw, &rec.RewardMailIDs, "settlement reward_mail_ids"); err != nil {
+			return nil, err
 		}
 		out = append(out, rec)
 	}
@@ -1293,11 +1310,11 @@ func (r *Repository) RecordSettlement(ctx context.Context, rec LiveOpsSettlement
 		}
 		return nil, fmt.Errorf("store: record settlement %q: %w", rec.SettlementKey, err)
 	}
-	if len(summaryRaw) > 0 && string(summaryRaw) != "{}" {
-		_ = json.Unmarshal(summaryRaw, &out.Summary)
+	if err := UnmarshalJSONB(summaryRaw, &out.Summary, "settlement summary_json"); err != nil {
+		return nil, err
 	}
-	if len(mailIDsRaw) > 0 {
-		_ = json.Unmarshal(mailIDsRaw, &out.RewardMailIDs)
+	if err := UnmarshalJSONB(mailIDsRaw, &out.RewardMailIDs, "settlement reward_mail_ids"); err != nil {
+		return nil, err
 	}
 	return &out, nil
 }
