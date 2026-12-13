@@ -756,3 +756,36 @@ func TestAdminHTTPPutActiveSeasonValidationAtomicSwitchAndAudit(t *testing.T) {
 		t.Fatalf("unexpected S2 season audit log: %+v", auditResp.Logs[1])
 	}
 }
+
+func TestAdminHTTPWithOnSeasonUpdatedCallback(t *testing.T) {
+	st := newMemStore()
+	srv := dbsrv.NewServer(st, dbsrv.Config{})
+	called := 0
+	handler := newAdminTestHandler(srv, st, testAdminToken, dbsrv.WithOnSeasonUpdated(func() {
+		called++
+	}))
+
+	// Invalid payload must NOT invoke callback.
+	req := httptest.NewRequest(http.MethodPut, "/v1/admin/seasons/active", strings.NewReader(`{"season_id":0,"name":"Bad"}`))
+	req.Header.Set("Authorization", "Bearer "+testAdminToken)
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 on invalid season, got %d", rec.Code)
+	}
+	if called != 0 {
+		t.Fatalf("expected callback not called on 400, got %d", called)
+	}
+
+	// Valid season switch invokes callback once.
+	req = httptest.NewRequest(http.MethodPut, "/v1/admin/seasons/active", strings.NewReader(`{"season_id":4,"name":"Season 4","points_per_tier":120,"max_tier":50}`))
+	req.Header.Set("Authorization", "Bearer "+testAdminToken)
+	rec = httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("PUT valid season status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if called != 1 {
+		t.Fatalf("expected onSeasonUpdated called once, got %d", called)
+	}
+}

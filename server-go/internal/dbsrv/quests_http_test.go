@@ -146,3 +146,59 @@ func TestSidecarQuestProgressionIdempotencyAndWarpGuard(t *testing.T) {
 		t.Fatalf("expected 403 warping on locked quest Q06, got %d body=%s", rec.Code, rec.Body.String())
 	}
 }
+
+func TestRegisterQuestRoutesWithProviderHotReload(t *testing.T) {
+	ms := newMemStore()
+	cat1, err := store.LoadQuestCatalog([]byte(`{
+		"quests": [
+			{"id": 501, "titleZh": "初始任务", "objectiveType": "talk_npc", "targetCount": 1, "nextQuestId": 0}
+		]
+	}`))
+	if err != nil {
+		t.Fatalf("LoadQuestCatalog cat1: %v", err)
+	}
+	cat2, err := store.LoadQuestCatalog([]byte(`{
+		"quests": [
+			{"id": 502, "titleZh": "热更新任务", "objectiveType": "kill_mob", "targetCount": 3, "nextQuestId": 0}
+		]
+	}`))
+	if err != nil {
+		t.Fatalf("LoadQuestCatalog cat2: %v", err)
+	}
+
+	activeCat := cat1
+	mux := http.NewServeMux()
+	dbsrv.RegisterQuestRoutesWithProvider(mux, ms, func() *store.QuestCatalog {
+		return activeCat
+	})
+
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/internal/wydm/quest/9001", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET char 9001 status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	var resp struct {
+		ActiveQuest *store.QuestStateView `json:"active_quest"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("decode resp 1: %v", err)
+	}
+	if resp.ActiveQuest == nil || resp.ActiveQuest.QuestID != 501 {
+		t.Fatalf("expected quest 501 before swap, got %+v", resp.ActiveQuest)
+	}
+
+	// Swap catalog atomically; new character sees quest 502 without remounting routes.
+	activeCat = cat2
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/internal/wydm/quest/9002", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET char 9002 status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	resp.ActiveQuest = nil
+	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("decode resp 2: %v", err)
+	}
+	if resp.ActiveQuest == nil || resp.ActiveQuest.QuestID != 502 || resp.ActiveQuest.TitleZh != "热更新任务" {
+		t.Fatalf("expected quest 502 after swap, got %+v", resp.ActiveQuest)
+	}
+}

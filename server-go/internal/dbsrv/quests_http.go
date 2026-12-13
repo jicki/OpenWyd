@@ -19,18 +19,33 @@ type questActionRequest struct {
 	QuestID int32 `json:"quest_id"`
 }
 
-// RegisterQuestRoutes mounts the internal Sidecar HTTP routes consumed by TMSrv:
+// RegisterQuestRoutes mounts the internal Sidecar HTTP routes consumed by TMSrv
+// using a static quest catalog snapshot:
 //   - GET  /internal/wydm/quest/{characterId}
 //   - POST /internal/wydm/quest/{characterId}/event
 //   - POST /internal/wydm/quest/{characterId}/claim
 //   - POST /internal/wydm/quest/{characterId}/warp
 func RegisterQuestRoutes(mux *http.ServeMux, st Store, catalog *store.QuestCatalog) {
-	if catalog == nil {
-		var err error
-		catalog, err = store.LoadDefaultQuestCatalog()
-		if err != nil {
-			panic("failed to load embedded quests.json: " + err.Error())
+	RegisterQuestRoutesWithProvider(mux, st, func() *store.QuestCatalog {
+		return catalog
+	})
+}
+
+// RegisterQuestRoutesWithProvider mounts the internal Sidecar HTTP quest routes
+// and resolves the active quest catalog dynamically via provider on each request
+// (falling back to the embedded default quests.json when provider is nil or returns nil).
+func RegisterQuestRoutesWithProvider(mux *http.ServeMux, st Store, provider func() *store.QuestCatalog) {
+	fallbackCatalog, err := store.LoadDefaultQuestCatalog()
+	if err != nil {
+		panic("failed to load embedded quests.json: " + err.Error())
+	}
+	getCatalog := func() *store.QuestCatalog {
+		if provider != nil {
+			if cat := provider(); cat != nil {
+				return cat
+			}
 		}
+		return fallbackCatalog
 	}
 
 	parseCharID := func(w http.ResponseWriter, r *http.Request) (int64, bool) {
@@ -47,7 +62,7 @@ func RegisterQuestRoutes(mux *http.ServeMux, st Store, catalog *store.QuestCatal
 		if !ok {
 			return
 		}
-		active, completedCount, err := st.GetActiveQuestState(r.Context(), catalog, charID)
+		active, completedCount, err := st.GetActiveQuestState(r.Context(), getCatalog(), charID)
 		if err != nil {
 			writeStoreError(w, err)
 			return
@@ -74,7 +89,7 @@ func RegisterQuestRoutes(mux *http.ServeMux, st Store, catalog *store.QuestCatal
 		}
 		active, completedCount, advanced, err := st.ApplyQuestEvent(
 			r.Context(),
-			catalog,
+			getCatalog(),
 			charID,
 			req.EventType,
 			req.Delta,
@@ -105,7 +120,7 @@ func RegisterQuestRoutes(mux *http.ServeMux, st Store, catalog *store.QuestCatal
 			writeJSONError(w, http.StatusBadRequest, "quest_id must be > 0")
 			return
 		}
-		res, err := st.ClaimQuestReward(r.Context(), catalog, charID, req.QuestID)
+		res, err := st.ClaimQuestReward(r.Context(), getCatalog(), charID, req.QuestID)
 		if err != nil {
 			switch {
 			case errors.Is(err, store.ErrQuestAlreadyClaimed):
@@ -150,7 +165,7 @@ func RegisterQuestRoutes(mux *http.ServeMux, st Store, catalog *store.QuestCatal
 			writeJSONError(w, http.StatusBadRequest, "quest_id must be > 0")
 			return
 		}
-		tx, ty, err := st.ValidateQuestWarp(r.Context(), catalog, charID, req.QuestID)
+		tx, ty, err := st.ValidateQuestWarp(r.Context(), getCatalog(), charID, req.QuestID)
 		if err != nil {
 			if errors.Is(err, store.ErrQuestWarpForbidden) {
 				writeJSONError(w, http.StatusForbidden, "quest warp forbidden")

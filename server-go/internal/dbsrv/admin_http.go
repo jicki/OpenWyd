@@ -27,6 +27,7 @@ type AdminOption func(*adminConfig)
 type adminConfig struct {
 	token              string
 	onlineSessionCount func() int
+	onSeasonUpdated    func()
 }
 
 // WithAdminToken sets the required Bearer token for /v1/admin/* endpoints.
@@ -41,6 +42,14 @@ func WithAdminToken(token string) AdminOption {
 func WithOnlineSessionCounter(fn func() int) AdminOption {
 	return func(c *adminConfig) {
 		c.onlineSessionCount = fn
+	}
+}
+
+// WithOnSeasonUpdated registers a callback invoked after PUT /v1/admin/seasons/active
+// persists a new active season configuration.
+func WithOnSeasonUpdated(fn func()) AdminOption {
+	return func(c *adminConfig) {
+		c.onSeasonUpdated = fn
 	}
 }
 
@@ -426,6 +435,9 @@ func RegisterAdminRoutes(mux *http.ServeMux, srv *Server, st Store, opts ...Admi
 		if err != nil {
 			writeStoreError(w, err)
 			return
+		}
+		if cfg.onSeasonUpdated != nil {
+			cfg.onSeasonUpdated()
 		}
 
 		savedCfg := saved.Config
