@@ -177,15 +177,22 @@ def main() -> int:
             raise SystemExit(f"missing official loading art: {loading_source}")
         convert_wyt_to_png(loading_source, out_dir / LOADING_ART_NAME)
     (out_dir / "index.html").write_text(INDEX_HTML, encoding="utf-8")
-    for ui_dir_name in ("mobile-ui", "wydm-ui"):
+    for ui_dir_name in ("mobile-ui", "wydm-ui", "wydm-mobile"):
         ui_src = link_dir.parents[3] / "webclient" / ui_dir_name
         if ui_src.is_dir():
             ui_dst = out_dir / ui_dir_name
             ui_dst.mkdir(parents=True, exist_ok=True)
-            for asset_file in sorted(ui_src.iterdir()):
-                if asset_file.is_file() and asset_file.suffix in {".mjs", ".css", ".js", ".svg"}:
-                    shutil.copyfile(asset_file, ui_dst / asset_file.name)
-                    (ui_dst / asset_file.name).chmod(0o644)
+            for asset_file in sorted(ui_src.rglob("*")):
+                if not asset_file.is_file():
+                    continue
+                rel = asset_file.relative_to(ui_src)
+                if "test" in rel.parts:
+                    continue
+                if asset_file.suffix in {".mjs", ".css", ".js", ".svg"}:
+                    target = ui_dst / rel
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(asset_file, target)
+                    target.chmod(0o644)
     (out_dir / ".nojekyll").write_text("", encoding="utf-8")
 
     size = sum(path.stat().st_size for path in out_dir.rglob("*") if path.is_file())

@@ -2510,10 +2510,53 @@
   <script type="module">
     import { mountMobileHud, shouldMountMobileHud } from './mobile-ui/index.mjs';
     import { mountWydMPanels } from './wydm-ui/panel_host.mjs';
-    if (shouldMountMobileHud(window)) {
-      mountMobileHud({ rootDocument: document, getModule: () => window.Module });
+    import { mountWydMMobileApp, resolveUiMode } from './wydm-mobile/index.mjs';
+
+    let activeMobileApp = null;
+    let activeClassicPanels = null;
+    let activeClassicMobileHud = null;
+
+    function applyUiMode(mode) {
+      const normalized = mode === 'classic' ? 'classic' : 'mobile';
+      document.body.dataset.uiMode = normalized;
+      if (activeMobileApp) {
+        activeMobileApp.dispose();
+        activeMobileApp = null;
+      }
+      if (activeClassicPanels && typeof activeClassicPanels.dispose === 'function') {
+        activeClassicPanels.dispose();
+      }
+      activeClassicPanels = null;
+      if (activeClassicMobileHud && typeof activeClassicMobileHud.dispose === 'function') {
+        activeClassicMobileHud.dispose();
+      }
+      activeClassicMobileHud = null;
+
+      const displayCtrl = document.getElementById('display-controls');
+      const isDebug = new URLSearchParams(window.location.search).get('debug') === '1';
+
+      if (normalized === 'classic') {
+        if (displayCtrl) displayCtrl.hidden = false;
+        if (window.Module && typeof window.Module._wyd_set_ui_chrome_mode === 'function') {
+          window.Module._wyd_set_ui_chrome_mode(0);
+        }
+        if (shouldMountMobileHud(window)) {
+          activeClassicMobileHud = mountMobileHud({ rootDocument: document, getModule: () => window.Module });
+        }
+        activeClassicPanels = mountWydMPanels({ rootDocument: document, getModule: () => window.Module });
+      } else {
+        if (displayCtrl && !isDebug) displayCtrl.hidden = true;
+        activeMobileApp = mountWydMMobileApp({
+          rootDocument: document,
+          targetWindow: window,
+          getModule: () => window.Module,
+          onSwitchUiMode: (nextMode) => applyUiMode(nextMode),
+        });
+      }
+      window.__openwydUiApp = activeMobileApp || activeClassicPanels;
     }
-    mountWydMPanels({ rootDocument: document, getModule: () => window.Module });
+
+    applyUiMode(resolveUiMode(window));
     const bannerEl = document.getElementById('openwyd-network-banner');
     let reconnectTimer = null;
     const cancelReconnectTimer = () => {

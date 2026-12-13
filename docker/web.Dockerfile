@@ -64,6 +64,7 @@ COPY Dependencies/Directx/Include /src/Dependencies/Directx/Include
 COPY webclient/client-wasm /src/webclient/client-wasm
 COPY webclient/mobile-ui /src/webclient/mobile-ui
 COPY webclient/wydm-ui /src/webclient/wydm-ui
+COPY webclient/wydm-mobile /src/webclient/wydm-mobile
 COPY --from=wasm-assets \
     /src/webclient/client-wasm/build/link/ \
     /src/webclient/client-wasm/build/link/
