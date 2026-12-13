@@ -119,6 +119,7 @@ void  ProcessClientMessage(int a_iConn, char *pMsg, BOOL isServer)
 
 	case _MSG_REQShopList:
 		Exec_MSG_REQShopList(a_iConn, pMsg);
+		WydM_NotifyQuestEvent(a_iConn, "npc_interact", 1, 0);
 		break;
 
 	case _MSG_Deposit:
@@ -167,6 +168,7 @@ void  ProcessClientMessage(int a_iConn, char *pMsg, BOOL isServer)
 
 	case _MSG_Quest:
 		Exec_MSG_Quest(a_iConn, pMsg);
+		WydM_NotifyQuestEvent(a_iConn, "npc_interact", 1, 0);
 		break;
 
 	case _MSG_SetShortSkill:
@@ -203,6 +205,10 @@ void  ProcessClientMessage(int a_iConn, char *pMsg, BOOL isServer)
 
 	case _MSG_AutoHuntConfig:
 		Exec_MSG_AutoHuntConfig(a_iConn, pMsg);
+		break;
+
+	case _MSG_QuestProgress:
+		Exec_MSG_QuestProgress(a_iConn, pMsg);
 		break;
 
 	case _MSG_Attack:

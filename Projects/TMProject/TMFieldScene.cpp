@@ -6638,6 +6638,7 @@ int TMFieldScene::OnPacketEvent(unsigned int dwCode, char* buf)
 	case wydm::kOpSeasonClaim:
 	case wydm::kOpRoyalArenaQueue:
 	case wydm::kOpAutoHuntConfig:
+	case wydm::kOpQuestProgress:
 		return wydm::ProtocolClient::Instance().HandlePacket(pStd->Type, buf, pStd->Size) ? 1 : 0;
 	}
 

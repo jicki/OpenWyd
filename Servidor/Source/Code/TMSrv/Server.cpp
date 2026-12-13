@@ -11960,6 +11960,7 @@ void WydM_NotifySeasonMission(int conn, wydm::SeasonMissionType missionType)
 void WydM_NotifySeasonMobKill(int killerConn)
 {
 	WydM_NotifySeasonMission(killerConn, wydm::SeasonMissionType::MobKill);
+	WydM_NotifyQuestEvent(killerConn, "mob_kill", 1, 0);
 }
 
 void WydM_NotifySeasonBossKill(int killerConn)
@@ -11980,6 +11981,7 @@ void WydM_NotifySeasonPvpKill(int killerConn)
 void WydM_NotifySeasonEnhanceAttempt(int conn)
 {
 	WydM_NotifySeasonMission(conn, wydm::SeasonMissionType::EnhanceAttempt);
+	WydM_NotifyQuestEvent(conn, "item_enhance", 1, 0);
 }
 
 void Exec_MSG_SeasonProgress(int conn, char* pMsg)
@@ -12181,6 +12183,8 @@ void Exec_MSG_RoyalArenaQueue(int conn, char* pMsg)
 		const int rating = 1000 + static_cast<int>(pMob[conn].MOB.CurrentScore.Level) * 10;
 		const bool ok = match.Enqueue(conn, rating);
 		SendRoyalArenaPacket(conn, action, ok ? 0u : 1u);
+		if (ok)
+			WydM_NotifyQuestEvent(conn, "activity_enter", 1, 0);
 		return;
 	}
 
@@ -12360,6 +12364,8 @@ void Exec_MSG_AutoHuntConfig(int conn, char* pMsg)
 	resp.ResultCode = clamped ? 1u : 0u;
 	resp.Reserved = 0u;
 	pUser[conn].cSock.SendOneMessage(reinterpret_cast<char*>(&resp), sizeof(resp));
+	if (applied.enabled)
+		WydM_NotifyQuestEvent(conn, "autohunt_enable", 1, 0);
 }
 
 void WydM_ClearAutoHunt(int conn)
@@ -12494,5 +12500,162 @@ void WydM_TickAutoHunt(uint64_t nowMs)
 		sm.Dam[0].TargetID = static_cast<short>(bestTarget);
 		sm.Dam[0].Damage = -2;
 		Exec_MSG_Attack(conn, reinterpret_cast<char*>(&sm));
+	}
+}
+
+namespace
+{
+	void SendQuestProgressPacket(int conn, uint8_t action, const wydm::QuestStatePayload& q, uint8_t overrideStatus = 255u)
+	{
+		if (conn <= 0 || conn >= MAX_USER || pUser[conn].Mode != USER_PLAY)
+			return;
+
+		MSG_QuestProgress pkt{};
+		pkt.Size = sizeof(MSG_QuestProgress);
+		pkt.Type = _MSG_QuestProgress;
+		pkt.ID = static_cast<unsigned short>(conn);
+		pkt.Action = action;
+		pkt.Param = static_cast<uint16_t>(q.completedCount >= 0 ? q.completedCount : 0);
+		if (!q.hasActive)
+		{
+			pkt.Status = (overrideStatus != 255u) ? overrideStatus : 2u;
+			pkt.QuestId = 0;
+			pUser[conn].cSock.SendOneMessage(reinterpret_cast<char*>(&pkt), sizeof(pkt));
+			return;
+		}
+
+		pkt.Status = (overrideStatus != 255u) ? overrideStatus : q.statusCode;
+		pkt.QuestId = static_cast<uint16_t>(q.questId > 0 ? q.questId : 0);
+		pkt.Progress = static_cast<uint16_t>(q.progressCount > 0 ? q.progressCount : 0);
+		pkt.TargetCount = static_cast<uint16_t>(q.targetCount > 0 ? q.targetCount : 0);
+		pkt.TargetX = static_cast<uint16_t>(q.targetX > 0 ? q.targetX : 0);
+		pkt.TargetY = static_cast<uint16_t>(q.targetY > 0 ? q.targetY : 0);
+		pkt.ObjectiveType = q.objectiveTypeCode;
+		pkt.WarpAllowed = q.warpAllowed ? 1u : 0u;
+		pkt.RewardExp = q.rewardExp;
+		pkt.RewardGold = q.rewardGold;
+		if (!q.titleZh.empty())
+		{
+			const size_t n = std::min(q.titleZh.size(), sizeof(pkt.TitleUtf8) - 1u);
+			std::memcpy(pkt.TitleUtf8, q.titleZh.data(), n);
+			pkt.TitleUtf8[n] = '\0';
+		}
+		pUser[conn].cSock.SendOneMessage(reinterpret_cast<char*>(&pkt), sizeof(pkt));
+	}
+} // namespace
+
+void WydM_SyncQuestState(int conn)
+{
+	if (conn <= 0 || conn >= MAX_USER || pUser[conn].Mode != USER_PLAY)
+		return;
+	const int64_t charId = wydm::PlayerSessionRegistry::Default().CharacterIdFor(conn);
+	if (charId <= 0)
+		return;
+	const auto res = wydm::SidecarClient::DefaultClient().GetQuestState(charId);
+	if (!res.ok)
+		return;
+	SendQuestProgressPacket(conn, /*action=*/0u, res.state);
+}
+
+void WydM_NotifyQuestEvent(int conn, const char* eventType, int32_t delta, int32_t value)
+{
+	if (conn <= 0 || conn >= MAX_USER || pUser[conn].Mode != USER_PLAY || !eventType || !eventType[0])
+		return;
+	const int64_t charId = wydm::PlayerSessionRegistry::Default().CharacterIdFor(conn);
+	if (charId <= 0)
+		return;
+	const auto res = wydm::SidecarClient::DefaultClient().PostQuestEvent(charId, eventType, delta, value);
+	if (res.ok && res.advanced)
+	{
+		SendQuestProgressPacket(conn, /*action=*/0u, res.state);
+	}
+}
+
+void Exec_MSG_QuestProgress(int conn, char* pMsg)
+{
+	if (conn <= 0 || conn >= MAX_USER || pUser[conn].Mode != USER_PLAY || !pMsg)
+		return;
+	MSG_QuestProgress* m = reinterpret_cast<MSG_QuestProgress*>(pMsg);
+	if (m->Size < static_cast<short>(sizeof(MSG_QuestProgress)))
+		return;
+	const int64_t charId = wydm::PlayerSessionRegistry::Default().CharacterIdFor(conn);
+	if (charId <= 0)
+		return;
+
+	auto& sidecar = wydm::SidecarClient::DefaultClient();
+	const uint8_t action = m->Action;
+	if (action == 0u || action == 1u)
+	{
+		const auto res = sidecar.GetQuestState(charId);
+		if (res.ok)
+			SendQuestProgressPacket(conn, action, res.state);
+		return;
+	}
+	if (action == 2u)
+	{
+		const auto res = sidecar.PostQuestEvent(charId, "npc_interact", 1, 0);
+		if (res.ok)
+			SendQuestProgressPacket(conn, action, res.state);
+		return;
+	}
+	if (action == 3u)
+	{
+		const auto claim = sidecar.ClaimQuestReward(charId, static_cast<int32_t>(m->QuestId));
+		const bool applied = wydm::ApplyQuestClaimReward(
+			claim,
+			[conn](uint32_t exp) {
+				pMob[conn].MOB.Exp += static_cast<long long>(exp);
+				while (pMob[conn].CheckGetLevel() == 4) {}
+				SendScore(conn);
+				SendEtc(conn);
+			},
+			[conn](uint32_t gold) {
+				const int64_t curCoin = static_cast<int64_t>(pMob[conn].MOB.Coin);
+				int64_t nextCoin = curCoin + static_cast<int64_t>(gold);
+				if (nextCoin > MAX_COIN) nextCoin = MAX_COIN;
+				pMob[conn].MOB.Coin = static_cast<int>(nextCoin);
+				SendEtc(conn);
+			},
+			[conn](uint16_t itemId, uint16_t qty) {
+				if (itemId <= 0 || itemId >= MAX_ITEMLIST || qty == 0) return;
+				STRUCT_ITEM rewardItem{};
+				rewardItem.sIndex = static_cast<short>(itemId);
+				if (qty > 1) BASE_SetItemAmount(&rewardItem, static_cast<int>(qty));
+				PutItem(conn, &rewardItem);
+			});
+		if (applied)
+		{
+			// Refresh latest state (including completedCount and next quest)
+			const auto fresh = sidecar.GetQuestState(charId);
+			if (fresh.ok)
+				SendQuestProgressPacket(conn, action, fresh.state);
+			else
+				SendQuestProgressPacket(conn, action, claim.nextQuest);
+		}
+		else
+		{
+			const auto fresh = sidecar.GetQuestState(charId);
+			if (fresh.ok)
+				SendQuestProgressPacket(conn, action, fresh.state, /*overrideStatus=*/3u);
+		}
+		return;
+	}
+	if (action == 4u)
+	{
+		const auto warp = sidecar.RequestQuestWarp(charId, static_cast<int32_t>(m->QuestId));
+		if (warp.ok && warp.targetX > 0 && warp.targetY > 0)
+		{
+			DoTeleport(conn, warp.targetX, warp.targetY);
+			const auto fresh = sidecar.GetQuestState(charId);
+			if (fresh.ok)
+				SendQuestProgressPacket(conn, action, fresh.state);
+		}
+		else
+		{
+			const auto fresh = sidecar.GetQuestState(charId);
+			if (fresh.ok)
+				SendQuestProgressPacket(conn, action, fresh.state, /*overrideStatus=*/3u);
+		}
+		return;
 	}
 }

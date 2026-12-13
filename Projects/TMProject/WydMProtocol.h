@@ -16,6 +16,7 @@ constexpr uint16_t kOpSeasonProgress    = 0x4105u;
 constexpr uint16_t kOpSeasonClaim       = 0x4106u;
 constexpr uint16_t kOpRoyalArenaQueue   = 0x4107u;
 constexpr uint16_t kOpAutoHuntConfig    = 0x4108u;
+constexpr uint16_t kOpQuestProgress     = 0x4109u;
 
 constexpr size_t   kMaxSkillPresets      = 3u;
 constexpr size_t   kHotbarSlotCount      = 16u;
@@ -171,6 +172,38 @@ static_assert(offsetof(MSG_AutoHuntConfig, AutoUseSkill) == 20, "MSG_AutoHuntCon
 static_assert(offsetof(MSG_AutoHuntConfig, ResultCode) == 21, "MSG_AutoHuntConfig::ResultCode offset mismatch");
 static_assert(offsetof(MSG_AutoHuntConfig, Reserved) == 22, "MSG_AutoHuntConfig::Reserved offset mismatch");
 
+struct MSG_QuestProgress
+{
+	MSG_STANDARD Header;
+	uint8_t      Action;
+	uint8_t      Status;
+	uint16_t     QuestId;
+	uint16_t     Progress;
+	uint16_t     TargetCount;
+	uint16_t     TargetX;
+	uint16_t     TargetY;
+	uint8_t      ObjectiveType;
+	uint8_t      WarpAllowed;
+	uint16_t     Param;
+	uint32_t     RewardExp;
+	uint32_t     RewardGold;
+	char         TitleUtf8[64];
+};
+static_assert(sizeof(MSG_QuestProgress) == 100, "MSG_QuestProgress wire size mismatch");
+static_assert(offsetof(MSG_QuestProgress, Action) == 12, "MSG_QuestProgress::Action offset mismatch");
+static_assert(offsetof(MSG_QuestProgress, Status) == 13, "MSG_QuestProgress::Status offset mismatch");
+static_assert(offsetof(MSG_QuestProgress, QuestId) == 14, "MSG_QuestProgress::QuestId offset mismatch");
+static_assert(offsetof(MSG_QuestProgress, Progress) == 16, "MSG_QuestProgress::Progress offset mismatch");
+static_assert(offsetof(MSG_QuestProgress, TargetCount) == 18, "MSG_QuestProgress::TargetCount offset mismatch");
+static_assert(offsetof(MSG_QuestProgress, TargetX) == 20, "MSG_QuestProgress::TargetX offset mismatch");
+static_assert(offsetof(MSG_QuestProgress, TargetY) == 22, "MSG_QuestProgress::TargetY offset mismatch");
+static_assert(offsetof(MSG_QuestProgress, ObjectiveType) == 24, "MSG_QuestProgress::ObjectiveType offset mismatch");
+static_assert(offsetof(MSG_QuestProgress, WarpAllowed) == 25, "MSG_QuestProgress::WarpAllowed offset mismatch");
+static_assert(offsetof(MSG_QuestProgress, Param) == 26, "MSG_QuestProgress::Param offset mismatch");
+static_assert(offsetof(MSG_QuestProgress, RewardExp) == 28, "MSG_QuestProgress::RewardExp offset mismatch");
+static_assert(offsetof(MSG_QuestProgress, RewardGold) == 32, "MSG_QuestProgress::RewardGold offset mismatch");
+static_assert(offsetof(MSG_QuestProgress, TitleUtf8) == 36, "MSG_QuestProgress::TitleUtf8 offset mismatch");
+
 struct SkillPresetState
 {
 	uint8_t  action = 0;
@@ -258,6 +291,24 @@ struct AutoHuntConfigState
 	uint32_t rxCount = 0;
 };
 
+struct QuestProgressState
+{
+	uint8_t  action = 0;
+	uint8_t  status = 0;
+	uint16_t questId = 0;
+	uint16_t progress = 0;
+	uint16_t targetCount = 0;
+	uint16_t targetX = 0;
+	uint16_t targetY = 0;
+	uint8_t  objectiveType = 0;
+	uint8_t  warpAllowed = 0;
+	uint16_t completedCount = 0;
+	uint32_t rewardExp = 0;
+	uint32_t rewardGold = 0;
+	char     titleUtf8[64]{};
+	uint32_t rxCount = 0;
+};
+
 class ProtocolClient
 {
 public:
@@ -288,6 +339,7 @@ public:
 	                        uint16_t attackIntervalMs,
 	                        uint16_t potionCooldownMs,
 	                        uint8_t autoUseSkill);
+	bool SendQuestAction(uint8_t action, uint16_t questId, uint16_t param = 0u);
 
 	const SkillPresetState& LastSkillPreset() const { return m_skillPreset; }
 	const TranscendenceCastState& LastTranscendenceCast() const { return m_transcendence; }
@@ -297,6 +349,7 @@ public:
 	const SeasonClaimState& LastSeasonClaim() const { return m_seasonClaim; }
 	const RoyalArenaQueueState& LastRoyalArenaQueue() const { return m_royalArena; }
 	const AutoHuntConfigState& LastAutoHuntConfig() const { return m_autoHunt; }
+	const QuestProgressState& LastQuestProgress() const { return m_questProgress; }
 
 	const char* FormatSeasonProgressJson(char* out, size_t outSize) const;
 	const char* FormatRoyalArenaJson(char* out, size_t outSize) const;
@@ -316,6 +369,7 @@ private:
 	SeasonClaimState       m_seasonClaim{};
 	RoyalArenaQueueState   m_royalArena{};
 	AutoHuntConfigState    m_autoHunt{};
+	QuestProgressState     m_questProgress{};
 };
 
 } // namespace wydm

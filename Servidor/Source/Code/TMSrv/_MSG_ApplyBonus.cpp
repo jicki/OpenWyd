@@ -215,6 +215,7 @@ void Exec_MSG_ApplyBonus(int conn, char *pMsg)
 									pMob[conn].GetCurrentScore(conn);
 									SendScore(conn);
 									SendEtc(conn);
+									WydM_NotifyQuestEvent(conn, "skill_learn", 1, 0);
 
 									sprintf(temp, "etc,applybonus name:%s bonustype:%d skillpos:%d", pMob[conn].MOB.MobName, m->BonusType, skillpos);
 									Log(temp, pUser[conn].AccountName, 0);

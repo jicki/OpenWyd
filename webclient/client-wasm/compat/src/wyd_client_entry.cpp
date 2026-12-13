@@ -1446,3 +1446,51 @@ extern "C" int wyd_mobile_create_char(int slot, const char* utf8Name, int classI
 extern "C" int wyd_mobile_submit_pin(const char* pin6) {
   return wyd_debug_selectchar_unlock(pin6);
 }
+
+extern "C" const char* wyd_bridge_get_quests_json() {
+  static std::string out;
+  out.clear();
+  out.reserve(512);
+
+  const auto& q = wydm::ProtocolClient::Instance().LastQuestProgress();
+  char numBuf[256];
+  if (q.rxCount == 0u || q.questId == 0u) {
+    std::snprintf(numBuf, sizeof(numBuf), "{\"active\":null,\"completedCount\":%u}",
+                  static_cast<unsigned int>(q.completedCount));
+    out.assign(numBuf);
+    return out.c_str();
+  }
+
+  out.append("{\"active\":{");
+  std::snprintf(
+      numBuf, sizeof(numBuf),
+      "\"questId\":%u,\"status\":%u,\"progress\":%u,\"targetCount\":%u,"
+      "\"targetX\":%u,\"targetY\":%u,\"objectiveType\":%u,\"warpAllowed\":%s,"
+      "\"rewardExp\":%u,\"rewardGold\":%u,\"title\":",
+      static_cast<unsigned int>(q.questId),
+      static_cast<unsigned int>(q.status),
+      static_cast<unsigned int>(q.progress),
+      static_cast<unsigned int>(q.targetCount),
+      static_cast<unsigned int>(q.targetX),
+      static_cast<unsigned int>(q.targetY),
+      static_cast<unsigned int>(q.objectiveType),
+      q.warpAllowed != 0u ? "true" : "false",
+      static_cast<unsigned int>(q.rewardExp),
+      static_cast<unsigned int>(q.rewardGold));
+  out.append(numBuf);
+  AppendJsonEscaped(out, q.titleUtf8);
+  std::snprintf(numBuf, sizeof(numBuf), "},\"completedCount\":%u}",
+                static_cast<unsigned int>(q.completedCount));
+  out.append(numBuf);
+  return out.c_str();
+}
+
+extern "C" int wyd_mobile_quest_action(int action, int questId, int param) {
+  if (action < 0 || action > 4 || questId < 0 || param < 0) return 0;
+  return wydm::ProtocolClient::Instance().SendQuestAction(
+             static_cast<uint8_t>(action),
+             static_cast<uint16_t>(questId),
+             static_cast<uint16_t>(param))
+             ? 1
+             : 0;
+}

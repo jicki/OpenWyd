@@ -2890,6 +2890,25 @@ struct		 MSG_AutoHuntConfig
 	uint16_t Reserved;         // 0
 };
 
+const short _MSG_QuestProgress				= static_cast<short>(0x4109);
+struct		 MSG_QuestProgress
+{
+	_MSG;
+	uint8_t  Action;        // 0 = Sync, 1 = Accept, 2 = InteractNpc, 3 = ClaimReward, 4 = QuestWarp
+	uint8_t  Status;        // 0 = InProgress, 1 = Completed, 2 = Claimed, 3 = Error
+	uint16_t QuestId;
+	uint16_t Progress;
+	uint16_t TargetCount;
+	uint16_t TargetX;
+	uint16_t TargetY;
+	uint8_t  ObjectiveType; // 0=talk_npc, 1=kill_mob, 2=learn_skill, 3=enhance_item, 4=enable_autohunt, 5=reach_level, 6=transfer_item, 7=enter_activity
+	uint8_t  WarpAllowed;   // 0 = No, 1 = Yes
+	uint16_t Param;         // Optional C2S param / S2C completed count
+	uint32_t RewardExp;
+	uint32_t RewardGold;
+	char     TitleUtf8[64];
+};
+
 
 typedef struct {
 	_MSG;

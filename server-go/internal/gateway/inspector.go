@@ -70,6 +70,7 @@ func ClassifyOpcode(opcode uint16) DomainRoute {
 		0x4106, // _MSG_SeasonClaim
 		0x4107, // _MSG_RoyalArenaQueue
 		0x4108, // _MSG_AutoHuntConfig
+		0x4109, // _MSG_QuestProgress
 		protocol.OpDBSaveMob,
 		protocol.OpSavingQuit:
 		return RouteWorld

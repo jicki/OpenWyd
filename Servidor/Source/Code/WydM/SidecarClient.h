@@ -150,6 +150,74 @@ struct HydratedSessionResult {
     HydratedSessionData data{};
 };
 
+struct QuestStatePayload {
+    bool hasActive = false;
+    int32_t questId = 0;
+    std::string titleZh;
+    uint8_t objectiveTypeCode = 0;
+    uint8_t statusCode = 0;
+    int32_t progressCount = 0;
+    int32_t targetCount = 0;
+    int32_t targetX = 0;
+    int32_t targetY = 0;
+    bool warpAllowed = false;
+    uint32_t rewardExp = 0;
+    uint32_t rewardGold = 0;
+    uint16_t rewardItemId = 0;
+    uint16_t rewardItemQty = 0;
+    int32_t completedCount = 0;
+};
+
+struct QuestStateResult {
+    bool ok = false;
+    bool advanced = false;
+    int statusCode = 0;
+    std::string error;
+    QuestStatePayload state{};
+};
+
+struct QuestClaimResult {
+    bool ok = false;
+    bool alreadyClaimed = false;
+    int statusCode = 0;
+    std::string error;
+    int32_t questId = 0;
+    uint32_t rewardExp = 0;
+    uint32_t rewardGold = 0;
+    uint16_t rewardItemId = 0;
+    uint16_t rewardItemQty = 0;
+    QuestStatePayload nextQuest{};
+};
+
+struct QuestWarpResult {
+    bool ok = false;
+    bool forbidden = false;
+    int statusCode = 0;
+    std::string error;
+    int32_t targetX = 0;
+    int32_t targetY = 0;
+};
+
+template <typename GrantExpFn, typename GrantGoldFn, typename GrantItemFn>
+inline bool ApplyQuestClaimReward(const QuestClaimResult& claim,
+                                  GrantExpFn&& grantExp,
+                                  GrantGoldFn&& grantGold,
+                                  GrantItemFn&& grantItem) {
+    if (!claim.ok || claim.alreadyClaimed || claim.statusCode != 200) {
+        return false;
+    }
+    if (claim.rewardExp > 0) {
+        grantExp(claim.rewardExp);
+    }
+    if (claim.rewardGold > 0) {
+        grantGold(claim.rewardGold);
+    }
+    if (claim.rewardItemId > 0 && claim.rewardItemQty > 0) {
+        grantItem(claim.rewardItemId, claim.rewardItemQty);
+    }
+    return true;
+}
+
 class AsyncSidecarDispatcher {
 public:
     explicit AsyncSidecarDispatcher(size_t maxQueueSize = 1024);
@@ -210,6 +278,13 @@ public:
     static bool ParseHydratedSessionJson(const std::string& json, HydratedSessionData& out);
     static bool ParseActiveSeasonJson(const std::string& json, ActiveSeasonPayload& out);
     static bool ParseKefraStateJson(const std::string& json, KefraStatePayload& out);
+    QuestStateResult GetQuestState(int64_t characterId);
+    QuestStateResult PostQuestEvent(int64_t characterId,
+                                    const std::string& eventType,
+                                    int32_t delta = 1,
+                                    int32_t value = 0);
+    QuestClaimResult ClaimQuestReward(int64_t characterId, int32_t questId);
+    QuestWarpResult RequestQuestWarp(int64_t characterId, int32_t questId);
     static SidecarClient& DefaultClient();
 
 private:

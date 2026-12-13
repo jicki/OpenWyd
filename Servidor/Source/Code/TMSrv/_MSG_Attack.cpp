@@ -2583,6 +2583,7 @@ void Exec_MSG_Attack(int a_iConn, char* pMsg)
 		if (Segment == 4)
 		{
 			SendEtc(a_iConn);
+			WydM_NotifyQuestEvent(a_iConn, "level_up", 0, pMob[a_iConn].MOB.CurrentScore.Level);
 
 			int PKPoint = GetPKPoint(a_iConn) + 5;
 			SetPKPoint(a_iConn, PKPoint);

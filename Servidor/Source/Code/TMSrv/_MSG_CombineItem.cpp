@@ -198,6 +198,7 @@ void Exec_MSG_EquipTransfer(int conn, char* pMsg)
 		SendItem(conn, ITEM_PLACE_CARRY, m->TargetCarrySlot, dst);
 		SendItem(conn, ITEM_PLACE_CARRY, m->MaterialCarrySlot, mat);
 		SendEtc(conn);
+		WydM_NotifyQuestEvent(conn, "item_transfer", 1, 0);
 	}
 
 	pUser[conn].cSock.AddMessage(reinterpret_cast<char*>(m), sizeof(MSG_EquipTransfer));

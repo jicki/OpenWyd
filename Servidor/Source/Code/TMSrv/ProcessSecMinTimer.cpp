@@ -130,7 +130,10 @@ lbl_PST1:
 				continue;
 			if (pUser[hydrated.conn].Mode != USER_PLAY)
 				continue;
-			sessionReg.ApplyHydratedSession(hydrated.conn, hydrated.generation, hydrated.data);
+			if (sessionReg.ApplyHydratedSession(hydrated.conn, hydrated.generation, hydrated.data))
+			{
+				WydM_SyncQuestState(hydrated.conn);
+			}
 		}
 
 		const auto autoHuntNowMs = static_cast<uint64_t>(wydm::AutoHuntNowMs());

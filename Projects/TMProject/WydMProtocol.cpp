@@ -59,6 +59,7 @@ void ProtocolClient::Reset()
 	m_seasonClaim = SeasonClaimState{};
 	m_royalArena = RoyalArenaQueueState{};
 	m_autoHunt = AutoHuntConfigState{};
+	m_questProgress = QuestProgressState{};
 }
 
 void ProtocolClient::FillHeader(MSG_STANDARD& header, uint16_t opcode, uint16_t size)
@@ -210,6 +211,28 @@ bool ProtocolClient::HandlePacket(uint16_t opcode, const char* buf, uint16_t siz
 		m_autoHunt.rxCount += 1u;
 		return true;
 	}
+	case kOpQuestProgress:
+	{
+		if (size < sizeof(MSG_QuestProgress))
+			return false;
+		MSG_QuestProgress pkt{};
+		std::memcpy(&pkt, buf, sizeof(pkt));
+		m_questProgress.action = pkt.Action;
+		m_questProgress.status = pkt.Status;
+		m_questProgress.questId = pkt.QuestId;
+		m_questProgress.progress = pkt.Progress;
+		m_questProgress.targetCount = pkt.TargetCount;
+		m_questProgress.targetX = pkt.TargetX;
+		m_questProgress.targetY = pkt.TargetY;
+		m_questProgress.objectiveType = pkt.ObjectiveType;
+		m_questProgress.warpAllowed = pkt.WarpAllowed;
+		m_questProgress.completedCount = pkt.Param;
+		m_questProgress.rewardExp = pkt.RewardExp;
+		m_questProgress.rewardGold = pkt.RewardGold;
+		CopyBoundedString(m_questProgress.titleUtf8, sizeof(m_questProgress.titleUtf8), pkt.TitleUtf8);
+		m_questProgress.rxCount += 1u;
+		return true;
+	}
 	default:
 		return false;
 	}
@@ -341,6 +364,18 @@ bool ProtocolClient::SendAutoHuntConfig(bool enabled,
 	pkt.AutoUseSkill = autoUseSkill != 0u ? 1u : 0u;
 	pkt.ResultCode = 0u;
 	pkt.Reserved = 0u;
+	return SendRawPacket(&pkt, sizeof(pkt));
+}
+
+bool ProtocolClient::SendQuestAction(uint8_t action, uint16_t questId, uint16_t param)
+{
+	if (action > 4u)
+		return false;
+	MSG_QuestProgress pkt{};
+	FillHeader(pkt.Header, kOpQuestProgress, static_cast<uint16_t>(sizeof(pkt)));
+	pkt.Action = action;
+	pkt.QuestId = questId;
+	pkt.Param = param;
 	return SendRawPacket(&pkt, sizeof(pkt));
 }
 

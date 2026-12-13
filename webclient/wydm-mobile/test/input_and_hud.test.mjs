@@ -5,7 +5,7 @@ import { createFakeDom } from "./_dom_mock.mjs";
 import { createMockGameBridge } from "../bridge/mock_bridge.mjs";
 import { createJoystick360 } from "../input/joystick_360.mjs";
 import { createKeyboardMouseMapper } from "../input/keyboard_mouse_mapper.mjs";
-import { createFieldHud } from "../scenes/field_hud.mjs";
+import { createFieldHud, runQuestTrackerAction } from "../scenes/field_hud.mjs";
 import { createPowerSaveOverlay } from "../scenes/power_save_overlay.mjs";
 
 test("joystick_360: emits normalized diagonal (~0.707, ~-0.707) and resets to (0, 0) on release", () => {
@@ -132,4 +132,56 @@ test("power_save_overlay: throttles FPS to 15 on enter and restores 0 on unlock"
   assert.deepEqual(bridge.calls[1], { method: "setPowerSaveFps", args: [0] });
 
   overlay.dispose();
+});
+
+test("field_hud: runQuestTrackerAction dispatches claim, warp, talk, hunt, and drawer", () => {
+  const bridge = createMockGameBridge({
+    state: { scene: "field", player: { x: 2100, y: 2100 } },
+  });
+  const drawers = [];
+
+  assert.equal(
+    runQuestTrackerAction({ bridge, quest: { questId: 1, status: 1, objectiveType: 0 } }),
+    "claim"
+  );
+  assert.deepEqual(bridge.calls.at(-1), { method: "sendQuestAction", args: [3, 1, 0] });
+
+  assert.equal(
+    runQuestTrackerAction({
+      bridge,
+      quest: { questId: 6, status: 0, objectiveType: 1, warpAllowed: true, targetX: 2210, targetY: 2040 },
+    }),
+    "warp"
+  );
+  assert.deepEqual(bridge.calls.at(-1), { method: "sendQuestAction", args: [4, 6, 0] });
+
+  assert.equal(
+    runQuestTrackerAction({
+      bridge,
+      quest: { questId: 1, status: 0, objectiveType: 0, warpAllowed: false, targetX: 2112, targetY: 2100 },
+    }),
+    "talk"
+  );
+  assert.ok(bridge.calls.some((c) => c.method === "moveTo" && c.args[0] === 2112));
+  assert.deepEqual(bridge.calls.at(-1), { method: "sendQuestAction", args: [2, 1, 0] });
+
+  assert.equal(
+    runQuestTrackerAction({
+      bridge,
+      quest: { questId: 2, status: 0, objectiveType: 1, warpAllowed: false, targetX: 2145, targetY: 2092 },
+    }),
+    "hunt"
+  );
+  assert.equal(bridge.calls.at(-1).method, "setAutoHuntConfig");
+  assert.equal(bridge.calls.at(-1).args[0].enabled, true);
+
+  assert.equal(
+    runQuestTrackerAction({
+      bridge,
+      quest: { questId: 4, status: 0, objectiveType: 3 },
+      onOpenDrawer: (id) => drawers.push(id),
+    }),
+    "drawer"
+  );
+  assert.deepEqual(drawers, ["enhance"]);
 });

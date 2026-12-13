@@ -1216,6 +1216,245 @@ std::vector<HydratedSessionResult> SidecarClient::DrainHydratedSessions() {
     return out;
 }
 
+namespace {
+
+bool ParseQuestStateViewObject(const JsonValue& obj, QuestStatePayload& out) {
+    if (obj.type != JsonValue::Type::Object) {
+        return false;
+    }
+    QuestStatePayload parsed{};
+    int64_t v = 0;
+    if (const JsonValue* qid = obj.Find("quest_id"); qid != nullptr && qid->AsInt64(v) && v > 0) {
+        parsed.hasActive = true;
+        parsed.questId = static_cast<int32_t>(v);
+    } else {
+        return false;
+    }
+    if (const JsonValue* title = obj.Find("title_zh")) {
+        (void)title->AsString(parsed.titleZh);
+    }
+    if (const JsonValue* otype = obj.Find("objective_type_code"); otype != nullptr && otype->AsInt64(v)) {
+        parsed.objectiveTypeCode = static_cast<uint8_t>(v & 0xFF);
+    }
+    if (const JsonValue* scode = obj.Find("status_code"); scode != nullptr && scode->AsInt64(v)) {
+        parsed.statusCode = static_cast<uint8_t>(v & 0xFF);
+    }
+    if (const JsonValue* prog = obj.Find("progress_count"); prog != nullptr && prog->AsInt64(v)) {
+        parsed.progressCount = static_cast<int32_t>(v);
+    }
+    if (const JsonValue* tc = obj.Find("target_count"); tc != nullptr && tc->AsInt64(v)) {
+        parsed.targetCount = static_cast<int32_t>(v);
+    }
+    if (const JsonValue* tx = obj.Find("target_x"); tx != nullptr && tx->AsInt64(v)) {
+        parsed.targetX = static_cast<int32_t>(v);
+    }
+    if (const JsonValue* ty = obj.Find("target_y"); ty != nullptr && ty->AsInt64(v)) {
+        parsed.targetY = static_cast<int32_t>(v);
+    }
+    if (const JsonValue* wa = obj.Find("warp_allowed")) {
+        (void)wa->AsBool(parsed.warpAllowed);
+    }
+    if (const JsonValue* re = obj.Find("reward_exp"); re != nullptr && re->AsInt64(v) && v >= 0) {
+        parsed.rewardExp = static_cast<uint32_t>(v);
+    }
+    if (const JsonValue* rg = obj.Find("reward_gold"); rg != nullptr && rg->AsInt64(v) && v >= 0) {
+        parsed.rewardGold = static_cast<uint32_t>(v);
+    }
+    if (const JsonValue* rid = obj.Find("reward_item_id"); rid != nullptr && rid->AsInt64(v) && v >= 0) {
+        parsed.rewardItemId = static_cast<uint16_t>(v);
+    }
+    if (const JsonValue* rqty = obj.Find("reward_item_qty"); rqty != nullptr && rqty->AsInt64(v) && v >= 0) {
+        parsed.rewardItemQty = static_cast<uint16_t>(v);
+    }
+    out = std::move(parsed);
+    return true;
+}
+
+} // namespace
+
+QuestStateResult SidecarClient::GetQuestState(int64_t characterId) {
+    QuestStateResult result{};
+    if (transport_ == nullptr || characterId <= 0) {
+        result.error = "invalid transport or character id";
+        return result;
+    }
+    SidecarHttpRequest req{"GET", "/internal/wydm/quest/" + std::to_string(characterId), ""};
+    SidecarHttpResponse resp = transport_->Send(req);
+    result.statusCode = resp.statusCode;
+    if (resp.statusCode < 200 || resp.statusCode >= 300) {
+        result.error = resp.error.empty() ? "get quest state http error" : resp.error;
+        return result;
+    }
+    JsonValue root;
+    JsonParser parser(resp.body);
+    if (!parser.Parse(root) || root.type != JsonValue::Type::Object) {
+        result.error = "invalid quest state json";
+        return result;
+    }
+    int64_t completedCount = 0;
+    if (const JsonValue* cc = root.Find("completed_count")) {
+        (void)cc->AsInt64(completedCount);
+    }
+    if (const JsonValue* aq = root.Find("active_quest"); aq != nullptr && aq->type == JsonValue::Type::Object) {
+        (void)ParseQuestStateViewObject(*aq, result.state);
+    }
+    result.state.completedCount = static_cast<int32_t>(completedCount);
+    result.ok = true;
+    return result;
+}
+
+QuestStateResult SidecarClient::PostQuestEvent(int64_t characterId,
+                                               const std::string& eventType,
+                                               int32_t delta,
+                                               int32_t value) {
+    QuestStateResult result{};
+    if (transport_ == nullptr || characterId <= 0 || eventType.empty()) {
+        result.error = "invalid quest event request";
+        return result;
+    }
+    std::ostringstream json;
+    json << "{\"event_type\":\"" << EscapeJson(eventType) << "\""
+         << ",\"delta\":" << delta
+         << ",\"value\":" << value << "}";
+    SidecarHttpRequest req{
+        "POST",
+        "/internal/wydm/quest/" + std::to_string(characterId) + "/event",
+        json.str(),
+    };
+    SidecarHttpResponse resp = transport_->Send(req);
+    result.statusCode = resp.statusCode;
+    if (resp.statusCode < 200 || resp.statusCode >= 300) {
+        result.error = resp.error.empty() ? "post quest event http error" : resp.error;
+        return result;
+    }
+    JsonValue root;
+    JsonParser parser(resp.body);
+    if (!parser.Parse(root) || root.type != JsonValue::Type::Object) {
+        result.error = "invalid quest event json";
+        return result;
+    }
+    if (const JsonValue* adv = root.Find("advanced")) {
+        (void)adv->AsBool(result.advanced);
+    }
+    int64_t completedCount = 0;
+    if (const JsonValue* cc = root.Find("completed_count")) {
+        (void)cc->AsInt64(completedCount);
+    }
+    if (const JsonValue* aq = root.Find("active_quest"); aq != nullptr && aq->type == JsonValue::Type::Object) {
+        (void)ParseQuestStateViewObject(*aq, result.state);
+    }
+    result.state.completedCount = static_cast<int32_t>(completedCount);
+    result.ok = true;
+    return result;
+}
+
+QuestClaimResult SidecarClient::ClaimQuestReward(int64_t characterId, int32_t questId) {
+    QuestClaimResult result{};
+    if (transport_ == nullptr || characterId <= 0 || questId <= 0) {
+        result.error = "invalid quest claim request";
+        return result;
+    }
+    std::ostringstream json;
+    json << "{\"quest_id\":" << questId << "}";
+    SidecarHttpRequest req{
+        "POST",
+        "/internal/wydm/quest/" + std::to_string(characterId) + "/claim",
+        json.str(),
+    };
+    SidecarHttpResponse resp = transport_->Send(req);
+    result.statusCode = resp.statusCode;
+    if (resp.statusCode == 409) {
+        result.alreadyClaimed = true;
+        result.ok = false;
+        result.error = "quest already claimed";
+        return result;
+    }
+    if (resp.statusCode < 200 || resp.statusCode >= 300) {
+        result.error = resp.error.empty() ? "claim quest http error" : resp.error;
+        return result;
+    }
+    JsonValue root;
+    JsonParser parser(resp.body);
+    if (!parser.Parse(root) || root.type != JsonValue::Type::Object) {
+        result.error = "invalid quest claim json";
+        return result;
+    }
+    if (const JsonValue* ac = root.Find("already_claimed")) {
+        (void)ac->AsBool(result.alreadyClaimed);
+    }
+    if (result.alreadyClaimed) {
+        result.ok = false;
+        return result;
+    }
+    int64_t v = 0;
+    if (const JsonValue* qid = root.Find("quest_id"); qid != nullptr && qid->AsInt64(v)) {
+        result.questId = static_cast<int32_t>(v);
+    }
+    if (const JsonValue* re = root.Find("reward_exp"); re != nullptr && re->AsInt64(v) && v >= 0) {
+        result.rewardExp = static_cast<uint32_t>(v);
+    }
+    if (const JsonValue* rg = root.Find("reward_gold"); rg != nullptr && rg->AsInt64(v) && v >= 0) {
+        result.rewardGold = static_cast<uint32_t>(v);
+    }
+    if (const JsonValue* rid = root.Find("reward_item_id"); rid != nullptr && rid->AsInt64(v) && v >= 0) {
+        result.rewardItemId = static_cast<uint16_t>(v);
+    }
+    if (const JsonValue* rqty = root.Find("reward_item_qty"); rqty != nullptr && rqty->AsInt64(v) && v >= 0) {
+        result.rewardItemQty = static_cast<uint16_t>(v);
+    }
+    if (const JsonValue* nq = root.Find("next_quest"); nq != nullptr && nq->type == JsonValue::Type::Object) {
+        (void)ParseQuestStateViewObject(*nq, result.nextQuest);
+    }
+    result.ok = true;
+    return result;
+}
+
+QuestWarpResult SidecarClient::RequestQuestWarp(int64_t characterId, int32_t questId) {
+    QuestWarpResult result{};
+    if (transport_ == nullptr || characterId <= 0 || questId <= 0) {
+        result.error = "invalid quest warp request";
+        return result;
+    }
+    std::ostringstream json;
+    json << "{\"quest_id\":" << questId << "}";
+    SidecarHttpRequest req{
+        "POST",
+        "/internal/wydm/quest/" + std::to_string(characterId) + "/warp",
+        json.str(),
+    };
+    SidecarHttpResponse resp = transport_->Send(req);
+    result.statusCode = resp.statusCode;
+    if (resp.statusCode == 403) {
+        result.forbidden = true;
+        result.error = "quest warp forbidden";
+        return result;
+    }
+    if (resp.statusCode < 200 || resp.statusCode >= 300) {
+        result.error = resp.error.empty() ? "quest warp http error" : resp.error;
+        return result;
+    }
+    JsonValue root;
+    JsonParser parser(resp.body);
+    if (!parser.Parse(root) || root.type != JsonValue::Type::Object) {
+        result.error = "invalid quest warp json";
+        return result;
+    }
+    int64_t tx = 0;
+    int64_t ty = 0;
+    if (const JsonValue* xVal = root.Find("target_x"); xVal == nullptr || !xVal->AsInt64(tx)) {
+        result.error = "missing target_x";
+        return result;
+    }
+    if (const JsonValue* yVal = root.Find("target_y"); yVal == nullptr || !yVal->AsInt64(ty)) {
+        result.error = "missing target_y";
+        return result;
+    }
+    result.targetX = static_cast<int32_t>(tx);
+    result.targetY = static_cast<int32_t>(ty);
+    result.ok = true;
+    return result;
+}
+
 SidecarClient& SidecarClient::DefaultClient() {
     static PosixHttpTransport defaultTransport = []() {
         const char* envHost = std::getenv("OPENWYD_SIDECAR_HOST");

@@ -1820,6 +1820,8 @@ def main() -> int:
         "_wyd_bridge_get_skills_json",
         "_wyd_bridge_get_npc_dialog_json",
         "_wyd_bridge_get_chat_json",
+        "_wyd_bridge_get_quests_json",
+        "_wyd_mobile_quest_action",
         "_wyd_mobile_set_move_vector",
         "_wyd_mobile_move_to",
         "_wyd_mobile_stop_auto_move",
