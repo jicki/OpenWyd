@@ -3,7 +3,7 @@
 - **日期**：2026-12-13
 - **适用仓库**：`OpenWyd`（分支 `main`）
 - **上位蓝图**：`docs/superpowers/specs/2026-12-13-wydm-mobile-ui-progression-and-longterm-design.md`（Part II — 重构 R2 / 长期阶段 L3）
-- **状态**：待最终审阅确认（Ready for Final Approval）
+- **状态**：已完成并验收（Completed & Verified on `:9090`，`00dbd0d..149477a`，详见 `docs/research/12-launch-readiness-report.md` §12）
 - **已确认架构路线**：**方案 A — 独立 `internal/liveops` 领域模块 + 挂载于 `dbsrv-go` Sidecar（`:7515`）**
 
 ---

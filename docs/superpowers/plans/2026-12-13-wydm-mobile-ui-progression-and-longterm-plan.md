@@ -10,6 +10,11 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-13-wydm-mobile-ui-progression-and-longterm-design.md`
 
+> **当前总进度（Updated 2026-12-14 — `main`）：**
+> - **Part I（Phase M0–M4，含 `R1`）**：**DONE**（`4078d41..642fd3a`，见 `docs/research/12-launch-readiness-report.md` §11）
+> - **Part II — `R2`（`L3`：Live-Ops Go 服务拆分与零重启热更）**：**DONE**（`00dbd0d..149477a`，详见 `docs/superpowers/plans/2026-12-13-r2-liveops-go-service-split-plan.md` 与 `docs/research/12-launch-readiness-report.md` §12）
+> - **剩余未完成计划**：`R3`（`L1/L4`）、`R4`（`L2`）、`R5`（`L4`）、`R6`（`L5`）、商业化与运营活动深化（R2 非目标项）、R2 遗留 5 项 Minor 技术债、以及正式上线外部环境前置项（详见下文 **Part II & Part III**）。
+
 ## Global Constraints
 
 - Docker and `docker compose` only (`openwyd-wydm-9090` on `0.0.0.0:9090`, `Makefile` targets with `--pull never`); no Kubernetes.
@@ -31,7 +36,7 @@
 
 ## Part I — Immediate Implementation Plan (Phases M0–M4, including R1)
 
-### Task 1: Phase M0 — Underlying Bug Closure (`ClassMaster` Round-Trip, Warrior Skill Shop & Portrait Fix)
+### Task 1: Phase M0 — Underlying Bug Closure (`ClassMaster` Round-Trip, Warrior Skill Shop & Portrait Fix) — **[DONE `4078d41`]**
 
 **Files:**
 - Modify: `server-go/internal/protocol/db_packets.go` (encode/decode 8-byte `'W','Y','D','E'` tail block inside `Ext2[352:360]`)
@@ -46,7 +51,7 @@
 - Consumes: `MSG_CNFCharacterLogin` (1,728 bytes, `Ext2.Dummy[126]` at offset `1368 + 234 = 1602`), `BASE_GetHpMp`, `ClassMaster` constants (`ARCH=1`, `MORTAL=2`, `CELESTIAL=3`, `CELESTIALCS=4`, `SCELESTIAL=5`).
 - Produces: Backwards-compatible `Ext2.Dummy[118..125]` magic trailer `[ 'W', 'Y', 'D', 'E', classMaster, citizen, mortalFace, 0 ]` keeping packet size strictly `1728` bytes; `characters.class_master` kept in sync with `mob_extra[0:2]`.
 
-- [ ] **Step 1: Write failing Go protocol & handler tests**
+- [x] **Step 1: Write failing Go protocol & handler tests**
 
 In `server-go/internal/protocol/db_packets_test.go`, add `TestDBCNFCharacterLoginWydeTrailer` asserting:
 - Encoding `DBCNFCharacterLoginPacket` with `SetExt2WydeExtra(classMaster=2, citizen=1, mortalFace=45)` keeps `len(raw) == 1728` and round-trips `(2, 1, 45, true)`.
@@ -54,24 +59,24 @@ In `server-go/internal/protocol/db_packets_test.go`, add `TestDBCNFCharacterLogi
 
 In `server-go/internal/dbsrv/handler_test.go`, add `TestHandleDBCharacterLoginDefaultsZeroClassMasterToMortal` verifying that a character with zeroed `MobExtra` emits `ClassMaster == 2` (`MORTAL`) in the `'W','Y','D','E'` trailer (Review Focus #1).
 
-- [ ] **Step 2: Run Go tests to verify failure**
+- [x] **Step 2: Run Go tests to verify failure**
 
 Run: `cd server-go && go test -race ./internal/protocol ./internal/dbsrv -run 'Wyde|DefaultsZeroClassMaster'`
 Expected: FAIL with undefined helper `SetExt2WydeExtra`.
 
-- [ ] **Step 3: Implement Go trailer encode/decode, `dbsrv` fallback, and `store/accounts.go` `class_master` persistence**
+- [x] **Step 3: Implement Go trailer encode/decode, `dbsrv` fallback, and `store/accounts.go` `class_master` persistence**
 
 - Add `SetExt2WydeExtra` / `ParseExt2WydeExtra` on `DBCNFCharacterLoginPacket` in `server-go/internal/protocol/db_packets.go`.
 - Update `handleDBCharacterLogin` in `server-go/internal/dbsrv/handler.go` to read `ClassMaster` (`uint16` LE at `MobExtra[slot][0:2]`, falling back to `2` if `< 1 || > 5`), `Citizen`, and `MortalFace`, and write the trailer.
 - Update `SaveAccountSnapshot` in `server-go/internal/store/accounts.go` to include `class_master` in the `INSERT ... ON CONFLICT DO UPDATE` column list.
 
-- [ ] **Step 4: Write failing C++ test & implement `TMSrv` trailer restore + Warrior portrait fix**
+- [x] **Step 4: Write failing C++ test & implement `TMSrv` trailer restore + Warrior portrait fix**
 
 - In `Servidor/Tests/test_phase09_warrior_content.cpp`, add `TEST_CASE(ClassMasterFallbackPreventsLv0HpMpInflation)` verifying that parsing a zeroed/missing trailer clamps `ClassMaster` to `MORTAL (2)` so Lv0 Warrior `MaxHp` is `~95` (not `1775`) and Lv0 TK `MaxHp` is `~80` (not `1340`), while valid `ARCH (1)` / `CELESTIAL (3)` trailers are preserved (Review Focus #1).
 - Update `Servidor/Source/Code/TMSrv/DataServerPackageHandler.cpp` around line 813 to parse `m->Ext2.Dummy[118..125]` and clamp `pMob[conn].Extra.ClassMaster` to `MORTAL` when out of `1..5`.
 - Inspect why `m_pGridCharFace` (`69636`, `nTextureSetIndex = 541`) rendered blank for Warrior in `Projects/TMProject/TMFieldScene.cpp:13465-13471` (check `pMobData->Class == 4`, `m_pGridCharFace->IsVisible()`, and `UITextureSetList` index bounds for set `541`), and fix it so Warrior renders a valid portrait without clipping or blank alpha.
 
-- [ ] **Step 5: Run Go `-race` and C++ ASan+UBSan tests**
+- [x] **Step 5: Run Go `-race` and C++ ASan+UBSan tests**
 
 Run:
 ```bash
@@ -80,7 +85,7 @@ cmake -S Servidor -B Servidor/build-asan -DOPENWYD_SANITIZE=ON -DOPENWYD_BUILD_T
 ```
 Expected: All Go tests PASS (`-race`) and all C++ `openwyd_gameplay_tests` PASS with 0 ASan/UBSan findings.
 
-- [ ] **Step 6: Commit Phase M0 closure**
+- [x] **Step 6: Commit Phase M0 closure**
 
 ```bash
 git add Projects/TMProject/RenderDevice.cpp Projects/TMProject/SGrid.cpp Projects/TMProject/TMFieldScene.cpp \
@@ -95,7 +100,7 @@ git commit -m "fix(m0): restore ClassMaster round-trip, Warrior skill shop, and 
 
 ---
 
-### Task 2: Phase M1 (Part A) — C++/WASM Chrome Toggle, JSON State Snapshots & Real Mobile Action Exports
+### Task 2: Phase M1 (Part A) — C++/WASM Chrome Toggle, JSON State Snapshots & Real Mobile Action Exports — **[DONE `26eef7f`]**
 
 **Files:**
 - Modify: `Projects/TMProject/TMScene.h` (expose chrome-mode helper on `TMScene`)
@@ -126,30 +131,30 @@ git commit -m "fix(m0): restore ClassMaster round-trip, Warrior skill shop, and 
   - `_wyd_mobile_login(const char* account, const char* password, int serverGroup, int serverIndex)`.
   - `_wyd_mobile_select_char(int slot)`, `_wyd_mobile_create_char(int slot, const char* utf8Name, int classId)`, `_wyd_mobile_submit_pin(const char* pin6)`.
 
-- [ ] **Step 1: Add Python link-tool export validation test**
+- [x] **Step 1: Add Python link-tool export validation test**
 
 Add `test_igamebridge_v1_exports_registered` in `webclient/client-wasm/tools/` asserting that `link_tmproject_wasm_startup.py` exports all 24 new `_wyd_set_ui_chrome_mode`, `_wyd_bridge_get_*_json`, and `_wyd_mobile_*` symbols.
 
-- [ ] **Step 2: Run Python tool tests to verify failure**
+- [x] **Step 2: Run Python tool tests to verify failure**
 
 Run: `python3 -m unittest discover -s webclient/client-wasm/tools -p 'test_*.py' -v`
 Expected: FAIL because the new `_wyd_*` symbols are not yet in `EXPORTED_FUNCTIONS`.
 
-- [ ] **Step 3: Implement `_wyd_set_ui_chrome_mode` across scenes and real mobile movement/combat in `TMFieldScene`**
+- [x] **Step 3: Implement `_wyd_set_ui_chrome_mode` across scenes and real mobile movement/combat in `TMFieldScene`**
 
 - Maintain `g_wyd_ui_chrome_mode` (synced on every scene switch in `TMSelectServerScene`, `TMSelectCharScene`, `TMFieldScene`). When `mode == 1`, set `m_pControlContainer->m_bInvisibleUI = 1` for 2D chrome while preserving 3D world rendering, overhead nameplates, damage floats, and selection rings; when `mode == 0`, restore `m_bInvisibleUI = 0`.
 - In `TMFieldScene.{h,cpp}`: implement `SetMobileMoveVector(float dx, float dy)` (camera-yaw-relative 360° ground step dispatching `MSG_Action`), `StartMobileAutoMove(int x, int y)` / `StopMobileAutoMove()` (re-segmenting `BASE_GetRoute` every 8–10 steps with 3,000 ms stuck detector + ±45° micro-detour), `MobileLockTarget`, `MobileBasicAttack`, `MobileCastSkill`, `MobileInteractNpc`, `MobileShopBuy`, `MobileInventoryAction`, and `MobileSendChat`.
 
-- [ ] **Step 4: Implement JSON snapshot builders & C ABI exports in `wyd_client_entry.cpp` and register in `link_tmproject_wasm_startup.py`**
+- [x] **Step 4: Implement JSON snapshot builders & C ABI exports in `wyd_client_entry.cpp` and register in `link_tmproject_wasm_startup.py`**
 
 Serialize snapshots into static buffers with UTF-8 JSON escaping (< 1 ms per call, zero heap leaks) and register all 24 exports in `link_tmproject_wasm_startup.py`.
 
-- [ ] **Step 5: Run Python tool tests**
+- [x] **Step 5: Run Python tool tests**
 
 Run: `python3 -m unittest discover -s webclient/client-wasm/tools -p 'test_*.py' -v`
 Expected: All Python WASM tool tests PASS.
 
-- [ ] **Step 6: Commit Task 2**
+- [x] **Step 6: Commit Task 2**
 
 ```bash
 git add Projects/TMProject/ webclient/client-wasm/compat/src/wyd_client_entry.cpp webclient/client-wasm/tools/
@@ -158,7 +163,7 @@ git commit -m "feat(m1): add IGameBridge v1 WASM snapshots, chrome toggle, and r
 
 ---
 
-### Task 3: Phase M1 (Part B / R1) — Decoupled `IGameBridge v1` JS Contract, WASM Adapter & Mock Bridge
+### Task 3: Phase M1 (Part B / R1) — Decoupled `IGameBridge v1` JS Contract, WASM Adapter & Mock Bridge — **[DONE `68de5a4`]**
 
 **Files:**
 - Create: `webclient/wydm-mobile/bridge/game_bridge.mjs`
@@ -173,7 +178,7 @@ git commit -m "feat(m1): add IGameBridge v1 WASM snapshots, chrome toggle, and r
   - `createWasmGameBridge({ getModule, pollHz = 12 })` returning `{ version, subscribe(fn), getSnapshot(), setUiChromeMode(mode), setPowerSaveFps(fps), setMoveVector(dx, dy), moveTo(x, y), stopAutoMove(), lockTarget(id, cycleNext), basicAttack(), castSkill(slot), castTranscendence(), usePotion(kind), interactNpc(npcId), shopBuy(slot), shopClose(), inventoryAction(action, slot, targetSlot), sendChat(channel, text), login(creds), selectChar(slot), createChar(slot, name, classId), submitPin(pin6), sendQuestAction(action, questId, param), dispose() }`.
   - `createMockGameBridge(initialState)` implementing the exact same contract for isolated UI unit tests.
 
-- [ ] **Step 1: Write failing Node unit tests in `webclient/wydm-mobile/test/bridge.test.mjs`**
+- [x] **Step 1: Write failing Node unit tests in `webclient/wydm-mobile/test/bridge.test.mjs`**
 
 Cover:
 - 12 Hz snapshot polling delivers normalized `state`, `combat`, `inventory`, `skills`, `npcDialog`, `chat`, and `quests` objects to subscribers.
@@ -181,21 +186,21 @@ Cover:
 - Action dispatch marshals UTF-8 strings (`_malloc`/`stringToUTF8`/`_free`) and forwards exact arguments.
 - `dispose()` clears timers cleanly.
 
-- [ ] **Step 2: Run Node test to verify failure**
+- [x] **Step 2: Run Node test to verify failure**
 
 Run: `node --test webclient/wydm-mobile/test/bridge.test.mjs`
 Expected: FAIL with module not found.
 
-- [ ] **Step 3: Implement `game_bridge.mjs`, `wasm_bridge_adapter.mjs`, and `mock_bridge.mjs`**
+- [x] **Step 3: Implement `game_bridge.mjs`, `wasm_bridge_adapter.mjs`, and `mock_bridge.mjs`**
 
 Enforce the `R1` boundary: no file outside `webclient/wydm-mobile/bridge/` may reference `window.Module` or `_wyd_*` directly.
 
-- [ ] **Step 4: Run Node test to verify pass**
+- [x] **Step 4: Run Node test to verify pass**
 
 Run: `node --test webclient/wydm-mobile/test/bridge.test.mjs`
 Expected: PASS.
 
-- [ ] **Step 5: Commit Task 3**
+- [x] **Step 5: Commit Task 3**
 
 ```bash
 git add webclient/wydm-mobile/bridge/ webclient/wydm-mobile/test/bridge.test.mjs
@@ -204,7 +209,7 @@ git commit -m "feat(r1): implement versioned IGameBridge v1 contract, WASM adapt
 
 ---
 
-### Task 4: Phase M2 (Part A) — Real 360° Joystick, Unified Keyboard/Mouse Mapper, Field HUD & Power-Save Overlay
+### Task 4: Phase M2 (Part A) — Real 360° Joystick, Unified Keyboard/Mouse Mapper, Field HUD & Power-Save Overlay — **[DONE `287bb33`]**
 
 **Files:**
 - Create: `webclient/wydm-mobile/input/joystick_360.mjs`
@@ -222,7 +227,7 @@ git commit -m "feat(r1): implement versioned IGameBridge v1 contract, WASM adapt
   - `createFieldHud({ rootDocument, bridge, onOpenDrawer, onTogglePowerSave })` rendering top-left player card (portrait/Lv/CP/HP/MP/EXP/Buffs), left main-quest tracker card, bottom-left 360° joystick, bottom-center HP/MP quick potions + 2-line mini chat bar, bottom-right skill wheel (Preset 1|2|3, Auto, Lock, S1–S6, Transcendence, Basic Attack), and top-right minimap/coords/channel/menu button.
   - `createPowerSaveOverlay({ rootDocument, bridge })` throttling FPS to 15 via `bridge.setPowerSaveFps(15)`, displaying elapsed time, XP/gold delta, HP/MP bars, and slide-to-unlock.
 
-- [ ] **Step 1: Write failing tests in `webclient/wydm-mobile/test/input_and_hud.test.mjs`**
+- [x] **Step 1: Write failing tests in `webclient/wydm-mobile/test/input_and_hud.test.mjs`**
 
 Assert:
 - `createJoystick360` emits diagonal normalized vector `(~0.707, ~-0.707)` and resets to `(0, 0)` on release.
@@ -230,21 +235,21 @@ Assert:
 - Pointer events on HUD controls call `stopPropagation()` so clicks never bleed to the 3D canvas (Review Focus #2).
 - `createPowerSaveOverlay` calls `setPowerSaveFps(15)` on enter and `setPowerSaveFps(0)` on unlock.
 
-- [ ] **Step 2: Run Node test to verify failure**
+- [x] **Step 2: Run Node test to verify failure**
 
 Run: `node --test webclient/wydm-mobile/test/input_and_hud.test.mjs`
 Expected: FAIL with module not found.
 
-- [ ] **Step 3: Implement joystick, keyboard/mouse mapper, field HUD, power-save overlay, and responsive dark-gold CSS**
+- [x] **Step 3: Implement joystick, keyboard/mouse mapper, field HUD, power-save overlay, and responsive dark-gold CSS**
 
 Ensure `wydm_mobile.css` fits `1280×720`, `800×600`, and `915×412` with `env(safe-area-inset-*)` and zero overlaps.
 
-- [ ] **Step 4: Run Node tests to verify pass**
+- [x] **Step 4: Run Node tests to verify pass**
 
 Run: `node --test webclient/wydm-mobile/test/*.test.mjs`
 Expected: PASS.
 
-- [ ] **Step 5: Commit Task 4**
+- [x] **Step 5: Commit Task 4**
 
 ```bash
 git add webclient/wydm-mobile/input/ webclient/wydm-mobile/scenes/field_hud.mjs webclient/wydm-mobile/scenes/power_save_overlay.mjs webclient/wydm-mobile/styles/wydm_mobile.css webclient/wydm-mobile/test/input_and_hud.test.mjs
@@ -253,7 +258,7 @@ git commit -m "feat(m2): add 360 joystick, unified key/mouse mapper, field HUD, 
 
 ---
 
-### Task 5: Phase M2 (Part B) — Mobile Login/Server-Select, 3D SelectChar/CreateChar (Tiered PIN Modal) & Default Mount
+### Task 5: Phase M2 (Part B) — Mobile Login/Server-Select, 3D SelectChar/CreateChar (Tiered PIN Modal) & Default Mount — **[DONE `42eadb3`]**
 
 **Files:**
 - Create: `webclient/wydm-mobile/scenes/login_scene.mjs`
@@ -270,23 +275,23 @@ git commit -m "feat(m2): add 360 joystick, unified key/mouse mapper, field HUD, 
   - `resolveUiMode(win)` returning `'classic'` only when `?ui=classic` or persisted `localStorage['openwyd.uiMode'] === 'classic'`, otherwise `'mobile'` (default on all devices).
   - `mountWydMMobileApp({ rootDocument, targetWindow, bridge })` coordinating Login → SelectChar/CreateChar (5 classes: TK/FM/BM/HT/WR with Chinese IME + random name generator + WYD M 6-digit PIN modal when `state.needsPinUnlock === true`) → Field HUD.
 
-- [ ] **Step 1: Write failing tests in `webclient/wydm-mobile/test/scenes.test.mjs`**
+- [x] **Step 1: Write failing tests in `webclient/wydm-mobile/test/scenes.test.mjs`**
 
 Assert:
 - `resolveUiMode` defaults to `'mobile'` on desktop and mobile user agents, and returns `'classic'` for `?ui=classic`.
 - SelectChar renders 4 character slots; when `state.needsPinUnlock === true` (Argon2id-locked account), shows the WYD M 6-digit PIN modal and submits `bridge.submitPin(pin6)`; when `needsPinUnlock === false` (new/demo/empty-hash account), enters directly with no PIN modal (Review Focus #4).
 - CreateChar supports all 5 classes (`0..4`, including Warrior `战神 WR`), ignores `Enter` while `isComposing === true` (Review Focus #2), and calls `bridge.createChar(slot, name, classId)`.
 
-- [ ] **Step 2: Run Node test to verify failure**
+- [x] **Step 2: Run Node test to verify failure**
 
 Run: `node --test webclient/wydm-mobile/test/scenes.test.mjs`
 Expected: FAIL with module not found.
 
-- [ ] **Step 3: Implement `login_scene.mjs`, `select_char_scene.mjs`, `index.mjs` and wire `startup_harness.html`, `prepare_pages_site.py`, and `docker/web.Dockerfile`**
+- [x] **Step 3: Implement `login_scene.mjs`, `select_char_scene.mjs`, `index.mjs` and wire `startup_harness.html`, `prepare_pages_site.py`, and `docker/web.Dockerfile`**
 
 Keep `?ui=classic` mounting existing `wydm-ui/panel_host.mjs` and `mobile-ui/index.mjs` intact so existing `panels.test.mjs` and classic E2E tests stay green.
 
-- [ ] **Step 4: Run all Node & Python tests**
+- [x] **Step 4: Run all Node & Python tests**
 
 Run:
 ```bash
@@ -295,7 +300,7 @@ python3 -m unittest discover -s webclient/client-wasm/tools -p 'test_*.py' -v
 ```
 Expected: All Node and Python tests PASS.
 
-- [ ] **Step 5: Commit Task 5**
+- [x] **Step 5: Commit Task 5**
 
 ```bash
 git add webclient/wydm-mobile/ webclient/client-wasm/build/link/startup_harness.html webclient/client-wasm/tools/prepare_pages_site.py docker/web.Dockerfile
@@ -304,7 +309,7 @@ git commit -m "feat(m2): add WYD M mobile login, 5-class select/create scenes, a
 
 ---
 
-### Task 6: Phase M3 (Part A) — Go-Owned Quest Config (`quests.json`), Migration `0006`, Store & Sidecar HTTP API
+### Task 6: Phase M3 (Part A) — Go-Owned Quest Config (`quests.json`), Migration `0006`, Store & Sidecar HTTP API — **[DONE `70cb6c4`]**
 
 **Files:**
 - Create: `server-go/migrations/0006_mobile_quests_and_telemetry.up.sql`
@@ -328,28 +333,28 @@ git commit -m "feat(m2): add WYD M mobile login, 5-class select/create scenes, a
     - `POST /internal/wydm/quest/{characterId}/claim` -> idempotently transitions `completed -> claimed` in a DB transaction, records `quest_claimed`, and returns atomic reward payload (`exp`, `gold`, `itemId`, `itemQty`, `nextQuest`).
     - `POST /internal/wydm/quest/{characterId}/warp` -> validates `warpAllowed` and active quest eligibility, returning target `(x, y)`.
 
-- [ ] **Step 1: Write failing Go unit & HTTP tests in `quests_test.go` and `quests_http_test.go`**
+- [x] **Step 1: Write failing Go unit & HTTP tests in `quests_test.go` and `quests_http_test.go`**
 
 Cover:
 - `LoadQuestCatalog` parses all 10 quests `Q01..Q10` and rejects malformed/duplicate IDs.
 - Full progression `Q01 -> Q02 -> Q03` advances only on matching event types.
 - Idempotency & anti-cheat (Review Focus #3): duplicate `POST /claim` returns `409 Conflict` with `already_claimed: true` and zero rewards; claiming an `in_progress` quest returns `400`; `POST /warp` on a non-warpable or locked quest returns `403`.
 
-- [ ] **Step 2: Run Go tests to verify failure**
+- [x] **Step 2: Run Go tests to verify failure**
 
 Run: `cd server-go && go test -race ./internal/store ./internal/dbsrv -run 'Quest'`
 Expected: FAIL with undefined types/handlers.
 
-- [ ] **Step 3: Create Migration `0006`, `quests.json`, `store/quests.go`, and `dbsrv/quests_http.go`**
+- [x] **Step 3: Create Migration `0006`, `quests.json`, `store/quests.go`, and `dbsrv/quests_http.go`**
 
 Mount the four `/internal/wydm/quest/*` endpoints in `sidecar_http.go` and emit server-authoritative `client_funnel_events` on registration, login, char creation, enter-world, and quest claims (no unauthenticated public HTTP write endpoint).
 
-- [ ] **Step 4: Run Go `-race` test suite**
+- [x] **Step 4: Run Go `-race` test suite**
 
 Run: `cd server-go && go test -race ./...`
 Expected: PASS.
 
-- [ ] **Step 5: Commit Task 6**
+- [x] **Step 5: Commit Task 6**
 
 ```bash
 git add server-go/migrations/0006_mobile_quests_and_telemetry.*.sql server-go/config/quests.json server-go/internal/store/quests*.go server-go/internal/dbsrv/quests_http*.go server-go/internal/dbsrv/sidecar_http.go server-go/internal/dbsrv/handler.go
@@ -358,7 +363,7 @@ git commit -m "feat(m3): add Go-owned quest catalog, migration 0006, and idempot
 
 ---
 
-### Task 7: Phase M3 (Part B) — `_MSG_QuestProgress` (`0x4109`) C++ Protocol, `TMSrv` Hooks & Auto-Quest Client Loop
+### Task 7: Phase M3 (Part B) — `_MSG_QuestProgress` (`0x4109`) C++ Protocol, `TMSrv` Hooks & Auto-Quest Client Loop — **[DONE `ff0252b`]**
 
 **Files:**
 - Modify: `Servidor/Source/Code/Basedef.h` (define `_MSG_QuestProgress = 0x4109` and `MSG_QuestProgress` struct)
@@ -375,22 +380,22 @@ git commit -m "feat(m3): add Go-owned quest catalog, migration 0006, and idempot
   - WASM exports `_wyd_bridge_get_quests_json()` and `_wyd_mobile_quest_action(int action, int questId, int param)`.
   - Client auto-quest orchestrator in `field_hud.mjs`: clicking the quest tracker card executes `moveTo` + `interactNpc` (talk/shop), `moveTo` + `0x4108` Auto-Hunt (kill), `QuestWarp` (distant/cross-map `Q06–Q10`), or `ClaimReward` (when `status === 1`).
 
-- [ ] **Step 1: Write failing C++ tests in `Servidor/Tests/test_phase13_mobile_quests.cpp`**
+- [x] **Step 1: Write failing C++ tests in `Servidor/Tests/test_phase13_mobile_quests.cpp`**
 
 Verify `MSG_QuestProgress` struct size/layout stability, `SidecarClient` quest event/claim/warp JSON round-trip using a fake `ISidecarTransport`, and zero reward application when Sidecar returns `409 Conflict`.
 
-- [ ] **Step 2: Run C++ ASan+UBSan tests to verify failure**
+- [x] **Step 2: Run C++ ASan+UBSan tests to verify failure**
 
 Run: `cmake --build Servidor/build-asan --target openwyd_gameplay_tests -j && ./Servidor/build-asan/openwyd_gameplay_tests`
 Expected: FAIL with missing `_MSG_QuestProgress` / `SidecarClient` quest methods.
 
-- [ ] **Step 3: Implement `0x4109` in `Basedef.h`, `SidecarClient`, `TMSrv`, client packet handler, and `field_hud.mjs` auto-quest loop**
+- [x] **Step 3: Implement `0x4109` in `Basedef.h`, `SidecarClient`, `TMSrv`, client packet handler, and `field_hud.mjs` auto-quest loop**
 
 - Hook `TMSrv` real events (mob kill, NPC click, skill learn, enhance V2, AutoHunt enable, level-up, transfer) to report via `SidecarClient` and push updated `0x4109 Sync` to the client.
 - On `ClaimReward`, apply returned `rewardExp`, `rewardGold`, and `rewardItemId/Qty` atomically to `pMob[conn]` and push updated score + next quest `0x4109`.
 - On `QuestWarp`, teleport player via `DoTeleport(conn, targetX, targetY)` only after Sidecar authorizes coordinates.
 
-- [ ] **Step 4: Run C++ ASan+UBSan and Node tests**
+- [x] **Step 4: Run C++ ASan+UBSan and Node tests**
 
 Run:
 ```bash
@@ -399,7 +404,7 @@ node --test webclient/wydm-mobile/test/*.test.mjs
 ```
 Expected: All C++ and Node tests PASS.
 
-- [ ] **Step 5: Commit Task 7**
+- [x] **Step 5: Commit Task 7**
 
 ```bash
 git add Servidor/ Projects/TMProject/TMFieldScene.cpp webclient/client-wasm/ webclient/wydm-mobile/
@@ -408,7 +413,7 @@ git commit -m "feat(m3): wire 0x4109 quest protocol, TMSrv hooks, and auto-quest
 
 ---
 
-### Task 8: Phase M4 — Unified Mobile Drawers, Settings Toggle, Live `:9090` Deploy & Playwright Viewport Verification
+### Task 8: Phase M4 — Unified Mobile Drawers, Settings Toggle, Live `:9090` Deploy & Playwright Viewport Verification — **[DONE `642fd3a`]**
 
 **Files:**
 - Create: `webclient/wydm-mobile/drawers/drawer_host.mjs`
@@ -426,7 +431,7 @@ git commit -m "feat(m3): wire 0x4109 quest protocol, TMSrv hooks, and auto-quest
 - Consumes: `IGameBridge v1` (Task 3), `webclient/wydm-ui/{enhance_panel,transfer_panel,preset_editor,season_pass_panel,arena_autohunt_panel,auth_panel}.mjs`.
 - Produces: Unified mobile drawer shell (`角色/装备`, `背包`, `技能/预设`, `商店/对话`, `强化/转移`, `通行证/竞技场/挂机`, `系统设置` with Quality/DPR/Audio/Auto-Potion/Locale/Power-Save/Classic-UI toggle) + automated Playwright smoke `wydm_mobile_e2e_smoke.mjs`.
 
-- [ ] **Step 1: Write failing Node tests in `webclient/wydm-mobile/test/drawers.test.mjs`**
+- [x] **Step 1: Write failing Node tests in `webclient/wydm-mobile/test/drawers.test.mjs`**
 
 Assert:
 - Opening any drawer closes the previous drawer (single active drawer) and isolates pointer/keyboard events from the canvas.
@@ -434,16 +439,16 @@ Assert:
 - NPC shop drawer renders Warrior skill items `5460..5483` and triggers `bridge.shopBuy(slot)`.
 - Settings drawer toggles `bridge.setUiChromeMode(0)` / `(1)` and persists `openwyd.uiMode` cleanly without leaving dual UIs active (Review Focus #5).
 
-- [ ] **Step 2: Run Node test to verify failure**
+- [x] **Step 2: Run Node test to verify failure**
 
 Run: `node --test webclient/wydm-mobile/test/drawers.test.mjs`
 Expected: FAIL with module not found.
 
-- [ ] **Step 3: Implement all 6 drawer modules and integrate into `webclient/wydm-mobile/index.mjs`**
+- [x] **Step 3: Implement all 6 drawer modules and integrate into `webclient/wydm-mobile/index.mjs`**
 
 Reuse business logic/validators from `webclient/wydm-ui/` rather than duplicating enhance pity, transfer pairing, or season-pass tier math.
 
-- [ ] **Step 4: Build & deploy isolated `:9090` stack and run full verification gate**
+- [x] **Step 4: Build & deploy isolated `:9090` stack and run full verification gate**
 
 Run:
 ```bash
@@ -461,7 +466,7 @@ Verify across `1280×720`, `800×600`, and `915×412`:
 - `?ui=classic` restores classic 7.69 UI + `wydm-ui/` dock cleanly.
 - `glErrorTotal === 0` and `consoleErrors === []` with actual screenshots inspected.
 
-- [ ] **Step 5: Update `docs/research/12-launch-readiness-report.md` (§11 WYD M Parity Matrix) and commit Task 8**
+- [x] **Step 5: Update `docs/research/12-launch-readiness-report.md` (§11 WYD M Parity Matrix) and commit Task 8**
 
 ```bash
 git add webclient/wydm-mobile/ webclient/client-wasm/tools/wydm_mobile_e2e_smoke.mjs docs/research/12-launch-readiness-report.md
@@ -472,12 +477,60 @@ git commit -m "feat(m4): unify WYD M mobile drawers, verify live :9090 viewports
 
 ## Part II — Long-Term Operational Roadmap & Mandatory Refactoring Charter (`R2–R6` / `L1–L5`)
 
-Each milestone below requires its own dedicated implementation plan once its entry gate is met. `R1` is completed in Part I (Tasks 2–3).
+Each milestone below requires its own dedicated implementation plan once its entry gate is met. `R1` is completed in Part I (Tasks 2–3, `26eef7f..68de5a4`), and `R2` (`L3`) is completed in `docs/superpowers/plans/2026-12-13-r2-liveops-go-service-split-plan.md` (`00dbd0d..149477a`).
 
-| Refactor | Long-Term Phase | Entry Gate | Mandatory Architectural Boundary | Exit Gate (KPI / Verification) |
-| --- | --- | --- | --- | --- |
-| **R2** | **L3** (Live-Ops Go Service Split) | Part I (`M0–M4`) live & stable on `:9090` | Move events, mail, global announcements, season config hot-reload, rankings, guild/siege settlement, and GM ops out of C++ `TMSrv` into `dbsrv-go`/`liveops-go`; `TMSrv` remains strictly real-time combat, movement, and atomic inventory/stat mutation. | 100% of new live events/season resets deploy via PG/JSON hot-reload with 0 `TMSrv` recompiles/restarts; Go `-race` integration tests pass. |
-| **R3** | **L1 / L4** (Multi-Server & Season PG Model + Economy Ledger) | Before opening Server #2 or first timed Season Server | Parameterize `server_id` and `season_id` end-to-end (eliminating `server_id = 0` hardcode in `store/accounts.go:698`); add append-only `economy_ledger`; build idempotent, rollback-safe season-merge CLI (name-collision suffix + rename card + mail consolidation); add daily Auto-Hunt drop/gold caps and multi-box decay. | Automated 2-server create → season settle → merge verification passes with 0 item/gold conservation drift; P99 latency ≤ 150 ms; funnel + Grafana dashboards live. |
-| **R4** | **L2** (Modern Asset Pipeline & Mobile Perf Governance) | Before public mobile UA campaigns | Offline `.wyt` → KTX2/WebP transcoding + map-chunk on-demand streaming; Service Worker + IndexedDB versioned asset cache; configurable quality presets (Low/Med/High, DPR cap, distant-player/VFX culling) on top of M2's 15-FPS power-save mode. | `tier0_boot` ≤ 10 MiB Brotli (down from 34.76 MiB); warm start < 2 s; 2-hour mobile Auto-Hunt soak with 0 OOM and stable frame pacing. |
-| **R5** | **L4** (Prod/Debug Shell Split & 3-Platform CDN Hot-Update) | Before public Web/Electron/Capacitor store release | Split `startup_harness.html` into clean production `index.html` and developer `debug_harness.html`; retire legacy `webclient/mobile-ui/`; introduce SHA-256 versioned CDN hot-update manifest + rollback shared by Web, Electron, and Capacitor; add weak-network exponential-backoff reconnect state machine. | Single UI release propagates to Web/Electron/Capacitor with verified SHA-256 rollback; simulated offline/online reconnect resumes session & Auto-Hunt cleanly. |
-| **R6** | **L5** (Native WebGL2/WebGPU Renderer Swap) | `R1` (`IGameBridge`) + `R4` (KTX2/WebP pipeline) frozen | Implement native WebGL2/WebGPU terrain, skeletal animation, VFX, and protocol client in `webclient/app/` behind `IGameBridge`; switchable via feature flag / URL parameter with **zero rewrites** in `webclient/wydm-mobile/`. | Client RAM < 250 MB; 60 FPS on mid-tier mobile; 100% of `wydm-mobile` unit & Playwright E2E tests pass identically on both WASM and native renderers. |
+| Refactor | Long-Term Phase | Status | Entry Gate | Mandatory Architectural Boundary | Exit Gate (KPI / Verification) |
+| --- | --- | --- | --- | --- | --- |
+| **R2** | **L3** (Live-Ops Go Service Split) | **DONE** (`00dbd0d..149477a`) | Part I (`M0–M4`) live & stable on `:9090` | Move events, mail, global announcements, season config hot-reload, rankings, guild/siege settlement, and GM ops out of C++ `TMSrv` into `server-go/internal/liveops/` (mounted on `dbsrv-go` `:7515`); `TMSrv` remains strictly real-time combat, movement, and atomic inventory/stat mutation. | **Verified (`12-launch-readiness-report.md` §12):** Zero-restart `:9090` drill passed (0 restarts across all 5 containers); C++ 76/76 ASan+UBSan, Go 12/12 `-race`, Node 44/44 (`R1_ISOLATION_CLEAN`), Python 48/48, Playwright E2E all PASS (`glErrorTotal = 0`). |
+| **R3** | **L1 / L4** (Multi-Server & Season PG Model + Economy Ledger + `cmd/liveops-go`) | **PENDING** | Before opening Server #2 or first timed Season Server | Parameterize `server_id` and `season_id` end-to-end (eliminating `server_id = 0` hardcode in `server-go/internal/store/accounts.go:698`); add append-only `economy_ledger`; build idempotent, rollback-safe season-merge CLI (name-collision suffix + rename card + mail consolidation); add daily Auto-Hunt drop/gold caps and multi-box decay; physically split `internal/liveops/` into standalone 6th container `cmd/liveops-go` (`:7516`) with dual Sidecar healthchecks; complete client pre-login funnel telemetry & observability dashboards. | Automated 2-server create → season settle → merge verification passes with 0 item/gold conservation drift; P99 latency ≤ 150 ms; full funnel + anomaly audit dashboards live. |
+| **R4** | **L2** (Modern Asset Pipeline & Mobile Perf Governance) | **PENDING** | Before public mobile UA campaigns | Offline `.wyt` → KTX2/WebP transcoding + map-chunk on-demand streaming; Service Worker + IndexedDB versioned asset cache; configurable quality presets (Low/Med/High, DPR cap, distant-player/VFX culling) on top of M2's 15-FPS power-save mode. | `tier0_boot` ≤ 10 MiB Brotli (down from 34.97 MiB); warm start < 2 s; 2-hour mobile Auto-Hunt soak with 0 OOM and stable frame pacing. |
+| **R5** | **L4** (Prod/Debug Shell Split & 3-Platform CDN Hot-Update) | **PENDING** | Before public Web/Electron/Capacitor store release | Split `startup_harness.html` into clean production `index.html` and developer `debug_harness.html`; retire legacy `webclient/mobile-ui/`; introduce SHA-256 versioned CDN hot-update manifest + rollback shared by Web, Electron, and Capacitor; add weak-network exponential-backoff reconnect state machine. | Single UI release propagates to Web/Electron/Capacitor with verified SHA-256 rollback; simulated offline/online reconnect resumes session & Auto-Hunt cleanly. |
+| **R6** | **L5** (Native WebGL2/WebGPU Renderer Swap) | **PENDING** (Optional / Scale) | `R1` (`IGameBridge`) + `R4` (KTX2/WebP pipeline) frozen | Implement native WebGL2/WebGPU terrain, skeletal animation, VFX, and protocol client in `webclient/app/` behind `IGameBridge`; switchable via feature flag / URL parameter with **zero rewrites** in `webclient/wydm-mobile/`. | Client RAM < 250 MB; 60 FPS on mid-tier mobile; 100% of `wydm-mobile` unit & Playwright E2E tests pass identically on both WASM and native renderers. |
+
+---
+
+## Part III — Remaining Unfinished Plans & Backlog Checklist (2026-12-14)
+
+Consolidated tracking list of all remaining unfinished work after completing Phases 01–12, Part I (`M0–M4` / `R1`), and `R2` (`L3`).
+
+### A. Mandatory Long-Term Refactoring Milestones (`R3–R6` / `L1, L2, L4, L5`)
+
+- [ ] **R3 (`L1 / L4`) — Multi-Server & Season PG Model, Economy Ledger & `cmd/liveops-go` Split**
+  - [ ] Parameterize `server_id` and `season_id` end-to-end across `gateway-go`, `dbsrv-go`, `TMSrv`, and PostgreSQL (remove `server_id = 0` hardcode in `server-go/internal/store/accounts.go:698` and leverage R2's reserved `server_id` columns in `0007`).
+  - [ ] Add immutable append-only `economy_ledger` table covering enhance, transfer, trade, NPC shop, quest/pass/mail claims, and aggregated Auto-Hunt drops, with automated conservation checks.
+  - [ ] Build idempotent, rollback-safe season-merge CLI (`server-go/cmd/season-merge` or subcommand) handling character/guild name collisions (server suffix + rename card grant) and cross-server mail consolidation.
+  - [ ] Add daily Auto-Hunt drop/gold caps and same-IP/device multi-box yield decay in `TMSrv` and `gateway-go`.
+  - [ ] Extract `server-go/internal/liveops/` from `dbsrv-go` (`:7515`) into standalone 6th Docker container `cmd/liveops-go` (`:7516`) with dual Sidecar routing and healthchecks when moving to multi-server topology.
+  - [ ] Complete end-to-end client funnel telemetry (rate-limited pre-login load-time beacons complementing `0006` `client_funnel_events`) and operational monitoring dashboards (P99 ≤ 150 ms).
+- [ ] **R4 (`L2`) — Modern Asset Pipeline & Mobile Performance Governance**
+  - [ ] Build offline `.wyt` → KTX2/WebP transcoding pipeline and on-demand map-chunk streaming (`tier0_boot` ≤ 10 MiB Brotli, down from 34.97 MiB).
+  - [ ] Implement Service Worker + IndexedDB versioned asset cache manifest (warm start < 2 s).
+  - [ ] Wire configurable quality presets (Low/Med/High, DPR cap, distant-player/VFX culling) in `RenderDevice` / WASM main loop and verify 2-hour mobile Auto-Hunt soak with 0 OOM.
+- [ ] **R5 (`L4`) — Prod/Debug Shell Split & 3-Platform CDN Hot-Update**
+  - [ ] Split `webclient/client-wasm/build/link/startup_harness.html` into clean production `index.html` and developer `debug_harness.html`, and retire legacy `webclient/mobile-ui/`.
+  - [ ] Build SHA-256 versioned CDN hot-update manifest + rollback mechanism shared across Web, Electron (`desktop/`), and Capacitor (`mobile/`).
+  - [ ] Implement weak-network exponential-backoff reconnect state machine restoring session & Auto-Hunt cleanly across scenes.
+- [ ] **R6 (`L5`, Long-Term Optional) — Native WebGL2/WebGPU Renderer Swap**
+  - [ ] Implement native WebGL2/WebGPU terrain, skeletal animation, VFX, and protocol client in `webclient/app/` strictly behind frozen `IGameBridge` (0 rewrites in `webclient/wydm-mobile/`, client RAM < 250 MB, 60 FPS mid-tier mobile).
+
+### B. Live-Ops Automation & Commercialization (Deferred R2 Non-Goals)
+
+- [ ] **Event State Machines:** Upgrade `login_bonus` (automated daily/cumulative login check-in state machine) and `boss_rush` / `siege_cup` (automated gameplay scheduling) beyond R2's calendar/display entries.
+- [ ] **Automated Battlefield Settlement Reporting:** Wire C++ `TMSrv` live guild siege / world boss completion callbacks to automatically report settlement results into `liveops` (currently GM-triggered via `POST /v1/admin/liveops/settlements/guild_siege`).
+- [ ] **Payment Gateway & Recharge Callbacks:** Integrate third-party commercial payment provider webhooks, idempotent order ledger, and mail-backed currency/bundle delivery.
+
+### C. R2 Deferred Minor Technical Debt (Target: Clear Before or in R3 Task 1)
+
+- [ ] **Mailbox Full Unread Count (`server-go/internal/store/liveops.go:885,911-913`):** Compute `unreadCount` over all eligible non-deleted mails rather than only the `LIMIT`-bounded page returned by `ListCharacterMails`.
+- [ ] **Mail Scope Target Hygiene (`server-go/internal/store/liveops.go:750-759`):** Validate/reject or clear mismatched `TargetCharacterID` / `TargetAccountID` fields in `CreateLiveOpsMail` for non-matching scopes.
+- [ ] **Per-Event Multiplier Sanitization (`server-go/internal/liveops/service.go:203-222`):** Normalize/clamp each active event's multiplier before applying `max` in `GetRuntimeConfig` so a non-finite (`+Inf`/`NaN`) payload cannot reset the aggregated multiplier to `1.0`.
+- [ ] **PostgreSQL Concurrent Account Claim & Cutoff Tests (`server-go/internal/store/liveops_test.go:108-187`):** Upgrade `TestLiveOpsMailClaimInventoryFullAndAccountScopePG` to spawn concurrent goroutines racing on `ux_liveops_mail_receipts_account_claim`, and add a PG-level assertion that post-cutoff alts are excluded by `eligible_created_before`.
+- [ ] **Live-Ops Unit/Race Coverage Gaps (`server-go/internal/liveops/service_test.go:620-842`):** Add direct unit tests for `ConfigCenter.LoadFromStore`, `ListMails` hiding post-cutoff mails for newly created alts, and concurrent `ClaimMail` goroutines under `go test -race`.
+
+### D. External Production Launch Prerequisites (Non-Code, See `docs/research/12-launch-readiness-report.md` §8)
+
+- [ ] Provision production domain & CA TLS certificates (`fullchain.pem`, `privkey.pem` via `OPENWYD_TLS_CERT_DIR`).
+- [ ] Populate production `.env` secrets (`OPENWYD_PG_PASSWORD`, `OPENWYD_ADMIN_TOKEN`, `OPENWYD_GATEWAY_ALLOWED_ORIGINS`).
+- [ ] Run signed desktop builds (`dist:win` / `dist:mac` / `dist:linux`) with Windows Authenticode & macOS Developer ID / Notarization credentials.
+- [ ] Run signed mobile builds (Android Play Store AAB via release keystore; iOS IPA via Xcode + Apple Distribution + `WKAppBoundDomains`).
+- [ ] *(Optional before large public realm launch)* Run 300-bot 30-minute extended soak (`go run ./cmd/loadgen --bots 300 --duration 30m`) on target staging/production hardware.
